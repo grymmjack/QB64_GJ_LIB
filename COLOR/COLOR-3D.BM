@@ -540,7 +540,6 @@ SUB C3D_render
     DIM AS SINGLE r, g, b, px, py, pz, lt, sx, sy, sz
     DIM AS INTEGER mx, my, i, bw, x1
     DIM shown AS _UNSIGNED LONG
-    DIM lbl AS STRING
     IF C3D_STATE.imgHandle >= -1 THEN EXIT SUB
     IF C3D_STATE.dirty THEN C3D_raster
 

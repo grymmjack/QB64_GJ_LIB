@@ -1050,7 +1050,7 @@ END FUNCTION
 ' grid saved by SWS_save_png% comes back laid out as it was, less its empty
 ' cells). More than 1024 colors = not a swatch image.
 FUNCTION SWS_load_png% (path AS STRING)
-    DIM img AS LONG, oldSrc AS LONG, w AS LONG, h AS LONG, x AS LONG, y AS LONG
+    DIM img AS LONG, w AS LONG, h AS LONG, x AS LONG, y AS LONG
     DIM c AS _UNSIGNED LONG, prev AS _UNSIGNED LONG, hp AS LONG, j AS LONG, idx AS LONG
     DIM firstRow AS LONG, rowCols AS LONG, found AS INTEGER
     DIM m AS _MEM, o AS _OFFSET
