@@ -111,6 +111,7 @@ SUB CP_THEME_init
     CP_THEME.valueW%        = CP_VALUE_W
     CP_THEME.copyBtnW%      = CP_COPY_BTN_W
     CP_THEME.pasteBtnW%     = CP_PASTE_BTN_W
+    CP_THEME.pickBtnW%      = CP_PICK_BTN_W
     CP_THEME.posterizeRowH% = CP_POSTERIZE_ROW_H
     CP_THEME.snapChipW%     = CP_SNAP_CHIP_W
     CP_THEME.snapChipGap%   = CP_SNAP_CHIP_GAP
@@ -167,6 +168,7 @@ SUB CP_THEME_scale_geometry
     ' "COPY" = 4 chars + 4px, "PASTE" = 5 chars + 4px
     CP_THEME.copyBtnW%  = 4 * fw% + 6
     CP_THEME.pasteBtnW% = 5 * fw% + 6
+    CP_THEME.pickBtnW%  = 4 * fw% + 6
 
     ' Snap chips: "OFF" = 3 chars + 4px; digits = max 2 chars + 4px
     CP_THEME.snapChipW% = 2 * fw% + 4
@@ -189,9 +191,9 @@ SUB CP_THEME_scale_geometry
     IF CP_THEME.histChipGap% < 1 THEN CP_THEME.histChipGap% = 1
 
     ' --- Compute minimum content width from widest text row ---
-    ' Hex row: "HEX:" (4fw+4) + hexInput (8fw+4) + 4 + COPY btn + 4 + PASTE btn
+    ' Hex row: "HEX:" (4fw+4) + hexInput (8fw+4) + 4 + PICK btn + 4 + COPY btn + 4 + PASTE btn
     DIM hexRowW AS INTEGER
-    hexRowW% = (4 * fw% + 4) + (8 * fw% + 4) + 4 + CP_THEME.copyBtnW% + 4 + CP_THEME.pasteBtnW%
+    hexRowW% = (4 * fw% + 4) + (8 * fw% + 4) + 4 + CP_THEME.pickBtnW% + 4 + CP_THEME.copyBtnW% + 4 + CP_THEME.pasteBtnW%
 
     ' Snap row: "SNAP:" (5fw+4) + OFF chip (3fw+4) + 7*(chipW+chipGap)
     DIM snapRowW AS INTEGER
@@ -548,13 +550,14 @@ FUNCTION CP_layout_rows% (contentW AS INTEGER, svW AS INTEGER, svH AS INTEGER)
     ' HSL sliders (3 rows)
     y = y + rowH * 3 + CP_THEME.sectionGap%
 
-    ' Hex row — right-align Copy/Paste, expand hex input to fill
+    ' Hex row — right-align Pick/Copy/Paste, expand hex input to fill
     CP_STATE.hexY      = y
     CP_STATE.hexInputX = CP_THEME.padding% + 4 * CP_STATE.fontW + 4 ' After "HEX:" label
-    DIM hexPasteX AS INTEGER, hexCopyX AS INTEGER
+    DIM hexPasteX AS INTEGER, hexCopyX AS INTEGER, hexPickX AS INTEGER
     hexPasteX          = CP_THEME.padding% + contentW - CP_THEME.pasteBtnW%
     hexCopyX           = hexPasteX - 4 - CP_THEME.copyBtnW%
-    CP_STATE.hexInputW = hexCopyX - 4 - CP_STATE.hexInputX
+    hexPickX           = hexCopyX - 4 - CP_THEME.pickBtnW%
+    CP_STATE.hexInputW = hexPickX - 4 - CP_STATE.hexInputX
     IF CP_STATE.hexInputW < 8 * CP_STATE.fontW + 4 THEN
         CP_STATE.hexInputW = 8 * CP_STATE.fontW + 4
     END IF
@@ -649,6 +652,21 @@ END FUNCTION
 SUB CP_parse_hex_string (hexStr AS STRING)
     DIM h AS STRING
     h = UCASE$(LTRIM$(RTRIM$(hexStr)))
+
+    ' "R,G,B" / "R,G,B,A" (theme-file colours) too - alpha is not the picker's
+    IF INSTR(h, ",") > 0 THEN
+        DIM pc AS INTEGER, pv(2) AS INTEGER, pt AS STRING
+        FOR pc = 0 TO 2
+            IF INSTR(h, ",") > 0 THEN pt = LEFT$(h, INSTR(h, ",") - 1): h = MID$(h, INSTR(h, ",") + 1) ELSE pt = h: h = ""
+            IF LEN(_TRIM$(pt)) = 0 THEN EXIT SUB
+            pv(pc) = VAL(pt)
+            IF pv(pc) < 0 THEN pv(pc) = 0
+            IF pv(pc) > 255 THEN pv(pc) = 255
+        NEXT pc
+        CP_STATE.cR = pv(0): CP_STATE.cG = pv(1): CP_STATE.cB = pv(2)
+        CP_update_from_rgb
+        EXIT SUB
+    END IF
 
     ' Strip leading #
     IF LEFT$(h, 1) = "#" THEN h = MID$(h, 2)
@@ -894,4 +912,112 @@ SUB CP_wire_hex_ti_theme
     TI_inputs(CP_STATE.tiHexId).theme.cursorColor      = CP_THEME.textBright~&
     TI_inputs(CP_STATE.tiHexId).theme.selectionColor   = CP_THEME.buttonBg~&
     TI_inputs(CP_STATE.tiHexId).theme.placeholderColor = CP_THEME.textDim~&
+END SUB
+
+' ==========================================================================
+' EYEDROPPER — a colour off a picture of the screen (also used by hosts)
+' ==========================================================================
+
+' --------------------------------------------------------------------------
+' CP_eyedrop% — Show snap (a window-sized picture, e.g. _COPYIMAGE(0) taken
+' before a dialog went up) on page 0 with a crosshair pointer and a magnifier;
+' a left-click takes the pixel under the pointer into picked (opaque) and
+' returns TRUE. Right-click or Esc cancel (FALSE, picked unchanged).
+'
+' fnt = font for the readout (8 / 16 = built-in), zoom = how big the
+' magnifier is drawn (the host's UI scale, 1 = smallest). Waits for every
+' button to be let go before and after, so neither the click that started it
+' nor the one that ends it reaches the caller. _DEST / _SOURCE and page 0's
+' font are put back; the pointer is left as the arrow.
+' --------------------------------------------------------------------------
+FUNCTION CP_eyedrop% (snap AS LONG, fnt AS LONG, zoom AS INTEGER, picked AS _UNSIGNED LONG)
+    DIM oldDest AS LONG, oldSrc AS LONG, oldFont0 AS LONG, txt AS LONG
+    DIM mx AS INTEGER, my AS INTEGER, z AS INTEGER, i AS INTEGER, j AS INTEGER
+    DIM cell AS INTEGER, bw AS INTEGER, bh AS INTEGER, bx AS INTEGER, by AS INTEGER
+    DIM tw AS INTEGER, th AS INTEGER, k AS LONG, c AS _UNSIGNED LONG, hx AS STRING
+    IF snap >= -1 THEN EXIT FUNCTION
+    z = zoom: IF z < 1 THEN z = 1
+    oldDest = _DEST: oldSrc = _SOURCE: oldFont0 = _FONT(0)
+
+    ' the readout is printed small, then drawn z times as big
+    txt = _NEWIMAGE(200, 40, 32)
+    _DEST txt
+    IF fnt > 0 THEN _FONT fnt
+    tw = _UPRINTWIDTH("#FFFFFF") + 2: th = _UFONTHEIGHT + 2
+    _DEST oldDest
+
+    _MOUSESHOW "CROSSHAIR"
+    CP_eyedrop_release
+    cell = 6 * z ' 9 x 9 cells
+    DO
+        DO WHILE _MOUSEINPUT: LOOP
+        mx = _MOUSEX: my = _MOUSEY
+        _DEST 0
+        _DONTBLEND 0
+        _PUTIMAGE (0, 0), snap, 0
+        _BLEND 0
+        _SOURCE snap
+        c = CP_eyedrop_px~&(snap, mx, my)
+
+        ' magnifier below-right of the pointer, flipped at the window's edges
+        bw = cell * 9 + 2: bh = bw + th * z + 4
+        bx = mx + 14 * z: by = my + 14 * z
+        IF bx + bw > _WIDTH(0) THEN bx = mx - 14 * z - bw
+        IF by + bh > _HEIGHT(0) THEN by = my - 14 * z - bh
+        IF bx < 0 THEN bx = 0
+        IF by < 0 THEN by = 0
+        LINE (bx, by)-(bx + bw - 1, by + bh - 1), _RGB32(24, 24, 24), BF
+        FOR j = -4 TO 4
+            FOR i = -4 TO 4
+                LINE (bx + 1 + (i + 4) * cell, by + 1 + (j + 4) * cell)-STEP(cell - 1, cell - 1), CP_eyedrop_px~&(snap, mx + i, my + j), BF
+            NEXT i
+        NEXT j
+        LINE (bx + 4 * cell, by + 4 * cell)-STEP(cell + 1, cell + 1), _RGB32(0, 0, 0), B
+        LINE (bx + 4 * cell - 1, by + 4 * cell - 1)-STEP(cell + 3, cell + 3), _RGB32(255, 255, 255), B
+
+        ' readout: the colour + its hex
+        hx = "#" + RIGHT$("00000" + HEX$(c AND &HFFFFFF~&), 6)
+        _DEST txt
+        CLS , _RGB32(24, 24, 24)
+        COLOR _RGB32(230, 230, 230), _RGBA32(0, 0, 0, 0)
+        _UPRINTSTRING (1, 1), hx
+        _DEST 0
+        LINE (bx + 2, by + bw + 1)-STEP(th * z - 1, th * z - 1), c, BF
+        LINE (bx + 2, by + bw + 1)-STEP(th * z - 1, th * z - 1), _RGB32(160, 160, 160), B
+        _PUTIMAGE (bx + 4 + th * z, by + bw + 1)-STEP(tw * z - 1, th * z - 1), txt, 0, (0, 0)-(tw - 1, th - 1)
+        LINE (bx, by)-(bx + bw - 1, by + bh - 1), _RGB32(160, 160, 160), B
+        _DISPLAY
+
+        IF _MOUSEBUTTON(1) THEN picked = c: CP_eyedrop% = -1: EXIT DO
+        IF _MOUSEBUTTON(2) THEN EXIT DO
+        k = _KEYHIT
+        IF k = 27 THEN EXIT DO
+        _LIMIT 60
+    LOOP
+    CP_eyedrop_release
+    _MOUSESHOW "DEFAULT"
+    IF txt < -1 THEN _FREEIMAGE txt
+    _FONT oldFont0, 0
+    _DEST oldDest: _SOURCE oldSrc
+END FUNCTION
+
+' The pixel at (x, y) of snap (clamped to it), opaque. _SOURCE must be snap.
+FUNCTION CP_eyedrop_px~& (snap AS LONG, x AS INTEGER, y AS INTEGER)
+    DIM px AS INTEGER, py AS INTEGER
+    px = x: py = y
+    IF px < 0 THEN px = 0
+    IF py < 0 THEN py = 0
+    IF px > _WIDTH(snap) - 1 THEN px = _WIDTH(snap) - 1
+    IF py > _HEIGHT(snap) - 1 THEN py = _HEIGHT(snap) - 1
+    CP_eyedrop_px~& = POINT(px, py) OR &HFF000000~&
+END FUNCTION
+
+' Wait until no mouse button is down, then drop the keys typed meanwhile.
+SUB CP_eyedrop_release
+    DO WHILE _MOUSEBUTTON(1) OR _MOUSEBUTTON(2) OR _MOUSEBUTTON(3)
+        DO WHILE _MOUSEINPUT: LOOP
+        _LIMIT 60
+    LOOP
+    DO WHILE _MOUSEINPUT: LOOP
+    DO WHILE _KEYHIT <> 0: LOOP
 END SUB

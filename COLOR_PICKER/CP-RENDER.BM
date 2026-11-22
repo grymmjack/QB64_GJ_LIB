@@ -347,7 +347,7 @@ SUB CP_RENDER_slider (x AS INTEGER, y AS INTEGER, w AS INTEGER, label AS STRING,
 END SUB
 
 ' --------------------------------------------------------------------------
-' CP_RENDER_hex_row — Hex input field with Copy/Paste buttons
+' CP_RENDER_hex_row — Hex input field with Pick/Copy/Paste buttons
 ' --------------------------------------------------------------------------
 SUB CP_RENDER_hex_row
     DIM y AS INTEGER
@@ -369,6 +369,16 @@ SUB CP_RENDER_hex_row
     copyX = pasteX - 4 - CP_THEME.copyBtnW%
 
     DIM bgClr  AS _UNSIGNED LONG
+
+    ' Pick (eyedropper) button, left of Copy
+    DIM pickX AS INTEGER, pickTW AS INTEGER
+    pickX = copyX - 4 - CP_THEME.pickBtnW%
+    IF CP_STATE.hoverButton = 4 THEN bgClr = CP_THEME.buttonSecHover~& ELSE bgClr = CP_THEME.buttonSecondary~&
+    LINE (pickX, y)-(pickX + CP_THEME.pickBtnW% - 1, y + CP_THEME.hexInputH% - 1), bgClr, BF
+    COLOR CP_THEME.buttonSecText~&, _RGBA32(0, 0, 0, 0)
+    pickTW% = _UPRINTWIDTH("PICK")
+    _UPRINTSTRING (pickX + (CP_THEME.pickBtnW% - pickTW%) \ 2, y + (CP_THEME.hexInputH% - CP_STATE.fontH) \ 2 + 1), "PICK"
+
     IF CP_STATE.hoverButton = 2 THEN bgClr = CP_THEME.buttonSecHover~& ELSE bgClr = CP_THEME.buttonSecondary~&
     LINE (copyX, y)-(copyX + CP_THEME.copyBtnW% - 1, y + CP_THEME.hexInputH% - 1), bgClr, BF
     COLOR CP_THEME.buttonSecText~&, _RGBA32(0, 0, 0, 0)

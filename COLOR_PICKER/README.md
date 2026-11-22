@@ -10,7 +10,8 @@
 - HSV square + vertical hue bar picker
 - RGB sliders (R, G, B: 0-255) with colored tracks
 - HSL sliders (H: 0-360, S: 0-100, L: 0-100)
-- Hex input field (#RRGGBB) with Copy/Paste buttons
+- Hex input field (#RRGGBB) with Pick/Copy/Paste buttons (Paste also takes `R,G,B[,A]`)
+- PICK: eyedropper - take a colour off the screen it opened over (a magnifier and hex readout follow the pointer; left-click takes it, right-click / Esc cancel)
 - Old/New color preview swatches (click old to revert)
 - Posterize/Snap mode (Off, 2, 3, 4, 6, 8, 12, 16 levels) for pixel art
 - Mouse wheel on SV square, hue bar, and sliders
@@ -66,6 +67,7 @@ CP_reset_options  ' clear for next use
 | `CP_pick_color&(title$, initialColor~&)` | Show picker, returns chosen color |
 | `CP_set_posterize(levels%)` | Pre-configure snap levels (0=off) |
 | `CP_reset_options` | Reset all options to defaults |
+| `CP_eyedrop%(snap&, fnt&, zoom%, picked~&)` | Eyedropper over a window-sized picture (e.g. `_COPYIMAGE(0)`): TRUE + `picked` on a left-click, FALSE on right-click / Esc. Hosts can use it on their own |
 
 ### Color Math (public)
 

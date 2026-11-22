@@ -32,6 +32,7 @@ CONST CP_VALUE_W         = 32 ' Width of slider value numbers
 CONST CP_CHAR_W          = 8  ' Character width (default font — kept for layout constants only)
 CONST CP_COPY_BTN_W      = 40 ' Copy button width
 CONST CP_PASTE_BTN_W     = 44 ' Paste button width
+CONST CP_PICK_BTN_W      = 40 ' Pick (eyedropper) button width
 CONST CP_POSTERIZE_ROW_H = 20 ' Posterize option row height
 CONST CP_SNAP_CHIP_W     = 20 ' Width of each snap level chip
 CONST CP_SNAP_CHIP_GAP   = 2  ' Gap between snap chips

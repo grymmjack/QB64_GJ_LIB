@@ -184,7 +184,9 @@ SUB CP_INPUT_mouse
             pasteX = CP_STATE.sliderX + CP_STATE.sliderW - CP_THEME.pasteBtnW%
             copyX  = pasteX - 4 - CP_THEME.copyBtnW%
             IF ly >= CP_STATE.hexY AND ly < CP_STATE.hexY + CP_THEME.hexInputH% THEN
-                IF lx >= copyX AND lx < copyX + CP_THEME.copyBtnW% THEN
+                IF lx >= copyX - 4 - CP_THEME.pickBtnW% AND lx < copyX - 4 THEN
+                    CP_STATE.hoverButton = 4
+                ELSEIF lx >= copyX AND lx < copyX + CP_THEME.copyBtnW% THEN
                     CP_STATE.hoverButton = 2
                 ELSEIF lx >= pasteX AND lx < pasteX + CP_THEME.pasteBtnW% THEN
                     CP_STATE.hoverButton = 3
@@ -342,6 +344,13 @@ SUB CP_INPUT_mouse
         ' Copy button
         IF CP_STATE.hoverButton = 2 THEN
             _CLIPBOARD$    = CP_get_hex_string$
+            CP_STATE.dirty = -1
+            EXIT SUB
+        END IF
+
+        ' Pick button: take a colour off the screen
+        IF CP_STATE.hoverButton = 4 THEN
+            CP_INPUT_eyedrop
             CP_STATE.dirty = -1
             EXIT SUB
         END IF
@@ -869,3 +878,25 @@ FUNCTION CP_posterize_value% (v AS INTEGER, maxVal AS INTEGER)
     IF quantized > maxVal THEN quantized = maxVal
     CP_posterize_value% = quantized
 END FUNCTION
+
+' --------------------------------------------------------------------------
+' CP_INPUT_eyedrop — the PICK button: take the colour from a picture of the
+' screen. A modal picker has one (the screen as it was before it opened);
+' otherwise (a panel that hosts the picker) page 0 as it is now.
+' --------------------------------------------------------------------------
+SUB CP_INPUT_eyedrop
+    DIM snap AS LONG, own AS INTEGER, c AS _UNSIGNED LONG, fnt AS LONG
+    IF CP_STATE.screenShot < -1 THEN
+        snap = CP_STATE.screenShot
+    ELSE
+        snap = _COPYIMAGE(0): own = -1
+    END IF
+    IF CP_THEME.fontHandle& > 0 THEN fnt = CP_THEME.fontHandle& ELSE fnt = CP_STATE.fontID
+    IF CP_eyedrop%(snap, fnt, CP_STATE.scale, c) THEN
+        CP_STATE.cR = _RED32(c): CP_STATE.cG = _GREEN32(c): CP_STATE.cB = _BLUE32(c)
+        CP_update_from_rgb
+    END IF
+    IF own THEN QB64_GJ_SAFE_FREE_IMAGE snap
+    CP_STATE.eyedropped = -1
+    CP_STATE.mouseB1 = 0: CP_STATE.oldMouseB1 = 0: CP_STATE.hoverButton = -1
+END SUB

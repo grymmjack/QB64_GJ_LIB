@@ -112,7 +112,7 @@ TYPE CP_STATE_OBJ
     dragStartY  AS INTEGER
     dragOrigX   AS INTEGER
     dragOrigY   AS INTEGER
-    hoverButton AS INTEGER         ' -1 = none, -2 = close, 0 = OK, 1 = Cancel, 2 = copy, 3 = paste
+    hoverButton AS INTEGER         ' -1 = none, -2 = close, 0 = OK, 1 = Cancel, 2 = copy, 3 = paste, 4 = pick (eyedropper)
 
     ' Mouse state (dialog-relative)
     mouseX     AS INTEGER
@@ -137,6 +137,7 @@ TYPE CP_STATE_OBJ
     ' Rendering
     imgHandle  AS LONG             ' Offscreen dialog buffer
     screenShot AS LONG             ' Background screen capture
+    eyedropped AS INTEGER          ' PICK ran (CP_eyedrop%): the host may reset its pointer / mouse state, then clear it
     dirty      AS INTEGER
     svDirty    AS INTEGER          ' TRUE = SV square needs re-render
     scale      AS INTEGER
@@ -239,6 +240,7 @@ TYPE CP_THEME_OBJ
     valueW        AS INTEGER          ' Width of slider value numbers
     copyBtnW      AS INTEGER          ' Copy button width
     pasteBtnW     AS INTEGER          ' Paste button width
+    pickBtnW      AS INTEGER          ' Pick (eyedropper) button width
     posterizeRowH AS INTEGER          ' Posterize option row height
     snapChipW     AS INTEGER          ' Width of each snap level chip
     snapChipGap   AS INTEGER          ' Gap between snap chips
