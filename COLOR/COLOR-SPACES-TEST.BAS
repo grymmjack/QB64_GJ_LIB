@@ -8,7 +8,7 @@ OPTION _EXPLICIT
 '$INCLUDE:'COLOR-SPACES.BI'
 
 DIM SHARED fails AS INTEGER, checks AS INTEGER
-DIM AS SINGLE l, a, b, x, y, z, c, h, r, g, bl
+DIM AS SINGLE l, a, b, x, y, z, c, h
 DIM k AS _UNSIGNED LONG
 DIM i AS INTEGER
 
@@ -80,6 +80,27 @@ FOR i = 0 TO 7
     prevL = l
 NEXT i
 check3 "ramp lightness increases", bad, 0, 0, 0, 0, 0, 0.5
+
+' --- HSV round trip ---
+bad = 0
+FOR rr = 0 TO 255 STEP 17
+    FOR gg = 0 TO 255 STEP 17
+        FOR bb = 0 TO 255 STEP 17
+            CLR_rgb32_to_hsv _RGB32(rr, gg, bb), h, c, l
+            IF CLR_hsv_to_rgb32~&(h, c, l) <> _RGB32(rr, gg, bb) THEN bad = bad + 1
+        NEXT bb
+    NEXT gg
+NEXT rr
+check3 "HSV round trip (4096 colors)", bad, 0, 0, 0, 0, 0, 0.5
+CLR_rgb32_to_hsv &HFF00B2A9~&, h, c, l: check3 "HSV #00B2A9", h, c * 100, l * 100, 176.97, 100, 69.8, 0.05
+
+' --- Golden ratio colors: the example in "Golden Ratio for color" (#00B2A9) ---
+DIM gold(1 TO 4) AS _UNSIGNED LONG
+CLR_golden_colors &HFF00B2A9~&, gold()
+check3 "golden main", ABS(gold(1) = &HFF00B2A9~&), 0, 0, 1, 0, 0, 0.5
+CLR_rgb32_to_hsv gold(2), h, c, l: check3 "golden accent 177 - 137.5 = 39.5 deg", h, c * 100, l * 100, 39.47, 100, 69.8, 0.6
+k = gold(3): check3 "golden complementary ~ #80CFCB", _RED32(k), _GREEN32(k), _BLUE32(k), &H80, &HCF, &HCB, 1
+k = gold(4): check3 "golden contrast ~ #004541", _RED32(k), _GREEN32(k), _BLUE32(k), &H00, &H45, &H41, 1
 
 PRINT
 PRINT checks; "checks,"; fails; "failed"

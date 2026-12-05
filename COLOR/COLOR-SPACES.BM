@@ -370,3 +370,83 @@ SUB CLR_oklch_ramp (baseCol AS _UNSIGNED LONG, rampCount AS INTEGER, lMin AS SIN
         ramp(LBOUND(ramp) + i) = CLR_oklch_to_rgb32~&(l, c, h)
     NEXT i
 END SUB
+
+
+' ----------------------------------------------------------------------------
+' HSV (HSB) and golden ratio colors
+' ----------------------------------------------------------------------------
+
+''
+' 32-bit color -> hue 0..360 (0 for grays), saturation 0..1, value (brightness) 0..1.
+'
+SUB CLR_rgb32_to_hsv (col AS _UNSIGNED LONG, h AS SINGLE, s AS SINGLE, v AS SINGLE)
+    DIM AS SINGLE r, g, b, mx, mn, d
+    r = _RED32(col) / 255: g = _GREEN32(col) / 255: b = _BLUE32(col) / 255
+    mx = r: IF g > mx THEN mx = g
+    IF b > mx THEN mx = b
+    mn = r: IF g < mn THEN mn = g
+    IF b < mn THEN mn = b
+    d = mx - mn
+    v = mx
+    IF mx > 0 THEN s = d / mx ELSE s = 0
+    IF d = 0 THEN
+        h = 0
+    ELSEIF mx = r THEN
+        h = 60 * ((g - b) / d)
+    ELSEIF mx = g THEN
+        h = 60 * ((b - r) / d) + 120
+    ELSE
+        h = 60 * ((r - g) / d) + 240
+    END IF
+    IF h < 0 THEN h = h + 360
+END SUB
+
+''
+' Hue (any degrees, wrapped), saturation 0..1, value 0..1 -> opaque 32-bit color.
+' s and v are clamped to 0..1.
+'
+FUNCTION CLR_hsv_to_rgb32~& (h AS SINGLE, s AS SINGLE, v AS SINGLE)
+    DIM AS SINGLE hh, ss, vv, f, p, q, t
+    DIM sector AS INTEGER
+    hh = h - 360 * INT(h / 360)
+    ss = s: IF ss < 0 THEN ss = 0
+    IF ss > 1 THEN ss = 1
+    vv = v: IF vv < 0 THEN vv = 0
+    IF vv > 1 THEN vv = 1
+    sector = INT(hh / 60): IF sector > 5 THEN sector = 5
+    f = hh / 60 - sector
+    p = vv * (1 - ss): q = vv * (1 - ss * f): t = vv * (1 - ss * (1 - f))
+    SELECT CASE sector
+        CASE 0: CLR_hsv_to_rgb32~& = _RGB32(CLR_unit_to_byte%(vv), CLR_unit_to_byte%(t), CLR_unit_to_byte%(p))
+        CASE 1: CLR_hsv_to_rgb32~& = _RGB32(CLR_unit_to_byte%(q), CLR_unit_to_byte%(vv), CLR_unit_to_byte%(p))
+        CASE 2: CLR_hsv_to_rgb32~& = _RGB32(CLR_unit_to_byte%(p), CLR_unit_to_byte%(vv), CLR_unit_to_byte%(t))
+        CASE 3: CLR_hsv_to_rgb32~& = _RGB32(CLR_unit_to_byte%(p), CLR_unit_to_byte%(q), CLR_unit_to_byte%(vv))
+        CASE 4: CLR_hsv_to_rgb32~& = _RGB32(CLR_unit_to_byte%(t), CLR_unit_to_byte%(p), CLR_unit_to_byte%(vv))
+        CASE ELSE: CLR_hsv_to_rgb32~& = _RGB32(CLR_unit_to_byte%(vv), CLR_unit_to_byte%(p), CLR_unit_to_byte%(q))
+    END SELECT
+END FUNCTION
+
+''
+' Four colors from one, every step a golden ratio number (HSB, as a design tool's
+' picker shows it). cols() gets them from LBOUND, at the CLR_GOLDEN_* offsets:
+'
+'   MAIN           the color itself
+'   ACCENT         its hue turned back by the golden angle, 137.5 degrees
+'                  (360 - 360 / 1.618), same saturation and brightness
+'   COMPLEMENTARY  same hue, saturation x 0.382, brightness raised 38.2% of
+'                  the way to full - a soft tint of the main color
+'   CONTRAST       same hue and saturation, brightness x 0.382 - a deep shade
+'
+' e.g. #00B2A9 (177 deg, 100%, 70%) -> accent #B27500 (39.5 deg), complementary #80CFCB,
+' contrast #004441. ("Golden Ratio for color", Harry Salce, 2026.) Alpha is opaque.
+'
+SUB CLR_golden_colors (baseCol AS _UNSIGNED LONG, cols() AS _UNSIGNED LONG)
+    DIM AS SINGLE h, s, v
+    DIM lb AS LONG
+    CLR_rgb32_to_hsv baseCol, h, s, v
+    lb = LBOUND(cols)
+    cols(lb + CLR_GOLDEN_MAIN) = baseCol OR &HFF000000~&
+    cols(lb + CLR_GOLDEN_ACCENT) = CLR_hsv_to_rgb32~&(h - CLR_GOLDEN_ANGLE, s, v)
+    cols(lb + CLR_GOLDEN_COMPLEMENTARY) = CLR_hsv_to_rgb32~&(h, s * (1 - 1 / CLR_PHI), v + (1 - v) * (1 - 1 / CLR_PHI))
+    cols(lb + CLR_GOLDEN_CONTRAST) = CLR_hsv_to_rgb32~&(h, s, v * (1 - 1 / CLR_PHI))
+END SUB

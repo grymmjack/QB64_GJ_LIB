@@ -39,6 +39,8 @@ mid~& = CLR_mix_oklab~&(red~&, green~&, 0.5)       ' perceptual blend
 col~& = CLR_oklch_to_rgb32~&(0.7, 0.2, 145)        ' gamut-mapped
 DIM ramp(0 TO 7) AS _UNSIGNED LONG
 CLR_oklch_ramp baseCol~&, 8, 0.2, 0.92, 20, 0.4, ramp()
+DIM gold(0 TO 3) AS _UNSIGNED LONG
+CLR_golden_colors &HFF00B2A9~&, gold()             ' main, accent, complementary, contrast
 '$INCLUDE:'COLOR/COLOR-SPACES.BM'
 ```
 
@@ -66,13 +68,15 @@ Main routines:
 | `CLR_linear_in_gamut%` | inside sRGB? |
 | `CLR_mix_oklab~&` / `CLR_mix_linear~&` | perceptual / physically linear blend (alpha blends linearly) |
 | `CLR_oklch_ramp` | even dark→light ramp of a color's hue, with optional hue shift and chroma falloff toward the ends |
+| `CLR_rgb32_to_hsv` / `CLR_hsv_to_rgb32~&` | HSV (HSB): hue 0..360, saturation and value 0..1 |
+| `CLR_golden_colors` | four colors from one by the golden ratio (HSB): the color, an **accent** 137.5° (the golden angle) back round the hue wheel, a **complementary** tint (saturation × 0.382, brightness 38.2% nearer full) and a **contrast** shade (brightness × 0.382). #00B2A9 → #B27500, #80CFCB, #004441 |
 
 Outputs are `BYREF SINGLE`. Every routine copies its inputs first, so a call can reuse
 the same variables for input and output.
 
 `COLOR-SPACES-TEST.BAS` checks the math against published reference values (CSS Color 4
 / Ottosson for OKLab, D65 CIELAB, XYZ), round trips 4,096 colors through every space,
-and tests gamut mapping, blends and ramps. It exits with code 1 on any failure.
+and tests gamut mapping, blends, ramps, HSV and the golden ratio colors. It exits with code 1 on any failure.
 
 ## COLOR-3D
 
