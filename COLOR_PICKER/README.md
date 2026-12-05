@@ -67,6 +67,7 @@ CP_reset_options  ' clear for next use
 | `CP_pick_color&(title$, initialColor~&)` | Show picker, returns chosen color |
 | `CP_set_posterize(levels%)` | Pre-configure snap levels (0=off) |
 | `CP_reset_options` | Reset all options to defaults |
+| `CP_OPTIONS.hostMenu = -1` | A right-click on the picker ends the modal loop with `CP_STATE.result = CP_RESULT_MENU` (the colour still in `CP_STATE.cR/cG/cB`): the host shows its own menu (e.g. a Scale) and opens the picker again |
 | `CP_eyedrop%(snap&, fnt&, zoom%, picked~&)` | Eyedropper over a window-sized picture (e.g. `_COPYIMAGE(0)`): TRUE + `picked` on a left-click, FALSE on right-click / Esc. Hosts can use it on their own |
 
 ### Color Math (public)

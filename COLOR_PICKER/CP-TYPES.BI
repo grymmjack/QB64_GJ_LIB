@@ -13,6 +13,7 @@ $INCLUDEONCE
 
 CONST CP_RESULT_NONE = -1   ' Cancelled / closed
 CONST CP_RESULT_OK   = 0    ' Color confirmed
+CONST CP_RESULT_MENU = 1    ' Right-clicked (CP_OPTIONS.hostMenu): the host shows its menu, then opens the picker again
 
 ' --- Drag Targets ------------------------------------------------------------
 
@@ -173,6 +174,7 @@ END TYPE
 
 TYPE CP_OPTIONS_OBJ
     posterize AS INTEGER ' 0 = off, 2/3/4/6/8/12/16 snap levels
+    hostMenu  AS INTEGER ' -1 = a right-click on the picker ends it with CP_RESULT_MENU (the colour kept in CP_STATE)
 END TYPE
 
 ' --- Runtime Theme (host app can override after CP_init) ---------------------

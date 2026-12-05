@@ -383,6 +383,8 @@ SUB CP_modal_loop
     DIM cpFrameIdle AS INTEGER
     DIM cpPrevMX    AS INTEGER, cpPrevMY AS INTEGER
     cpPrevMX = -1: cpPrevMY = -1
+    DIM cpB2 AS INTEGER, cpB2Was AS INTEGER
+    cpB2Was = -1 ' (a button already down is not a click)
 
     DO UNTIL CP_STATE.done
         cpFrameIdle = -1 ' TRUE — assume idle
@@ -402,6 +404,18 @@ SUB CP_modal_loop
 
         ' Mouse wheel
         CP_INPUT_wheel
+
+        ' Right-click on the picker: the host's menu (CP_OPTIONS.hostMenu)
+        IF CP_OPTIONS.hostMenu THEN
+            cpB2 = _MOUSEBUTTON(2)
+            IF cpB2 _ANDALSO cpB2Was = 0 _ANDALSO CP_STATE.dragging = CP_DRAG_NONE THEN
+                IF CP_STATE.mouseX >= 0 _ANDALSO CP_STATE.mouseX < CP_STATE.dialogW _ANDALSO CP_STATE.mouseY >= 0 _ANDALSO CP_STATE.mouseY < CP_STATE.dialogH THEN
+                    CP_STATE.result = CP_RESULT_MENU
+                    CP_STATE.done = -1
+                END IF
+            END IF
+            cpB2Was = cpB2
+        END IF
 
         ' Detect mouse movement or button activity
         IF CP_STATE.mouseX <> cpPrevMX OR CP_STATE.mouseY <> cpPrevMY THEN cpFrameIdle = 0
