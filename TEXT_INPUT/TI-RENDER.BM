@@ -97,7 +97,7 @@ SUB TI_render (id AS INTEGER, offsetX AS INTEGER, offsetY AS INTEGER)
 
         ' Single-line rendering
         DIM singleTextY AS INTEGER
-        singleTextY = y1 + (h - eFH) \ 2 ' Center font vertically
+        singleTextY = TI__ink_y%(y1, h, eFH) ' the capitals in the middle: as many rows above as below
 
         ' --- Show placeholder if empty and unfocused ---
         IF LEN(t) = 0 AND NOT TI_inputs(id).focused THEN
@@ -188,6 +188,67 @@ SUB TI_render (id AS INTEGER, offsetX AS INTEGER, offsetY AS INTEGER)
 
     TI_inputs(id).dirty = 0
 END SUB
+
+' --------------------------------------------------------------------------
+' TI__ink_y% — Internal: the y for _PRINTSTRING that centres the current
+' font's capitals in a box of h rows from y1 - as many empty rows above the
+' letters as below them. Centring by the font height (y1 + (h - fontH) \ 2)
+' leaves the capitals high or low by whatever space the font keeps above them.
+' Measured once per font (the last 8 are kept); falls back to the font height
+' when nothing can be measured.
+' --------------------------------------------------------------------------
+FUNCTION TI__ink_y% (y1 AS INTEGER, h AS INTEGER, fontH AS INTEGER)
+    CONST CAPS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+    STATIC cFont(1 TO 8) AS LONG, cSig(1 TO 8) AS LONG, cTop(1 TO 8) AS INTEGER, cH(1 TO 8) AS INTEGER
+    STATIC cN AS INTEGER, cNext AS INTEGER
+    DIM f AS LONG, sig AS LONG, i AS INTEGER, hit AS INTEGER
+    DIM oldD AS LONG, oldS AS LONG, img AS LONG, iw AS INTEGER, ih AS INTEGER, oy AS INTEGER
+    DIM x AS INTEGER, y AS INTEGER, top AS INTEGER, bot AS INTEGER
+    f = _FONT
+    sig = _FONTHEIGHT(f) * 4096& + _PRINTWIDTH(CAPS)
+    FOR i = 1 TO cN
+        IF cFont(i) = f _ANDALSO cSig(i) = sig THEN hit = i: EXIT FOR
+    NEXT i
+    IF hit = 0 THEN
+        IF cN < 8 THEN
+            cN = cN + 1: hit = cN
+        ELSE
+            cNext = cNext MOD 8 + 1: hit = cNext
+        END IF
+        cFont(hit) = f: cSig(hit) = sig: cTop(hit) = 0: cH(hit) = 0
+        iw = _PRINTWIDTH(CAPS): oy = _FONTHEIGHT(f)
+        IF iw > 0 _ANDALSO oy > 0 THEN
+            ih = oy * 3
+            img = _NEWIMAGE(iw + 2, ih, 32)
+            IF img < -1 THEN
+                oldD = _DEST: oldS = _SOURCE
+                _DEST img: _SOURCE img
+                _FONT f
+                CLS , _RGB32(0, 0, 0)
+                COLOR _RGB32(255, 255, 255), _RGBA32(0, 0, 0, 0)
+                _PRINTSTRING (0, oy), CAPS
+                top = -1
+                FOR y = 0 TO ih - 1
+                    FOR x = 0 TO iw + 1
+                        IF POINT(x, y) <> _RGB32(0, 0, 0) THEN
+                            IF top < 0 THEN top = y
+                            bot = y
+                            EXIT FOR
+                        END IF
+                    NEXT x
+                NEXT y
+                _DEST oldD: _SOURCE oldS
+                _FREEIMAGE img
+                IF top >= 0 THEN cTop(hit) = top - oy: cH(hit) = bot - top + 1
+            END IF
+        END IF
+    END IF
+    IF cH(hit) < 1 THEN
+        TI__ink_y% = y1 + (h - fontH) \ 2
+    ELSE
+        TI__ink_y% = y1 + (h - cH(hit)) \ 2 - cTop(hit)
+    END IF
+END FUNCTION
 
 ' --------------------------------------------------------------------------
 ' TI__render_multiline — Internal: render a multiline text area
