@@ -25,7 +25,7 @@ Check "fixed: never below MEXP_MIN", Near(MEXP_step!(60, 0, 0.2), MEXP_MIN)
 MEXP_end
 
 ' --- SPEED (slow heavy, fast light)
-MEXP.mode = MEXP_SPEED: MEXP.light = 0.2: MEXP.fastAt = 1000: MEXP.smooth = 0
+MEXP.mode = MEXP_SPEED: MEXP.light = 0.2: MEXP.fastAt = 1000: MEXP.smoothing = 0
 MEXP_begin 0, 0, 0
 Check "speed: heavy at rest", Near(MEXP.p, 1)
 p = MEXP_step!(10, 0, 1) ' 10 units / s: barely moving
@@ -40,7 +40,7 @@ Check "speed inverted: fast is heavy (" + S$(p) + ")", Near(p, 1)
 MEXP.invert = 0
 MEXP_end
 ' smoothing: a sudden fast move doesn't jump straight to light
-MEXP.smooth = 1 ' tau 0.5 s
+MEXP.smoothing = 1 ' tau 0.5 s
 MEXP_begin 0, 0, 0
 p = MEXP_step!(200, 0, 0.1) ' 2000 / s for 0.1 s
 Check "speed smoothed: one fast frame is still heavy-ish (" + S$(p) + ")", p > 0.7
@@ -49,7 +49,7 @@ FOR i = 1 TO 40: x = x + 200: t = t + 0.1: p = MEXP_step!(x, 0, t): NEXT i
 Check "speed smoothed: a long fast move gets light (" + S$(p) + ")", p < 0.25
 MEXP_end
 ' midnight wrap: no negative dt
-MEXP.smooth = 0
+MEXP.smoothing = 0
 MEXP_begin 0, 0, 86399.9#
 p = MEXP_step!(1, 0, 0.1#) ' 0.2 s later, across midnight
 Check "speed: TIMER wrap reads as a slow move (" + S$(p) + ")", p > 0.99

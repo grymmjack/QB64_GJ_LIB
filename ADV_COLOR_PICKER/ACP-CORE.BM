@@ -685,9 +685,9 @@ SUB ACP_render_all
 
     ' Triangle SV marker: weights (S*V, V*(1-S), 1-V) -> point
     DIM wa  AS SINGLE, wb AS SINGLE, wc AS SINGLE
-    wa! = ACP_STATE.sat! * ACP_STATE.val!
-    wb! = ACP_STATE.val! * (1.0 - ACP_STATE.sat!)
-    wc! = 1.0 - ACP_STATE.val!
+    wa! = ACP_STATE.sat! * ACP_STATE.value!
+    wb! = ACP_STATE.value! * (1.0 - ACP_STATE.sat!)
+    wc! = 1.0 - ACP_STATE.value!
     mx! = wa! * ACP_STATE.triAx! + wb! * ACP_STATE.triBx! + wc! * ACP_STATE.triCx!
     my! = wa! * ACP_STATE.triAy! + wb! * ACP_STATE.triBy! + wc! * ACP_STATE.triCy!
     ACP_aa_band mx!, my!, 3.5, 5.5, _RGB32(0, 0, 0)
@@ -825,7 +825,7 @@ SUB ACP_pick_triangle (nx AS INTEGER, ny AS INTEGER)
     IF vv! > 1.0 THEN vv! = 1.0
 
     ACP_STATE.sat! = ACP_quantize_unit!(sv!)
-    ACP_STATE.val! = ACP_quantize_unit!(vv!)
+    ACP_STATE.value! = ACP_quantize_unit!(vv!)
     ACP_sync_rgb_from_hsv
     ACP_STATE.changed% = -1
 END SUB
@@ -856,13 +856,13 @@ END FUNCTION
 ' Color sync helpers
 ' --------------------------------------------------------------------------
 SUB ACP_sync_rgb_from_hsv
-    ACP_hsv_to_rgb ACP_STATE.hue!, ACP_STATE.sat!, ACP_STATE.val!, ACP_STATE.cR%, ACP_STATE.cG%, ACP_STATE.cB%
+    ACP_hsv_to_rgb ACP_STATE.hue!, ACP_STATE.sat!, ACP_STATE.value!, ACP_STATE.cR%, ACP_STATE.cG%, ACP_STATE.cB%
 END SUB
 
 SUB ACP_set_rgb (col AS _UNSIGNED LONG)
     DIM r AS INTEGER, g AS INTEGER, b AS INTEGER
     r% = _RED32(col~&) : g% = _GREEN32(col~&) : b% = _BLUE32(col~&)
-    ACP_rgb_to_hsv r%, g%, b%, ACP_STATE.hue!, ACP_STATE.sat!, ACP_STATE.val!
+    ACP_rgb_to_hsv r%, g%, b%, ACP_STATE.hue!, ACP_STATE.sat!, ACP_STATE.value!
     ACP_STATE.cR%       = r% : ACP_STATE.cG% = g% : ACP_STATE.cB% = b%
     ACP_STATE.triDirty% = -1
 END SUB
@@ -998,7 +998,7 @@ FUNCTION ACP_shade_color~& (row AS INTEGER, patch AS INTEGER)
     ' Krita model: value = base + c*delta + shift (per HSV axis).
     h! = ACP_STATE.hue! + t! * ACP_shadeDH(ln%) + ACP_shadeSH(ln%)
     s! = ACP_STATE.sat! + t! * ACP_shadeDS(ln%) + ACP_shadeSS(ln%)
-    v! = ACP_STATE.val! + t! * ACP_shadeDV(ln%) + ACP_shadeSV(ln%)
+    v! = ACP_STATE.value! + t! * ACP_shadeDV(ln%) + ACP_shadeSV(ln%)
     IF v! < 0.0 THEN v! = 0.0
     IF v! > 1.0 THEN v! = 1.0
     IF s! < 0.0 THEN s! = 0.0
@@ -1099,7 +1099,7 @@ SUB ACP_set_quantize (steps AS INTEGER)
     ACP_STATE.triDirty% = -1
     ACP_STATE.hue!      = ACP_quantize_hue!(ACP_STATE.hue!)
     ACP_STATE.sat!      = ACP_quantize_unit!(ACP_STATE.sat!)
-    ACP_STATE.val!      = ACP_quantize_unit!(ACP_STATE.val!)
+    ACP_STATE.value!      = ACP_quantize_unit!(ACP_STATE.value!)
     ACP_sync_rgb_from_hsv
 END SUB
 

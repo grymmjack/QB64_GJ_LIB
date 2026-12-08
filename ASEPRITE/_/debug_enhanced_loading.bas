@@ -23,7 +23,7 @@ CALL load_aseprite_image(filename, base_img)
 
 IF base_img.is_valid THEN
     PRINT "Base image loaded successfully"
-    PRINT "Dimensions:", base_img.header.width; "x"; base_img.header.height
+    PRINT "Dimensions:", base_img.header.wide; "x"; base_img.header.height
     PRINT "Frames:", base_img.header.num_frames
 ELSE
     PRINT "ERROR: Failed to load base image"

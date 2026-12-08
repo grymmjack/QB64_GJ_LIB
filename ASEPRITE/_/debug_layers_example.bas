@@ -30,7 +30,7 @@ IF aseprite_img.is_valid <> 1 THEN
 END IF
 
 PRINT "File loaded successfully!"
-PRINT "Dimensions: "; aseprite_img.header.width; "x"; aseprite_img.header.height
+PRINT "Dimensions: "; aseprite_img.header.wide; "x"; aseprite_img.header.height
 PRINT "Number of frames: "; aseprite_img.header.num_frames
 PRINT "Layers found: "; get_aseprite_layer_count(aseprite_img)
 PRINT "Cels found: "; get_aseprite_cel_count(aseprite_img)

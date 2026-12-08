@@ -15,6 +15,6 @@ $INCLUDEONCE
 
 ' DICTIONARY type consists of keys and values and is intended for array use
 TYPE DICTIONARY
-    key AS STRING
-    val AS STRING
+    keyStr AS STRING
+    value AS STRING
 END TYPE

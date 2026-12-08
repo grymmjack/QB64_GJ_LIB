@@ -10,11 +10,11 @@ PRINT "=== SIMPLE OVERLAY COMPOSITE ==="
 PRINT "Loading file: "; filename
 IF load_aseprite_file(filename, aseprite) THEN
     PRINT "File loaded successfully!"
-    PRINT "Dimensions: "; aseprite.width; " x "; aseprite.height
+    PRINT "Dimensions: "; aseprite.wide; " x "; aseprite.height
     
     ' Create composite image (32x32 with white background for visibility)
     DIM composite&
-    composite& = _NEWIMAGE(aseprite.width, aseprite.height, 32)
+    composite& = _NEWIMAGE(aseprite.wide, aseprite.height, 32)
     _DEST composite&
     
     ' Fill with white background

@@ -43,8 +43,8 @@ TYPE LIGHTBAR_OPTION
     row AS INTEGER ' Option row
     col AS INTEGER ' Option column
     lft AS STRING  ' Option left side text
-    key AS STRING  ' Option hot key
+    keyStr AS STRING  ' Option hot key
     rgt AS STRING  ' Option right side text
-    len AS INTEGER ' Option length (left + key + right)
+    size AS INTEGER ' Option length (left + key + right)
     sel AS INTEGER ' Is this option selected? 0 = no, 1 = yes
 END TYPE

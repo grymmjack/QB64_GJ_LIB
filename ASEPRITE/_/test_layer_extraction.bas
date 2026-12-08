@@ -20,7 +20,7 @@ load_aseprite_image TEST_FILE$, test_image
 IF test_image.is_valid THEN
     _ECHO "File loaded successfully:"
     _ECHO "  Frames: " + STR$(test_image.header.num_frames)
-    _ECHO "  Width: " + STR$(test_image.header.width) + " x Height: " + STR$(test_image.header.height)
+    _ECHO "  Width: " + STR$(test_image.header.wide) + " x Height: " + STR$(test_image.header.height)
     _ECHO "  Color depth: " + STR$(test_image.header.color_depth_bpp) + " bits"
     _ECHO ""
 ELSE

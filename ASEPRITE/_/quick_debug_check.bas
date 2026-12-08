@@ -19,7 +19,7 @@ CALL load_aseprite_image(filename, aseprite_img)
 PRINT "After load_aseprite_image call:"
 PRINT "- is_valid: "; aseprite_img.is_valid
 PRINT "- error_message: '"; aseprite_img.error_message; "'"
-PRINT "- width: "; aseprite_img.header.width
+PRINT "- width: "; aseprite_img.header.wide
 PRINT "- height: "; aseprite_img.header.height
 PRINT "- magic_number: "; HEX$(aseprite_img.header.magic_number)
 PRINT "- num_frames: "; aseprite_img.header.num_frames

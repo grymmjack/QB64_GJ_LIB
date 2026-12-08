@@ -1594,7 +1594,7 @@ SUB FD_INPUT_column_header_click (mx AS INTEGER, my AS INTEGER)
 
     FOR i = 0 TO FD_MAX_COLUMNS - 1
         DIM colW AS INTEGER
-        colW = FD_columns(i).width
+        colW = FD_columns(i).wide
         IF colW <= 0 THEN _CONTINUE
 
         ' Check for resize handle (last 4 pixels of column)
@@ -1845,7 +1845,7 @@ SUB FD_INPUT_handle_drag (mx AS INTEGER, my AS INTEGER, justReleased AS INTEGER)
                 IF newW < FD_columns(FD_STATE.colResizing).minWidth THEN
                     newW = FD_columns(FD_STATE.colResizing).minWidth
                 END IF
-                FD_columns(FD_STATE.colResizing).width = newW
+                FD_columns(FD_STATE.colResizing).wide = newW
                 FD_STATE.dirty                         = -1
             END IF
 

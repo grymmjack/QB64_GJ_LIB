@@ -93,7 +93,7 @@ check "reverse (" + names$ + ")", names$ = "WR_UGK"
 SWS_sort_selected SWS_SORT_HUE
 ' grays first (K, W - G is locked), then red (h 29), blue (h 264)
 check "sort by hue (" + names$ + ")", names$ = "KW_RGU"
-SWS_select_none: SWS(1).sel = -1: SWS(2).sel = -1
+CALL SWS_select_none: SWS(1).sel = -1: SWS(2).sel = -1
 SWS_sort_selected 0
 check "sort acts on the selection only (" + names$ + ")", names$ = "WK_RGU"
 

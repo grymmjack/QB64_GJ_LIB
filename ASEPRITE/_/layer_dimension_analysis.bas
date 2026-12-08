@@ -9,7 +9,7 @@ filename = "test-files/DJ Trapezoid - Pumpkin Head.aseprite"
 DIM aseprite_img AS ASEPRITE_IMAGE
 CALL load_aseprite_image(filename, aseprite_img)
 
-PRINT "ASEPRITE file dimensions:"; aseprite_img.header.width; "x"; aseprite_img.header.height
+PRINT "ASEPRITE file dimensions:"; aseprite_img.header.wide; "x"; aseprite_img.header.height
 
 PRINT ""
 PRINT "Analyzing each layer's actual dimensions and content..."
@@ -23,13 +23,13 @@ FOR i = 0 TO 9
         PRINT "Layer"; i; ": Dimensions ="; _WIDTH(layer_img); "x"; _HEIGHT(layer_img)
         
         ' Check if the layer is smaller than the full canvas
-        IF _WIDTH(layer_img) < aseprite_img.header.width OR _HEIGHT(layer_img) < aseprite_img.header.height THEN
+        IF _WIDTH(layer_img) < aseprite_img.header.wide OR _HEIGHT(layer_img) < aseprite_img.header.height THEN
             PRINT "  WARNING: Layer"; i; "is smaller than canvas! Missing pixels!"
         END IF
         
         ' Create a full-size canvas and position this layer properly
         DIM full_canvas AS LONG
-        full_canvas = _NEWIMAGE(aseprite_img.header.width, aseprite_img.header.height, 32)
+        full_canvas = _NEWIMAGE(aseprite_img.header.wide, aseprite_img.header.height, 32)
         _DEST full_canvas
         CLS , _RGB32(255, 255, 255) ' White background
         
@@ -54,7 +54,7 @@ PRINT "Now creating composite from full-size layers..."
 
 ' Create proper composite using full canvas for each layer
 DIM final_composite AS LONG
-final_composite = _NEWIMAGE(aseprite_img.header.width, aseprite_img.header.height, 32)
+final_composite = _NEWIMAGE(aseprite_img.header.wide, aseprite_img.header.height, 32)
 _DEST final_composite
 CLS , _RGB32(255, 255, 255) ' White background
 
@@ -69,7 +69,7 @@ FOR i = 0 TO 9
     IF composite_layer <> -1 AND composite_layer <> 0 THEN
         ' Create full-size version of this layer
         DIM full_layer AS LONG
-        full_layer = _NEWIMAGE(aseprite_img.header.width, aseprite_img.header.height, 32)
+        full_layer = _NEWIMAGE(aseprite_img.header.wide, aseprite_img.header.height, 32)
         _DEST full_layer
         CLS , _RGBA32(0, 0, 0, 0) ' Transparent background
         

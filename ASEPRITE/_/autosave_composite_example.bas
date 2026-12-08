@@ -33,13 +33,13 @@ IF aseprite_img.is_valid <> 1 THEN
 END IF
 
 PRINT "File loaded successfully!"
-PRINT "Dimensions: "; aseprite_img.header.width; "x"; aseprite_img.header.height
+PRINT "Dimensions: "; aseprite_img.header.wide; "x"; aseprite_img.header.height
 PRINT "Color depth: "; aseprite_img.header.color_depth_bpp; " bpp"
 PRINT "Number of frames: "; aseprite_img.header.num_frames
 PRINT
 
 ' Create a composite image with white background
-layer_width     = aseprite_img.header.width
+layer_width     = aseprite_img.header.wide
 layer_height    = aseprite_img.header.height
 composite_image = _NEWIMAGE(layer_width, layer_height, 32)
 

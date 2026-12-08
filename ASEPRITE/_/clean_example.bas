@@ -54,12 +54,12 @@ FUNCTION create_image_from_aseprite_clean& (aseprite_img AS ASEPRITE_IMAGE)
     END IF
     
     ' Create a new 32-bit image with the Aseprite dimensions
-    IF aseprite_img.header.width <= 0 OR aseprite_img.header.height <= 0 THEN
+    IF aseprite_img.header.wide <= 0 OR aseprite_img.header.height <= 0 THEN
         create_image_from_aseprite_clean& = 0
         EXIT FUNCTION
     END IF
     
-    image_handle = _NEWIMAGE(aseprite_img.header.width, aseprite_img.header.height, 32)
+    image_handle = _NEWIMAGE(aseprite_img.header.wide, aseprite_img.header.height, 32)
     
     IF image_handle = -1 OR image_handle = 0 THEN
         create_image_from_aseprite_clean& = 0
@@ -74,11 +74,11 @@ FUNCTION create_image_from_aseprite_clean& (aseprite_img AS ASEPRITE_IMAGE)
         DIM r AS INTEGER, g AS INTEGER, b AS INTEGER
         _DEST image_handle
         FOR y = 0 TO aseprite_img.header.height - 1
-            FOR x = 0 TO aseprite_img.header.width - 1
-                IF aseprite_img.header.width > 0 AND aseprite_img.header.height > 0 THEN
-                    r           = (x * 255) \ aseprite_img.header.width
+            FOR x = 0 TO aseprite_img.header.wide - 1
+                IF aseprite_img.header.wide > 0 AND aseprite_img.header.height > 0 THEN
+                    r           = (x * 255) \ aseprite_img.header.wide
                     g           = (y * 255) \ aseprite_img.header.height
-                    b           = ((x + y) * 255) \ (aseprite_img.header.width + aseprite_img.header.height)
+                    b           = ((x + y) * 255) \ (aseprite_img.header.wide + aseprite_img.header.height)
                     pixel_color = _RGB32(r, g, b)
                     PSET (x, y), pixel_color
                 END IF

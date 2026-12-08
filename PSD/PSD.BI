@@ -78,7 +78,7 @@ TYPE PSD_HEADER
     version    AS INTEGER ' 1 = PSD, 2 = PSB (only 1 supported)
     channels   AS INTEGER ' 1-56
     height     AS LONG    ' image height in pixels
-    width      AS LONG    ' image width in pixels
+    wide       AS LONG    ' image width in pixels
     depth      AS INTEGER ' bits per channel (1, 8, 16, 32)
     color_mode AS INTEGER ' PSD_MODE_* constant
 END TYPE
@@ -90,15 +90,15 @@ END TYPE
 
 TYPE PSD_LAYER_RECORD
     top           AS LONG
-    left          AS LONG
+    lft           AS LONG
     bottom        AS LONG
-    right         AS LONG
+    rgt           AS LONG
     channel_count AS INTEGER
     blend_mode    AS STRING * 4 ' 4-char blend mode key (e.g. "norm")
     opacity       AS _UNSIGNED _BYTE
     clipping      AS _UNSIGNED _BYTE
     flags         AS _UNSIGNED _BYTE
-    name          AS STRING * 256
+    label         AS STRING * 256
     name_len      AS INTEGER
     visible       AS INTEGER    ' TRUE / FALSE (derived from flags)
     is_group      AS INTEGER    ' TRUE if group start marker

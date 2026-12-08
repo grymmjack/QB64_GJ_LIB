@@ -546,7 +546,7 @@ SUB CP_INPUT_pick_sv (lx AS INTEGER, ly AS INTEGER)
     IF py >= CP_STATE.svH THEN py = CP_STATE.svH - 1
 
     CP_STATE.sat = CSNG(px) / CSNG(CP_STATE.svW - 1)
-    CP_STATE.val = 1.0 - (CSNG(py) / CSNG(CP_STATE.svH - 1))
+    CP_STATE.value = 1.0 - (CSNG(py) / CSNG(CP_STATE.svH - 1))
 
     ' Apply posterize snapping to sat/val
     IF CP_STATE.posterize > 0 THEN
@@ -554,11 +554,11 @@ SUB CP_INPUT_pick_sv (lx AS INTEGER, ly AS INTEGER)
         levels = CP_STATE.posterize - 1
         IF levels < 1 THEN levels = 1
         CP_STATE.sat = INT(CP_STATE.sat * CSNG(levels) + 0.5) / CSNG(levels)
-        CP_STATE.val = INT(CP_STATE.val * CSNG(levels) + 0.5) / CSNG(levels)
+        CP_STATE.value = INT(CP_STATE.value * CSNG(levels) + 0.5) / CSNG(levels)
     END IF
 
     ' Update RGB and HSL from HSV
-    CP_hsv_to_rgb CP_STATE.hue, CP_STATE.sat, CP_STATE.val, CP_STATE.cR, CP_STATE.cG, CP_STATE.cB
+    CP_hsv_to_rgb CP_STATE.hue, CP_STATE.sat, CP_STATE.value, CP_STATE.cR, CP_STATE.cG, CP_STATE.cB
     CP_rgb_to_hsl CP_STATE.cR, CP_STATE.cG, CP_STATE.cB, CP_STATE.hslH, CP_STATE.hslS, CP_STATE.hslL
     CP_sync_hex
 END SUB
@@ -585,7 +585,7 @@ SUB CP_INPUT_pick_hue (ly AS INTEGER)
     CP_STATE.svDirty = -1
 
     ' Update RGB and HSL from HSV
-    CP_hsv_to_rgb CP_STATE.hue, CP_STATE.sat, CP_STATE.val, CP_STATE.cR, CP_STATE.cG, CP_STATE.cB
+    CP_hsv_to_rgb CP_STATE.hue, CP_STATE.sat, CP_STATE.value, CP_STATE.cR, CP_STATE.cG, CP_STATE.cB
     CP_rgb_to_hsl CP_STATE.cR, CP_STATE.cG, CP_STATE.cB, CP_STATE.hslH, CP_STATE.hslS, CP_STATE.hslL
     CP_sync_hex
 END SUB
@@ -720,10 +720,10 @@ SUB CP_INPUT_wheel
             ELSE
                 vStep = 1.0 / 100.0
             END IF
-            CP_STATE.val = CP_STATE.val + CSNG(delta) * vStep * CSNG(mult)
-            IF CP_STATE.val < 0.0 THEN CP_STATE.val = 0.0
-            IF CP_STATE.val > 1.0 THEN CP_STATE.val = 1.0
-            CP_hsv_to_rgb CP_STATE.hue, CP_STATE.sat, CP_STATE.val, CP_STATE.cR, CP_STATE.cG, CP_STATE.cB
+            CP_STATE.value = CP_STATE.value + CSNG(delta) * vStep * CSNG(mult)
+            IF CP_STATE.value < 0.0 THEN CP_STATE.value = 0.0
+            IF CP_STATE.value > 1.0 THEN CP_STATE.value = 1.0
+            CP_hsv_to_rgb CP_STATE.hue, CP_STATE.sat, CP_STATE.value, CP_STATE.cR, CP_STATE.cG, CP_STATE.cB
             CP_rgb_to_hsl CP_STATE.cR, CP_STATE.cG, CP_STATE.cB, CP_STATE.hslH, CP_STATE.hslS, CP_STATE.hslL
             CP_sync_hex
             CP_STATE.dirty = -1
@@ -744,7 +744,7 @@ SUB CP_INPUT_wheel
             IF CP_STATE.hue < 0.0 THEN CP_STATE.hue = CP_STATE.hue + 360.0
             IF CP_STATE.hue >= 360.0 THEN CP_STATE.hue = CP_STATE.hue - 360.0
             CP_STATE.svDirty = -1
-            CP_hsv_to_rgb CP_STATE.hue, CP_STATE.sat, CP_STATE.val, CP_STATE.cR, CP_STATE.cG, CP_STATE.cB
+            CP_hsv_to_rgb CP_STATE.hue, CP_STATE.sat, CP_STATE.value, CP_STATE.cR, CP_STATE.cG, CP_STATE.cB
             CP_rgb_to_hsl CP_STATE.cR, CP_STATE.cG, CP_STATE.cB, CP_STATE.hslH, CP_STATE.hslS, CP_STATE.hslL
             CP_sync_hex
             CP_STATE.dirty = -1

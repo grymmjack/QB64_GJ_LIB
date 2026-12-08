@@ -22,7 +22,7 @@ IF NOT enhanced_img.base_image.is_valid THEN
 END IF
 
 PRINT "Enhanced image loaded successfully"
-PRINT "Dimensions:", enhanced_img.base_image.header.width; "x"; enhanced_img.base_image.header.height
+PRINT "Dimensions:", enhanced_img.base_image.header.wide; "x"; enhanced_img.base_image.header.height
 PRINT "Number of layers:", enhanced_img.num_layers
 PRINT "Number of frames:", enhanced_img.num_frames
 PRINT

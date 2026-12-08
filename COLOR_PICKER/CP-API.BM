@@ -242,7 +242,7 @@ SUB CP_init (initialColor AS _UNSIGNED LONG)
     CP_STATE.cB = _BLUE32(initialColor)
 
     ' Convert to HSV (canonical)
-    CP_rgb_to_hsv CP_STATE.cR, CP_STATE.cG, CP_STATE.cB, CP_STATE.hue, CP_STATE.sat, CP_STATE.val
+    CP_rgb_to_hsv CP_STATE.cR, CP_STATE.cG, CP_STATE.cB, CP_STATE.hue, CP_STATE.sat, CP_STATE.value
 
     ' Convert to HSL
     CP_rgb_to_hsl CP_STATE.cR, CP_STATE.cG, CP_STATE.cB, CP_STATE.hslH, CP_STATE.hslS, CP_STATE.hslL
@@ -614,7 +614,7 @@ END FUNCTION
 SUB CP_update_from_rgb
     DIM oldHue AS SINGLE
     oldHue = CP_STATE.hue
-    CP_rgb_to_hsv CP_STATE.cR, CP_STATE.cG, CP_STATE.cB, CP_STATE.hue, CP_STATE.sat, CP_STATE.val
+    CP_rgb_to_hsv CP_STATE.cR, CP_STATE.cG, CP_STATE.cB, CP_STATE.hue, CP_STATE.sat, CP_STATE.value
     CP_rgb_to_hsl CP_STATE.cR, CP_STATE.cG, CP_STATE.cB, CP_STATE.hslH, CP_STATE.hslS, CP_STATE.hslL
     IF INT(oldHue) <> INT(CP_STATE.hue) THEN CP_STATE.svDirty = -1
     CP_sync_hex
@@ -627,7 +627,7 @@ SUB CP_update_from_hsl
     DIM oldHue AS SINGLE
     oldHue = CP_STATE.hue
     CP_hsl_to_rgb INT(CP_STATE.hslH), CP_STATE.hslS, CP_STATE.hslL, CP_STATE.cR, CP_STATE.cG, CP_STATE.cB
-    CP_rgb_to_hsv CP_STATE.cR, CP_STATE.cG, CP_STATE.cB, CP_STATE.hue, CP_STATE.sat, CP_STATE.val
+    CP_rgb_to_hsv CP_STATE.cR, CP_STATE.cG, CP_STATE.cB, CP_STATE.hue, CP_STATE.sat, CP_STATE.value
     IF INT(oldHue) <> INT(CP_STATE.hue) THEN CP_STATE.svDirty = -1
     CP_sync_hex
 END SUB

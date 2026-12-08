@@ -24,12 +24,12 @@ IF NOT aseprite_img.is_valid THEN
 END IF
 
 PRINT "File loaded successfully!"
-PRINT "Sprite dimensions: "; aseprite_img.header.width; "x"; aseprite_img.header.height
+PRINT "Sprite dimensions: "; aseprite_img.header.wide; "x"; aseprite_img.header.height
 PRINT
 
 ' Create a manual composite image (32x32 based on sprite dimensions)
 DIM composite AS LONG
-composite = _NEWIMAGE(aseprite_img.header.width, aseprite_img.header.height, 32)
+composite = _NEWIMAGE(aseprite_img.header.wide, aseprite_img.header.height, 32)
 _DEST composite
 CLS , _RGB32(255, 255, 255) ' White background
 

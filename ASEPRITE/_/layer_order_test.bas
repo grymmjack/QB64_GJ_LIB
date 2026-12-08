@@ -12,12 +12,12 @@ PRINT "Extracting individual layers..."
 DIM aseprite_img AS ASEPRITE_IMAGE
 CALL load_aseprite_image(filename, aseprite_img)
 
-IF aseprite_img.header.width = 0 THEN
+IF aseprite_img.header.wide = 0 THEN
     PRINT "Failed to load ASEPRITE file"
     SYSTEM
 END IF
 
-PRINT "File loaded, dimensions:"; aseprite_img.header.width; "x"; aseprite_img.header.height
+PRINT "File loaded, dimensions:"; aseprite_img.header.wide; "x"; aseprite_img.header.height
 
 ' Save each individual layer first
 DIM i AS INTEGER
@@ -51,7 +51,7 @@ PRINT "Now creating proper ordered composite..."
 
 ' Create the proper composite with white background
 DIM composite AS LONG
-composite = _NEWIMAGE(aseprite_img.header.width, aseprite_img.header.height, 32)
+composite = _NEWIMAGE(aseprite_img.header.wide, aseprite_img.header.height, 32)
 _DEST composite
 CLS , _RGB32(255, 255, 255) ' White background
 

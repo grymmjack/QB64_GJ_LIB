@@ -62,7 +62,7 @@ TYPE ASEPRITE_HEADER
     file_size               AS _UNSIGNED LONG    ' DWORD - Fixed: was INTEGER
     magic_number            AS _UNSIGNED INTEGER ' WORD
     num_frames              AS _UNSIGNED INTEGER ' WORD
-    width                   AS _UNSIGNED INTEGER ' WORD
+    wide                    AS _UNSIGNED INTEGER ' WORD
     height                  AS _UNSIGNED INTEGER ' WORD
     color_depth_bpp         AS _UNSIGNED INTEGER ' WORD
     flags                   AS _UNSIGNED LONG    ' DWORD
@@ -414,7 +414,7 @@ TYPE ASEPRITE_MASK_CHUNK
 '             packed into the high order bits)
     x_position AS INTEGER           ' SHORT - X position
     y_position AS INTEGER           ' SHORT - Y position
-    width      AS _UNSIGNED INTEGER ' WORD - Width
+    wide       AS _UNSIGNED INTEGER ' WORD - Width
     height     AS _UNSIGNED INTEGER ' WORD - Height
     reserved   AS STRING * 8        ' BYTE[8] - For future use
     ' Note: Variable mask name string and bitmap data follows - handled separately in code
@@ -639,7 +639,7 @@ END TYPE
 
 TYPE ASEPRITE_SIZE
 ' SIZE: Width and height values
-    width  AS LONG ' LONG : Width value
+    wide   AS LONG ' LONG : Width value
     height AS LONG ' LONG : Height value
 END TYPE
 
@@ -704,7 +704,7 @@ TYPE ASEPRITE_CEL_INFO
     layer_index  AS INTEGER           ' Which layer this cel belongs to
     x_position   AS INTEGER           ' X position in sprite
     y_position   AS INTEGER           ' Y position in sprite
-    width        AS INTEGER           ' Cel width
+    wide         AS INTEGER           ' Cel width
     height       AS INTEGER           ' Cel height
     opacity      AS _UNSIGNED _BYTE   ' Cel opacity (0-255)
     cel_type     AS _UNSIGNED INTEGER ' Type of cel (raw, compressed, etc.)

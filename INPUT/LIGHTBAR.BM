@@ -75,10 +75,10 @@ SUB LIGHTBAR.get_options(menu AS LIGHTBAR, o() AS LIGHTBAR_OPTION, row%, col%, s
         o(i%).rgt$ = MID$(o(i%).txt, key_pos_s% + 3)
 
         ' Capture hot key into arrays
-        o(i%).key$ = MID$(o(i%).txt, key_pos_s% + 1, 1)
+        o(i%).keyStr$ = MID$(o(i%).txt, key_pos_s% + 1, 1)
 
         ' Capture visible option length
-        o(i%).len% = LEN(o(i%).lft$ + o(i%).key$ + o(i%).rgt$)
+        o(i%).size% = LEN(o(i%).lft$ + o(i%).keyStr$ + o(i%).rgt$)
 
         ' Check if option is selected
         o(i%).sel% = 0
@@ -89,15 +89,15 @@ SUB LIGHTBAR.get_options(menu AS LIGHTBAR, o() AS LIGHTBAR_OPTION, row%, col%, s
             o(i%).row% = row% + i% ' In vert LIGHTBAR menu, 1 opt per row
             o(i%).col% = col%      ' In vert LIGHTBAR menu, column is same
         ELSE ' Horizontal
-            IF cur_col% + o(i%).len% >= w% THEN ' Option WILL wrap
+            IF cur_col% + o(i%).size% >= w% THEN ' Option WILL wrap
                 o(i%).col% = col%              ' Reset col to init col
-                cur_col%   = col% + o(i%).len% ' Reset cur_col counter
+                cur_col%   = col% + o(i%).size% ' Reset cur_col counter
                 cur_row% = cur_row% + 1        ' Increment cur_row
                 o(i%).row% = cur_row%          ' Set row to cur_row
             ELSE ' Option will NOT wrap
                 o(i%).col% = cur_col%            ' Set col to current col
                 o(i%).row% = cur_row%            ' Set row to current row
-                cur_col% = cur_col% + o(i%).len% ' Increment current col
+                cur_col% = cur_col% + o(i%).size% ' Increment current col
             END IF
         END IF
     NEXT i%
@@ -128,7 +128,7 @@ SUB LIGHTBAR.draw(menu AS LIGHTBAR, o() AS LIGHTBAR_OPTION, sel%)
         END IF
         ' Draw the option
         COLOR fg%, bg% : PRINT o(i%).lft$; ' Draw opt left
-        COLOR kf%, kb% : PRINT o(i%).key$; ' Draw opt hot key
+        COLOR kf%, kb% : PRINT o(i%).keyStr$; ' Draw opt hot key
         COLOR fg%, bg% : PRINT o(i%).rgt$; ' Draw opt right
     NEXT i%
 END SUB
@@ -181,7 +181,7 @@ FUNCTION LIGHTBAR.get_choice%(menu AS LIGHTBAR, o() AS LIGHTBAR_OPTION)
             END IF
 
             FOR i% = lb% TO ub% ' Handle option hot keys
-                IF LCASE$(k$) = LCASE$(o(i%).key$) THEN
+                IF LCASE$(k$) = LCASE$(o(i%).keyStr$) THEN
                     do_move% = 2
                     sel%     = i%
                 END IF

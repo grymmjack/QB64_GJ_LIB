@@ -14,7 +14,7 @@ SUB MEXP_defaults
     MEXP.level = 0.5
     MEXP.light = 0.15
     MEXP.fastAt = 1200
-    MEXP.smooth = 0.3
+    MEXP.smoothing = 0.3
     MEXP.invert = 0
     MEXP.taperIn = 0
     MEXP.taperOut = 0
@@ -45,7 +45,7 @@ FUNCTION MEXP_step! (mxX AS DOUBLE, mxY AS DOUBLE, mxT AS DOUBLE)
     mxDt = mxT - MEXP.t
     IF mxDt < 0 THEN mxDt = mxDt + 86400 ' TIMER wraps at midnight
     IF mxDt > 0.0005# THEN
-        mxTau = 0.5# * MEXP_clamp!(MEXP.smooth, 0, 1)
+        mxTau = 0.5# * MEXP_clamp!(MEXP.smoothing, 0, 1)
         IF mxTau <= 0 THEN mxK = 1 ELSE mxK = 1# - EXP(-mxDt / mxTau)
         MEXP.speed = MEXP.speed + (mxD / mxDt - MEXP.speed) * mxK
         MEXP.t = mxT

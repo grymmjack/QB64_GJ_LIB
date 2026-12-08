@@ -594,9 +594,9 @@ END SUB
 ' file dialog) are unaffected: Name simply takes the extra room. Used by both the
 ' header and the detail rows so they stay aligned.
 SUB FD_col_widths (contentW AS INTEGER, w0 AS INTEGER, w1 AS INTEGER, w2 AS INTEGER, w3 AS INTEGER)
-    w1 = FD_columns(1).width
-    w2 = FD_columns(2).width
-    w3 = FD_columns(3).width
+    w1 = FD_columns(1).wide
+    w2 = FD_columns(2).wide
+    w3 = FD_columns(3).wide
     DIM nameMin AS INTEGER : nameMin = FD_columns(0).minWidth
     w0 = contentW - (w1 + w2 + w3)
     IF w0 >= nameMin THEN EXIT SUB      ' Name absorbs the slack; everything fits

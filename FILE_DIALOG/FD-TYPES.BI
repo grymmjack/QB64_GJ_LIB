@@ -118,7 +118,7 @@ END TYPE
 
 TYPE FD_COLUMN_DEF
     label     AS STRING * 32 ' Column header text
-    width     AS INTEGER     ' Current width in pixels
+    wide      AS INTEGER     ' Current width in pixels
     minWidth  AS INTEGER     ' Minimum width in pixels
     sortField AS INTEGER     ' FD_SORT_* constant for this column
 END TYPE

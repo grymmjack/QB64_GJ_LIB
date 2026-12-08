@@ -25,7 +25,7 @@ SUB test_basic_aseprite_loading()
         PRINT "SUCCESS: File loaded successfully"
         PRINT "  File size:", aseprite_img.header.file_size
         PRINT "  Magic number: 0x" + HEX$(aseprite_img.header.magic_number)
-        PRINT "  Dimensions:", aseprite_img.header.width; "x"; aseprite_img.header.height
+        PRINT "  Dimensions:", aseprite_img.header.wide; "x"; aseprite_img.header.height
         PRINT "  Color depth:", aseprite_img.header.color_depth_bpp; "bpp"
         PRINT "  Frames:", aseprite_img.header.num_frames
         PRINT "  Chunk count:", aseprite_img.chunks_loaded
@@ -52,7 +52,7 @@ FUNCTION create_placeholder_image_from_layer&(filename$, layer_name$, layer_inde
     IF aseprite_img.is_valid THEN
         ' Create a basic placeholder image for now
         ' In a full implementation, this would parse layer data
-        result_image = _NEWIMAGE(aseprite_img.header.width, aseprite_img.header.height, 32)
+        result_image = _NEWIMAGE(aseprite_img.header.wide, aseprite_img.header.height, 32)
         
         ' Draw a simple pattern to show something is working
         _DEST result_image
@@ -86,7 +86,7 @@ FUNCTION create_placeholder_merged_image&(filename$, frame AS INTEGER)
     
     IF aseprite_img.is_valid THEN
         ' Create a basic placeholder image for now
-        result_image = _NEWIMAGE(aseprite_img.header.width, aseprite_img.header.height, 32)
+        result_image = _NEWIMAGE(aseprite_img.header.wide, aseprite_img.header.height, 32)
         
         ' Draw a simple pattern to show something is working
         _DEST result_image
@@ -94,7 +94,7 @@ FUNCTION create_placeholder_merged_image&(filename$, frame AS INTEGER)
         CLS
         _PRINTSTRING (10, 10), "Merged Layers"
         _PRINTSTRING (10, 30), "Frame: " + STR$(frame)
-        _PRINTSTRING (10, 50), "Size: " + STR$(aseprite_img.header.width) + "x" + STR$(aseprite_img.header.height)
+        _PRINTSTRING (10, 50), "Size: " + STR$(aseprite_img.header.wide) + "x" + STR$(aseprite_img.header.height)
         _DEST 0
         
         PRINT "SUCCESS: Created placeholder merged image with handle", result_image

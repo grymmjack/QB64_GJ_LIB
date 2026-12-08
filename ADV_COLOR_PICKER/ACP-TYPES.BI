@@ -69,7 +69,7 @@ TYPE ACP_STATE_OBJ
     ' --- Color (canonical HSV) ---
     hue AS SINGLE               ' 0..360
     sat AS SINGLE               ' 0..1
-    val AS SINGLE               ' 0..1 (brightness)
+    value AS SINGLE               ' 0..1 (brightness)
 
     ' --- Derived RGB ---
     cR AS INTEGER               ' 0..255

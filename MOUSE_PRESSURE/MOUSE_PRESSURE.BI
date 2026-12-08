@@ -51,7 +51,7 @@ TYPE MEXP_OBJ
     level    AS SINGLE  ' FIXED: the pressure; WHEEL: where the wheel starts (0..1)
     light    AS SINGLE  ' SPEED: the pressure at fastAt and faster (0..1); at rest it is 1
     fastAt   AS SINGLE  ' SPEED: the speed that is "fast" (units / s, > 0)
-    smooth   AS SINGLE  ' SPEED: speed smoothing 0..1 (EMA tau = 0.5 x smooth s)
+    smoothing AS SINGLE  ' SPEED: speed smoothing 0..1 (EMA tau = 0.5 x smooth s)
     invert   AS INTEGER ' SPEED: TRUE = fast is heavy, slow is light
     taperIn  AS SINGLE  ' path length a stroke takes to grow from a point (0 = none)
     taperOut AS SINGLE  ' path length a stroke takes to shrink to a point (0 = none)

@@ -77,7 +77,7 @@ TYPE CEL_ANALYSIS
     cel_type          AS INTEGER
     x_position        AS INTEGER
     y_position        AS INTEGER
-    width             AS INTEGER
+    wide              AS INTEGER
     height            AS INTEGER
     opacity           AS INTEGER
     z_index           AS INTEGER
@@ -248,8 +248,8 @@ FUNCTION read_aseprite_header% (file_handle AS INTEGER, header AS ASEPRITE_HEADE
     END IF
     
     ' Validate basic constraints
-    IF header.width = 0 OR header.height = 0 THEN
-        _ECHO "ERROR: Invalid dimensions (" + STR$(header.width) + "x" + STR$(header.height) + ")"
+    IF header.wide = 0 OR header.height = 0 THEN
+        _ECHO "ERROR: Invalid dimensions (" + STR$(header.wide) + "x" + STR$(header.height) + ")"
         read_aseprite_header% = 0
         EXIT FUNCTION
     END IF
@@ -278,7 +278,7 @@ SUB display_header_info (header AS ASEPRITE_HEADER, filename$)
     
     _ECHO "IMAGE PROPERTIES"
     _ECHO "================"
-    _ECHO "Dimensions:         " + STR$(header.width) + " x " + STR$(header.height) + " pixels"
+    _ECHO "Dimensions:         " + STR$(header.wide) + " x " + STR$(header.height) + " pixels"
     _ECHO "Color Depth:        " + color_depth_names(header.color_depth_bpp)
     
     IF header.color_depth_bpp = 8 THEN
@@ -492,7 +492,7 @@ SUB analyze_cel_chunk (file_handle AS INTEGER, chunk_size AS LONG, frame_index A
             CASE ASEPRITE_CEL_RAW_IMAGE, ASEPRITE_CEL_COMPRESSED
                 GET file_handle, , cel_width
                 GET file_handle, , cel_height
-                cels(cel_count).width  = cel_width
+                cels(cel_count).wide  = cel_width
                 cels(cel_count).height = cel_height
                 
                 IF cel_chunk.cel_type = ASEPRITE_CEL_COMPRESSED THEN
@@ -510,14 +510,14 @@ SUB analyze_cel_chunk (file_handle AS INTEGER, chunk_size AS LONG, frame_index A
                 ' Linked cel just has frame position
                 DIM linked_frame AS INTEGER
                 GET file_handle, , linked_frame
-                cels(cel_count).width  = 0
+                cels(cel_count).wide  = 0
                 cels(cel_count).height = 0
                 
             CASE ASEPRITE_CEL_TILEMAP
                 ' Tilemap has width/height in tiles plus additional data
                 GET file_handle, , cel_width
                 GET file_handle, , cel_height
-                cels(cel_count).width  = cel_width
+                cels(cel_count).wide  = cel_width
                 cels(cel_count).height = cel_height
         END SELECT
         

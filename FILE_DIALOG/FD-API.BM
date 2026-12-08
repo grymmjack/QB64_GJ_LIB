@@ -566,9 +566,9 @@ SUB FD_LAYOUT_calculate
     DIM minNameW     AS INTEGER
     minNameW = minNameChars * (FD_CFG.fontW * cfs) + FD_PADDING * 2 + FD_ICON_SIZE * isc + 4
     IF FD_columns(0).minWidth < minNameW THEN FD_columns(0).minWidth = minNameW
-    IF FD_columns(1).width < FD_columns(1).minWidth THEN FD_columns(1).width = FD_columns(1).minWidth
-    IF FD_columns(2).width < FD_columns(2).minWidth THEN FD_columns(2).width = FD_columns(2).minWidth
-    IF FD_columns(3).width < FD_columns(3).minWidth THEN FD_columns(3).width = FD_columns(3).minWidth
+    IF FD_columns(1).wide < FD_columns(1).minWidth THEN FD_columns(1).wide = FD_columns(1).minWidth
+    IF FD_columns(2).wide < FD_columns(2).minWidth THEN FD_columns(2).wide = FD_columns(2).minWidth
+    IF FD_columns(3).wide < FD_columns(3).minWidth THEN FD_columns(3).wide = FD_columns(3).minWidth
 
     ' Content Y start (below title, path, toolbar)
     y                 = FD_STATE.titleBarH + FD_STATE.pathBarH + FD_STATE.toolBarH
@@ -740,9 +740,9 @@ SUB FD_init_columns
     FD_columns(0).label    = "Name"
     FD_columns(0).minWidth = 120
     IF FD_CFG.colWidth0 > 0 THEN
-        FD_columns(0).width = FD_CFG.colWidth0
+        FD_columns(0).wide = FD_CFG.colWidth0
     ELSE
-        FD_columns(0).width = 250
+        FD_columns(0).wide = 250
     END IF
     FD_columns(0).sortField = FD_SORT_NAME
 
@@ -750,9 +750,9 @@ SUB FD_init_columns
     FD_columns(1).label    = "Type"
     FD_columns(1).minWidth = 50
     IF FD_CFG.colWidth1 > 0 THEN
-        FD_columns(1).width = FD_CFG.colWidth1
+        FD_columns(1).wide = FD_CFG.colWidth1
     ELSE
-        FD_columns(1).width = 70
+        FD_columns(1).wide = 70
     END IF
     FD_columns(1).sortField = FD_SORT_TYPE
 
@@ -760,9 +760,9 @@ SUB FD_init_columns
     FD_columns(2).label    = "Size"
     FD_columns(2).minWidth = 60
     IF FD_CFG.colWidth2 > 0 THEN
-        FD_columns(2).width = FD_CFG.colWidth2
+        FD_columns(2).wide = FD_CFG.colWidth2
     ELSE
-        FD_columns(2).width = 80
+        FD_columns(2).wide = 80
     END IF
     FD_columns(2).sortField = FD_SORT_SIZE
 
@@ -770,9 +770,9 @@ SUB FD_init_columns
     FD_columns(3).label    = "Modified"
     FD_columns(3).minWidth = 80
     IF FD_CFG.colWidth3 > 0 THEN
-        FD_columns(3).width = FD_CFG.colWidth3
+        FD_columns(3).wide = FD_CFG.colWidth3
     ELSE
-        FD_columns(3).width = 130
+        FD_columns(3).wide = 130
     END IF
     FD_columns(3).sortField = FD_SORT_DATE
 END SUB
@@ -1138,10 +1138,10 @@ SUB FD_save_config
     FD_CFG.previewWidth = FD_STATE.previewW: IF FD_STATE.pvSideW > 0 THEN FD_CFG.previewWidth = FD_STATE.pvSideW
 
     ' Save column widths
-    FD_CFG.colWidth0 = FD_columns(0).width
-    FD_CFG.colWidth1 = FD_columns(1).width
-    FD_CFG.colWidth2 = FD_columns(2).width
-    FD_CFG.colWidth3 = FD_columns(3).width
+    FD_CFG.colWidth0 = FD_columns(0).wide
+    FD_CFG.colWidth1 = FD_columns(1).wide
+    FD_CFG.colWidth2 = FD_columns(2).wide
+    FD_CFG.colWidth3 = FD_columns(3).wide
 
     DIM cfgPath AS STRING
     cfgPath = FD_PLAT_get_home_dir$ + FD_PLAT_get_separator$ + ".file-dialog.cfg"

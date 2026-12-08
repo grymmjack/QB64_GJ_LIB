@@ -234,7 +234,7 @@ FUNCTION E2E% ()
     ' 2. achievements arrive from Steam
     FOR i = 1 TO 150
         IF STEAM_achievement_count& > 0 THEN EXIT FOR
-        STEAM_update: _LIMIT 30
+        CALL STEAM_update: _LIMIT 30
     NEXT
     n = STEAM_achievement_count&
     IF n = 0 THEN

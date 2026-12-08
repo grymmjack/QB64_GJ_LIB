@@ -28,8 +28,8 @@ SUB DICT.populate(d() AS DICTIONARY, keys$(), vals$())
     uk% = UBOUND(keys$) : uv% = UBOUND(vals$)
     IF uk% <> uv% THEN EXIT SUB
     FOR i% = 0 TO uk%
-        d(i%).key$ = keys$(i)
-        d(i%).val$ = vals$(i)
+        d(i%).keyStr$ = keys$(i)
+        d(i%).value$ = vals$(i)
     NEXT i
 END SUB
 
@@ -44,8 +44,8 @@ SUB DICT.fill(d() AS DICTIONARY)
     DIM AS INTEGER ub, lb, i
     ub% = UBOUND(d) : lb% = LBOUND(d)
     FOR i% = lb% TO ub%
-        d(i%).key$ = "key" + _TRIM$(STR$(i%))
-        d(i%).val$ = _TRIM$(STR$(i%))
+        d(i%).keyStr$ = "key" + _TRIM$(STR$(i%))
+        d(i%).value$ = _TRIM$(STR$(i%))
     NEXT i
 END SUB
 
@@ -61,7 +61,7 @@ FUNCTION DICT.get_index_by_key%(d() AS DICTIONARY, key$)
     DIM AS INTEGER ub, lb, i
     ub% = UBOUND(d) : lb% = LBOUND(d)
     FOR i% = lb% TO ub%
-        IF d(i%).key$ = key$ THEN
+        IF d(i%).keyStr$ = key$ THEN
             DICT.get_index_by_key% = i%
             EXIT FUNCTION
         END IF
@@ -81,7 +81,7 @@ FUNCTION DICT.get_key_by_index$(d() AS DICTIONARY, index%)
     DIM AS INTEGER ub, lb
     ub% = UBOUND(d) : lb% = LBOUND(d)
     IF index% >= lb% AND index% <= ub% THEN
-        DICT.get_key_by_index$ = d(index%).key$
+        DICT.get_key_by_index$ = d(index%).keyStr$
     END IF
 END FUNCTION
 
@@ -97,7 +97,7 @@ FUNCTION DICT.get_val_by_index$(d() AS DICTIONARY, index%)
     DIM AS INTEGER ub, lb
     ub% = UBOUND(d) : lb% = LBOUND(d)
     IF index% >= lb% AND index% <= ub% THEN
-        DICT.get_val_by_index$ = d(index%).val$
+        DICT.get_val_by_index$ = d(index%).value$
     END IF
 END FUNCTION
 
@@ -113,8 +113,8 @@ FUNCTION DICT.get_val_by_key$(d() AS DICTIONARY, key$)
     DIM AS INTEGER ub, lb, i
     ub% = UBOUND(d) : lb% = LBOUND(d)
     FOR i% = lb% TO ub%
-        IF d(i%).key$ = key$ THEN
-            DICT.get_val_by_key$ = d(i%).val$
+        IF d(i%).keyStr$ = key$ THEN
+            DICT.get_val_by_key$ = d(i%).value$
             EXIT FUNCTION
         END IF
     NEXT i%
@@ -133,7 +133,7 @@ SUB DICT.get_keys(d() AS DICTIONARY, keys$())
     ub = UBOUND(d) : lb = LBOUND(d) : c% = ub% - lb%
     REDIM keys$(c%)
     FOR i% = lb% TO ub%
-        keys$(i%) = d(i%).key$
+        keys$(i%) = d(i%).keyStr$
     NEXT i%
 END SUB
 
@@ -150,7 +150,7 @@ SUB DICT.get_vals(d() AS DICTIONARY, vals$())
     ub = UBOUND(d) : lb = LBOUND(d) : c% = ub% - lb%
     REDIM vals$(c%)
     FOR i% = lb% TO ub%
-        vals$(i%) = d(i%).val$
+        vals$(i%) = d(i%).value$
     NEXT i%
 END SUB
 
@@ -166,9 +166,9 @@ SUB DICT.swap_keys_for_vals(d() AS DICTIONARY)
     ub = UBOUND(d) : lb = LBOUND(d) : c% = ub% - lb%
     DIM res(c%) AS DICTIONARY
     FOR i% = lb% TO ub%
-        res(i%).key$ = d(i%).val$
-        res(i%).val$ = d(i%).key$
-        SWAP d(i%).key$, res(i%).key$
-        SWAP d(i%).val$, res(i%).val$
+        res(i%).keyStr$ = d(i%).value$
+        res(i%).value$ = d(i%).keyStr$
+        SWAP d(i%).keyStr$, res(i%).keyStr$
+        SWAP d(i%).value$, res(i%).value$
     NEXT i%
 END SUB

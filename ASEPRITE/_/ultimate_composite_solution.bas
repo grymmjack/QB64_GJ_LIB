@@ -39,12 +39,12 @@ IF aseprite_img.is_valid <> 1 THEN
 END IF
 
 PRINT "File loaded successfully!"
-PRINT "Original dimensions: "; aseprite_img.header.width; "x"; aseprite_img.header.height
+PRINT "Original dimensions: "; aseprite_img.header.wide; "x"; aseprite_img.header.height
 PRINT
 
 ' First pass: Analyze all layer positions to determine required canvas size
 PRINT "Analyzing layer positions for extended canvas size..."
-min_x = 0 : max_x = aseprite_img.header.width
+min_x = 0 : max_x = aseprite_img.header.wide
 min_y = 0 : max_y = aseprite_img.header.height
 
 ' Check positions for each layer (using frame 0 for analysis)
@@ -149,7 +149,7 @@ _PRINTSTRING (20, 10), "ULTIMATE ASEPRITE Composite - Extended Boundaries Soluti
 _PRINTSTRING (20, 30), "File: " + filename
 
 COLOR _RGB32(255, 255, 0)
-_PRINTSTRING (20, 60), "Original: " + STR$(aseprite_img.header.width) + "x" + STR$(aseprite_img.header.height)
+_PRINTSTRING (20, 60), "Original: " + STR$(aseprite_img.header.wide) + "x" + STR$(aseprite_img.header.height)
 _PRINTSTRING (20, 80), "Extended: " + STR$(canvas_width) + "x" + STR$(canvas_height)
 _PRINTSTRING (20, 100), "Bounds: X(" + STR$(min_x) + " to " + STR$(max_x) + ") Y(" + STR$(min_y) + " to " + STR$(max_y) + ")"
 _PRINTSTRING (20, 120), "Offsets: X+" + STR$(offset_x) + " Y+" + STR$(offset_y)

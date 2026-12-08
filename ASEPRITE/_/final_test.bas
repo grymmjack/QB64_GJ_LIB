@@ -26,13 +26,13 @@ _ECHO "Loading ASEPRITE image..."
 DIM aseprite_img AS ASEPRITE_IMAGE
 load_aseprite TEST_FILE$, aseprite_img
 
-IF aseprite_img.width <= 0 THEN
+IF aseprite_img.wide <= 0 THEN
     _ECHO "ERROR: Failed to load ASEPRITE file"
     SYSTEM
 END IF
 
 _ECHO "SUCCESS: ASEPRITE loaded"
-_ECHO "  Dimensions: " + STR$(aseprite_img.width) + "x" + STR$(aseprite_img.height)
+_ECHO "  Dimensions: " + STR$(aseprite_img.wide) + "x" + STR$(aseprite_img.height)
 _ECHO "  Frames: " + STR$(aseprite_img.num_frames)
 _ECHO "  Layers: " + STR$(aseprite_img.num_layers)
 _ECHO ""

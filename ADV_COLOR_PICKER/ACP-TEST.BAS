@@ -167,7 +167,7 @@ SUB TEST_draw_readout
 
     DIM y AS INTEGER : y% = WY% + 88
     COLOR _RGB32(220, 220, 226), _RGBA32(0, 0, 0, 0)
-    _PRINTSTRING (px%, y%),       "H " + TEST_f1$(ACP_STATE.hue!) + "  S " + _TRIM$(STR$(INT(ACP_STATE.sat! * 100))) + "%  V " + _TRIM$(STR$(INT(ACP_STATE.val! * 100))) + "%"
+    _PRINTSTRING (px%, y%),       "H " + TEST_f1$(ACP_STATE.hue!) + "  S " + _TRIM$(STR$(INT(ACP_STATE.sat! * 100))) + "%  V " + _TRIM$(STR$(INT(ACP_STATE.value! * 100))) + "%"
     _PRINTSTRING (px%, y% + 18),  "R " + _TRIM$(STR$(ACP_STATE.cR%)) + "  G " + _TRIM$(STR$(ACP_STATE.cG%)) + "  B " + _TRIM$(STR$(ACP_STATE.cB%))
     _PRINTSTRING (px%, y% + 36),  "HEX #" + TEST_hex2$(ACP_STATE.cR%) + TEST_hex2$(ACP_STATE.cG%) + TEST_hex2$(ACP_STATE.cB%)
 

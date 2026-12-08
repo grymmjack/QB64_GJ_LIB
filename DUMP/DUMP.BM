@@ -422,8 +422,8 @@ FUNCTION DUMP.dict$(d() AS DICTIONARY, label$)
     r$  = GJ_LIB_NL$ + "DICT: " + label$ + "(" + t$ + ") {" + GJ_LIB_NL$
     q$  = CHR$(34)
     FOR i% = lb% TO ub%
-        skey$ = d(i%).key$
-        sval$ = d(i%).val$
+        skey$ = d(i%).keyStr$
+        sval$ = d(i%).value$
         r$ = r$ + "  (" + _TRIM$(STR$(i%)) + ") " + q$ + skey$ + q$
         r$ = r$ + ": " + q$ + sval$ + q$ + GJ_LIB_NL$
     NEXT i%

@@ -65,7 +65,7 @@ END IF
 
 ' --- Display header info ---
 _ECHO "File parsed successfully!"
-_ECHO "  Dimensions: " + _TRIM$(STR$(PSD_IMG.header.width)) + " x " + _TRIM$(STR$(PSD_IMG.header.height))
+_ECHO "  Dimensions: " + _TRIM$(STR$(PSD_IMG.header.wide)) + " x " + _TRIM$(STR$(PSD_IMG.header.height))
 _ECHO "  Channels:   " + _TRIM$(STR$(PSD_IMG.header.channels))
 _ECHO "  Depth:      " + _TRIM$(STR$(PSD_IMG.header.depth)) + " bpp"
 SELECT CASE PSD_IMG.header.color_mode
@@ -87,8 +87,8 @@ IF PSD_IMG.layer_count > 0 THEN
         DIM vis    AS STRING, grp AS STRING
         DIM indent AS STRING
 
-        lName$ = LEFT$(PSD_LAYERS(i%).name, PSD_LAYERS(i%).name_len)
-        lW&    = PSD_LAYERS(i%).right - PSD_LAYERS(i%).left
+        lName$ = LEFT$(PSD_LAYERS(i%).label, PSD_LAYERS(i%).name_len)
+        lW&    = PSD_LAYERS(i%).rgt - PSD_LAYERS(i%).lft
         lH&    = PSD_LAYERS(i%).bottom - PSD_LAYERS(i%).top
 
         IF PSD_LAYERS(i%).visible THEN vis$ = "Yes" ELSE vis$ = "No"
@@ -110,7 +110,7 @@ END IF
 
 ' --- Visual display: composite all visible non-group layers ---
 DIM compositeW AS LONG, compositeH AS LONG
-compositeW& = PSD_IMG.header.width
+compositeW& = PSD_IMG.header.wide
 compositeH& = PSD_IMG.header.height
 
 IF compositeW& > 0 AND compositeH& > 0 THEN
@@ -159,7 +159,7 @@ IF compositeW& > 0 AND compositeH& > 0 THEN
                 _SETALPHA PSD_LAYERS(i%).opacity, , layerImg&
             END IF
             _BLEND layerImg&
-            _PUTIMAGE (PSD_LAYERS(i%).left, PSD_LAYERS(i%).top), layerImg&, composite&
+            _PUTIMAGE (PSD_LAYERS(i%).lft, PSD_LAYERS(i%).top), layerImg&, composite&
             _FREEIMAGE layerImg&
         END IF
     NEXT i%

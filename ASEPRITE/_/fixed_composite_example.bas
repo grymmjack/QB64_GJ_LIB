@@ -29,12 +29,12 @@ IF aseprite_img.is_valid <> 1 THEN
 END IF
 
 PRINT "File loaded successfully!"
-PRINT "Dimensions: "; aseprite_img.header.width; "x"; aseprite_img.header.height
+PRINT "Dimensions: "; aseprite_img.header.wide; "x"; aseprite_img.header.height
 PRINT "Color depth: "; aseprite_img.header.color_depth_bpp; " bpp"
 PRINT "Number of frames: "; aseprite_img.header.num_frames
 PRINT
 
-layer_width  = aseprite_img.header.width
+layer_width  = aseprite_img.header.wide
 layer_height = aseprite_img.header.height
 
 PRINT "Creating z-index ordered composite for frame 0..."

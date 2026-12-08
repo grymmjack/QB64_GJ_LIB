@@ -30,7 +30,7 @@ END IF
 PRINT "File loaded successfully!"
 PRINT "Debug: is_valid = "; enhanced_img.base_image.is_valid
 PRINT "Debug: is_valid = "; enhanced_img.base_image.is_valid
-PRINT "Sprite dimensions: "; enhanced_img.base_image.header.width; "x"; enhanced_img.base_image.header.height
+PRINT "Sprite dimensions: "; enhanced_img.base_image.header.wide; "x"; enhanced_img.base_image.header.height
 PRINT
 
 ' Get layer count and create render items array
@@ -57,7 +57,7 @@ PRINT
 
 ' Create composite image manually to avoid stretching
 DIM composite AS LONG
-composite = _NEWIMAGE(enhanced_img.base_image.header.width, enhanced_img.base_image.header.height, 32)
+composite = _NEWIMAGE(enhanced_img.base_image.header.wide, enhanced_img.base_image.header.height, 32)
 
 PRINT "Debug: Created composite image handle: "; composite
 PRINT "Debug: Composite size: "; _WIDTH(composite); "x"; _HEIGHT(composite)

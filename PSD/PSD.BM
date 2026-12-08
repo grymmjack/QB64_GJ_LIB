@@ -189,7 +189,7 @@ FUNCTION PSD_load% (filename AS STRING)
 
     PSD_IMG.header.channels   = PSD_read_u16&(fh%)
     PSD_IMG.header.height     = PSD_read_i32&(fh%)
-    PSD_IMG.header.width      = PSD_read_i32&(fh%)
+    PSD_IMG.header.wide      = PSD_read_i32&(fh%)
     PSD_IMG.header.depth      = PSD_read_u16&(fh%)
     PSD_IMG.header.color_mode = PSD_read_u16&(fh%)
 
@@ -207,7 +207,7 @@ FUNCTION PSD_load% (filename AS STRING)
         EXIT FUNCTION
     END IF
 
-    _LOGINFO "PSD: Header valid —" + STR$(PSD_IMG.header.width) + "x" + STR$(PSD_IMG.header.height) + "," + STR$(PSD_IMG.header.channels) + " channels, depth" + STR$(PSD_IMG.header.depth) + ", mode" + STR$(PSD_IMG.header.color_mode)
+    _LOGINFO "PSD: Header valid —" + STR$(PSD_IMG.header.wide) + "x" + STR$(PSD_IMG.header.height) + "," + STR$(PSD_IMG.header.channels) + " channels, depth" + STR$(PSD_IMG.header.depth) + ", mode" + STR$(PSD_IMG.header.color_mode)
 
     ' ===================================================================
     ' SECTION 2: COLOR MODE DATA
@@ -283,9 +283,9 @@ FUNCTION PSD_load% (filename AS STRING)
     FOR i% = 1 TO layerCount%
         ' Bounds (4 × 4 bytes)
         PSD_LAYERS(i%).top    = PSD_read_i32&(fh%)
-        PSD_LAYERS(i%).left   = PSD_read_i32&(fh%)
+        PSD_LAYERS(i%).lft   = PSD_read_i32&(fh%)
         PSD_LAYERS(i%).bottom = PSD_read_i32&(fh%)
-        PSD_LAYERS(i%).right  = PSD_read_i32&(fh%)
+        PSD_LAYERS(i%).rgt  = PSD_read_i32&(fh%)
 
         ' Channel count
         PSD_LAYERS(i%).channel_count = PSD_read_u16&(fh%)
@@ -367,7 +367,7 @@ FUNCTION PSD_load% (filename AS STRING)
         ELSE
             nameStr$ = ""
         END IF
-        PSD_LAYERS(i%).name     = nameStr$
+        PSD_LAYERS(i%).label     = nameStr$
         PSD_LAYERS(i%).name_len = nameLen
 
         ' Padding: (1 + nameLen) rounded up to multiple of 4
@@ -442,7 +442,7 @@ FUNCTION PSD_load% (filename AS STRING)
                                 END IF
                             NEXT u&
                             IF LEN(uniName$) > 0 THEN
-                                PSD_LAYERS(i%).name     = uniName$
+                                PSD_LAYERS(i%).label     = uniName$
                                 PSD_LAYERS(i%).name_len = LEN(uniName$)
                             END IF
                         END IF
@@ -461,8 +461,8 @@ FUNCTION PSD_load% (filename AS STRING)
         END IF
 
         DIM lyrName AS STRING
-        lyrName$ = LEFT$(PSD_LAYERS(i%).name, PSD_LAYERS(i%).name_len)
-        _LOGINFO "PSD:   Layer" + STR$(i%) + ": " + CHR$(34) + lyrName$ + CHR$(34) + " [" + STR$(PSD_LAYERS(i%).left) + "," + STR$(PSD_LAYERS(i%).top) + " -" + STR$(PSD_LAYERS(i%).right) + "," + STR$(PSD_LAYERS(i%).bottom) + "] " + STR$(PSD_LAYERS(i%).channel_count) + " ch, blend=" + PSD_LAYERS(i%).blend_mode + ", opacity=" + STR$(PSD_LAYERS(i%).opacity) + ", vis=" + STR$(PSD_LAYERS(i%).visible) + ", group=" + STR$(PSD_LAYERS(i%).is_group) + ", groupEnd=" + STR$(PSD_LAYERS(i%).is_group_end)
+        lyrName$ = LEFT$(PSD_LAYERS(i%).label, PSD_LAYERS(i%).name_len)
+        _LOGINFO "PSD:   Layer" + STR$(i%) + ": " + CHR$(34) + lyrName$ + CHR$(34) + " [" + STR$(PSD_LAYERS(i%).lft) + "," + STR$(PSD_LAYERS(i%).top) + " -" + STR$(PSD_LAYERS(i%).rgt) + "," + STR$(PSD_LAYERS(i%).bottom) + "] " + STR$(PSD_LAYERS(i%).channel_count) + " ch, blend=" + PSD_LAYERS(i%).blend_mode + ", opacity=" + STR$(PSD_LAYERS(i%).opacity) + ", vis=" + STR$(PSD_LAYERS(i%).visible) + ", group=" + STR$(PSD_LAYERS(i%).is_group) + ", groupEnd=" + STR$(PSD_LAYERS(i%).is_group_end)
     NEXT i%
 
     ' ---------------------------------------------------------------
@@ -595,7 +595,7 @@ FUNCTION PSD_get_layer_image& (filename AS STRING, layer_index AS INTEGER)
     END IF
 
     DIM layW AS LONG, layH AS LONG
-    layW& = PSD_LAYERS(layer_index%).right - PSD_LAYERS(layer_index%).left
+    layW& = PSD_LAYERS(layer_index%).rgt - PSD_LAYERS(layer_index%).lft
     layH& = PSD_LAYERS(layer_index%).bottom - PSD_LAYERS(layer_index%).top
 
     IF layW& <= 0 OR layH& <= 0 THEN

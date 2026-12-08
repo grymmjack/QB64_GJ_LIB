@@ -190,7 +190,7 @@ SUB CP_RENDER_sv_square
     ' Crosshair at current S,V
     DIM cx AS INTEGER, cy AS INTEGER
     cx = CP_STATE.svX + INT(CP_STATE.sat * CSNG(CP_STATE.svW - 1))
-    cy = CP_STATE.svY + INT((1.0 - CP_STATE.val) * CSNG(CP_STATE.svH - 1))
+    cy = CP_STATE.svY + INT((1.0 - CP_STATE.value) * CSNG(CP_STATE.svH - 1))
 
     ' White circle outline + black outline for visibility against any color
     CIRCLE (cx, cy), 5, _RGB32(0, 0, 0)

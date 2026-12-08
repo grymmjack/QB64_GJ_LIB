@@ -185,7 +185,7 @@ FUNCTION get_aseprite_info$ (aseprite_img AS ASEPRITE_IMAGE)
     out$ = out$ + nl$
     
     out$ = out$ + "IMAGE PROPERTIES:" + nl$
-    out$ = out$ + "Width: " + STR$(aseprite_img.header.width) + " pixels" + nl$
+    out$ = out$ + "Width: " + STR$(aseprite_img.header.wide) + " pixels" + nl$
     out$ = out$ + "Height: " + STR$(aseprite_img.header.height) + " pixels" + nl$
     out$ = out$ + "Color Depth: " + STR$(aseprite_img.header.color_depth_bpp) + " bpp ("
     SELECT CASE aseprite_img.header.color_depth_bpp
@@ -328,12 +328,12 @@ FUNCTION create_image_from_aseprite& (aseprite_img AS ASEPRITE_IMAGE)
     END IF
     
     ' Create a new 32-bit image with the Aseprite dimensions
-    IF aseprite_img.header.width <= 0 OR aseprite_img.header.height <= 0 THEN
+    IF aseprite_img.header.wide <= 0 OR aseprite_img.header.height <= 0 THEN
         create_image_from_aseprite& = 0
         EXIT FUNCTION
     END IF
     
-    image_handle = _NEWIMAGE(aseprite_img.header.width, aseprite_img.header.height, 32)
+    image_handle = _NEWIMAGE(aseprite_img.header.wide, aseprite_img.header.height, 32)
     
     IF image_handle = 0 THEN
         IF ASEPRITE_DEBUG_MODE THEN _ECHO "Failed to create image from Aseprite data"
@@ -351,11 +351,11 @@ FUNCTION create_image_from_aseprite& (aseprite_img AS ASEPRITE_IMAGE)
         old_dest& = _DEST
         _DEST image_handle
         FOR y = 0 TO aseprite_img.header.height - 1
-            FOR x = 0 TO aseprite_img.header.width - 1
-                IF aseprite_img.header.width > 0 AND aseprite_img.header.height > 0 THEN
-                    r           = (x * 255) \ aseprite_img.header.width
+            FOR x = 0 TO aseprite_img.header.wide - 1
+                IF aseprite_img.header.wide > 0 AND aseprite_img.header.height > 0 THEN
+                    r           = (x * 255) \ aseprite_img.header.wide
                     g           = (y * 255) \ aseprite_img.header.height
-                    b           = ((x + y) * 255) \ (aseprite_img.header.width + aseprite_img.header.height)
+                    b           = ((x + y) * 255) \ (aseprite_img.header.wide + aseprite_img.header.height)
                     pixel_color = _RGB32(r, g, b)
                     PSET (x, y), pixel_color
                 END IF
@@ -389,7 +389,7 @@ SUB display_aseprite_image (aseprite_img AS ASEPRITE_IMAGE, scale AS SINGLE, cen
     IF ASEPRITE_DEBUG_MODE THEN
         _ECHO "Loading Aseprite image..."
         _ECHO "File: " + aseprite_img.file_path
-        _ECHO "Size: " + STR$(aseprite_img.header.width) + "x" + STR$(aseprite_img.header.height)
+        _ECHO "Size: " + STR$(aseprite_img.header.wide) + "x" + STR$(aseprite_img.header.height)
     END IF
     
     ' Now create image from Aseprite data (after we're in graphics mode)
@@ -401,7 +401,7 @@ SUB display_aseprite_image (aseprite_img AS ASEPRITE_IMAGE, scale AS SINGLE, cen
     END IF
     
     ' Calculate display dimensions
-    display_width  = INT(aseprite_img.header.width * scale)
+    display_width  = INT(aseprite_img.header.wide * scale)
     display_height = INT(aseprite_img.header.height * scale)
     
     screen_width  = _WIDTH(0)
@@ -422,7 +422,7 @@ SUB display_aseprite_image (aseprite_img AS ASEPRITE_IMAGE, scale AS SINGLE, cen
     ' Display image info
     IF ASEPRITE_DEBUG_MODE THEN
         _ECHO "File: " + aseprite_img.file_path
-        _ECHO "Size: " + STR$(aseprite_img.header.width) + "x" + STR$(aseprite_img.header.height) + " pixels"
+        _ECHO "Size: " + STR$(aseprite_img.header.wide) + "x" + STR$(aseprite_img.header.height) + " pixels"
         _ECHO "Scale: " + STR$(scale) + "x"
         _ECHO "Color Depth: " + STR$(aseprite_img.header.color_depth_bpp) + " bpp"
     END IF
@@ -1113,7 +1113,7 @@ SUB load_aseprite_enhanced (file_path$, result AS ASEPRITE_ENHANCED_IMAGE)
         init_aseprite_animation result
         
         ' Create initial composite display
-        result.current_display = _NEWIMAGE(result.base_image.header.width, result.base_image.header.height, 32)
+        result.current_display = _NEWIMAGE(result.base_image.header.wide, result.base_image.header.height, 32)
         
         ' Update composite image
         update_composite_image result
@@ -1699,7 +1699,7 @@ FUNCTION load_layer_frame_image& (aseprite_img AS ASEPRITE_IMAGE, target_layer_i
     IF frame_index < 0 _ORELSE frame_index >= aseprite_img.header.num_frames THEN EXIT FUNCTION
     
     ' Create image to hold the layer data
-    image_handle = _NEWIMAGE(aseprite_img.header.width, aseprite_img.header.height, 32)
+    image_handle = _NEWIMAGE(aseprite_img.header.wide, aseprite_img.header.height, 32)
     IF image_handle = 0 THEN 
       IF ASEPRITE_DEBUG_MODE THEN _ECHO "  Debug: Failed to create image for layer " + STR$(target_layer_index)
       EXIT FUNCTION
@@ -1851,7 +1851,7 @@ FUNCTION load_specific_layer_image_enhanced& (filename AS STRING, target_layer_i
     DIM aseprite_img AS ASEPRITE_IMAGE
     load_aseprite_image filename, aseprite_img
     
-    IF aseprite_img.header.width <= 0 THEN
+    IF aseprite_img.header.wide <= 0 THEN
         load_specific_layer_image_enhanced& = 0
         EXIT FUNCTION
     END IF
@@ -1876,7 +1876,7 @@ FUNCTION load_specific_layer_image_enhanced& (filename AS STRING, target_layer_i
     DIM cel_width    AS INTEGER, cel_height AS INTEGER
     
     ' We'll resize the image once we find the first CEL to get proper dimensions
-    image_handle = _NEWIMAGE(aseprite_img.header.width, aseprite_img.header.height, 32)
+    image_handle = _NEWIMAGE(aseprite_img.header.wide, aseprite_img.header.height, 32)
     _CLEARCOLOR _RGBA32(0, 0, 0, 0), image_handle ' Transparent background
     
     DIM chunks_found AS INTEGER
@@ -2047,7 +2047,7 @@ SUB display_aseprite_enhanced (enhanced_img AS ASEPRITE_ENHANCED_IMAGE, scale AS
     END IF
           
     ' Calculate display dimensions
-    display_width  = INT(enhanced_img.base_image.header.width * scale)
+    display_width  = INT(enhanced_img.base_image.header.wide * scale)
     display_height = INT(enhanced_img.base_image.header.height * scale)
     
     screen_width  = _WIDTH(0)
@@ -2139,7 +2139,7 @@ FUNCTION create_full_composite_image& (filename AS STRING, frame_index AS INTEGE
     
     ' Use introspected dimensions (no hardcoded sizes)
     DIM image_width AS INTEGER, image_height AS INTEGER
-    image_width  = enhanced_img.base_image.header.width
+    image_width  = enhanced_img.base_image.header.wide
     image_height = enhanced_img.base_image.header.height
     
     ' Use proper z-index ordering for composite
@@ -2208,7 +2208,7 @@ FUNCTION create_composite_image_from_aseprite& (aseprite_img AS ASEPRITE_IMAGE)
       EXIT FUNCTION
     END IF
 
-    width  = aseprite_img.header.width
+    width  = aseprite_img.header.wide
     height = aseprite_img.header.height
 
     IF width <= 0 OR height <= 0 THEN
@@ -2564,7 +2564,7 @@ FUNCTION create_z_ordered_composite& (enhanced_img AS ASEPRITE_ENHANCED_IMAGE, f
     
     ' Create composite image with proper dimensions
     DIM composite_img AS LONG
-    composite_img = _NEWIMAGE(enhanced_img.base_image.header.width, enhanced_img.base_image.header.height, 32)
+    composite_img = _NEWIMAGE(enhanced_img.base_image.header.wide, enhanced_img.base_image.header.height, 32)
     
     ' Set background
     _DEST composite_img

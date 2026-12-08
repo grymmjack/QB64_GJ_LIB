@@ -29,14 +29,14 @@ ACP_init _RGB32(220, 60, 60), 340
 ACP_set_rgb _RGB32(255, 0, 0)
 CHK "red hue~0",   NEAR(ACP_STATE.hue!, 0.0, 1.0) OR NEAR(ACP_STATE.hue!, 360.0, 1.0)
 CHK "red sat~1",   NEAR(ACP_STATE.sat!, 1.0, 0.02)
-CHK "red val~1",   NEAR(ACP_STATE.val!, 1.0, 0.02)
+CHK "red val~1",   NEAR(ACP_STATE.value!, 1.0, 0.02)
 
 ACP_set_rgb _RGB32(255, 255, 255)
 CHK "white sat~0", NEAR(ACP_STATE.sat!, 0.0, 0.02)
-CHK "white val~1", NEAR(ACP_STATE.val!, 1.0, 0.02)
+CHK "white val~1", NEAR(ACP_STATE.value!, 1.0, 0.02)
 
 ACP_set_rgb _RGB32(0, 0, 0)
-CHK "black val~0", NEAR(ACP_STATE.val!, 0.0, 0.02)
+CHK "black val~0", NEAR(ACP_STATE.value!, 0.0, 0.02)
 
 ' --- 2. Ring hue picking by angle (screen Y down) ---
 ' Straight right of center => angle 0 => hue 0
@@ -52,19 +52,19 @@ CHK "ring left => hue~180", NEAR(ACP_STATE.hue!, 180.0, 2.0)
 ' --- 3. Triangle vertices => expected S,V ---
 ACP_pick_triangle INT(ACP_STATE.triAx!), INT(ACP_STATE.triAy!) ' A = pure hue
 CHK "triA sat~1", NEAR(ACP_STATE.sat!, 1.0, 0.03)
-CHK "triA val~1", NEAR(ACP_STATE.val!, 1.0, 0.03)
+CHK "triA val~1", NEAR(ACP_STATE.value!, 1.0, 0.03)
 
 ACP_pick_triangle INT(ACP_STATE.triBx!), INT(ACP_STATE.triBy!) ' B = white
 CHK "triB sat~0", NEAR(ACP_STATE.sat!, 0.0, 0.05)
-CHK "triB val~1", NEAR(ACP_STATE.val!, 1.0, 0.03)
+CHK "triB val~1", NEAR(ACP_STATE.value!, 1.0, 0.03)
 
 ACP_pick_triangle INT(ACP_STATE.triCx!), INT(ACP_STATE.triCy!) ' C = black
-CHK "triC val~0", NEAR(ACP_STATE.val!, 0.0, 0.05)
+CHK "triC val~0", NEAR(ACP_STATE.value!, 0.0, 0.05)
 
 ' --- 4. value -> marker -> pick round-trip (the self-consistency guarantee) ---
 DIM hh  AS SINGLE, ss AS SINGLE, vv AS SINGLE
 hh!            = 200.0 : ss! = 0.60           : vv! = 0.70
-ACP_STATE.hue! = hh!   : ACP_STATE.sat! = ss! : ACP_STATE.val! = vv!
+ACP_STATE.hue! = hh!   : ACP_STATE.sat! = ss! : ACP_STATE.value! = vv!
 ' Marker point (same formula as ACP_render_all)
 DIM wa  AS SINGLE, wb AS SINGLE, wc AS SINGLE
 wa! = ss! * vv! : wb! = vv! * (1.0 - ss!) : wc! = 1.0 - vv!
@@ -73,7 +73,7 @@ mtx% = INT(wa! * ACP_STATE.triAx! + wb! * ACP_STATE.triBx! + wc! * ACP_STATE.tri
 mty% = INT(wa! * ACP_STATE.triAy! + wb! * ACP_STATE.triBy! + wc! * ACP_STATE.triCy!)
 ACP_pick_triangle mtx%, mty%
 CHK "roundtrip sat~0.60", NEAR(ACP_STATE.sat!, 0.60, 0.03)
-CHK "roundtrip val~0.70", NEAR(ACP_STATE.val!, 0.70, 0.03)
+CHK "roundtrip val~0.70", NEAR(ACP_STATE.value!, 0.70, 0.03)
 
 ' --- summary ---
 PRINT ""
