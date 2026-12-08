@@ -128,9 +128,16 @@ FUNCTION FD_THUMB_load_one& (fullPath AS STRING, thumbSize AS INTEGER)
         EXIT FUNCTION
     END IF
 
-    ' Try to load the image
-    DIM rawImg AS LONG
-    rawImg = _LOADIMAGE(fullPath, 32)
+    ' Try to load the image (a format the host reads first: _LOADIMAGE does not know it)
+    DIM rawImg AS LONG, smooth AS INTEGER
+    rawImg = -1
+    $IF FD_HAS_HOST_LOADER = TRUE THEN
+        DIM hostExt AS STRING, hostDot AS INTEGER
+        hostDot = _INSTRREV(fullPath, ".")
+        IF hostDot > 0 THEN hostExt = LCASE$(MID$(fullPath, hostDot + 1))
+        IF FD_HOST_is_image_ext%(hostExt) THEN rawImg = FD_HOST_load_image&(fullPath, hostExt, smooth)
+    $END IF
+    IF rawImg = -1 OR rawImg >= 0 THEN rawImg = _LOADIMAGE(fullPath, 32)
     IF rawImg = -1 OR rawImg >= 0 THEN
         ' _LOADIMAGE failed — try custom format loaders
         DIM fdExt  AS STRING
@@ -164,6 +171,9 @@ FUNCTION FD_THUMB_load_one& (fullPath AS STRING, thumbSize AS INTEGER)
     DIM scale AS SINGLE
     srcW = _WIDTH(rawImg)
     srcH = _HEIGHT(rawImg)
+    ' text art (a host picture shrunk smooth): the top of the page, a square at
+    ' most - a whole tall page would be a sliver in the cell
+    IF smooth _ANDALSO srcH > srcW THEN srcH = srcW
     IF srcW <= 0 OR srcH <= 0 THEN
         QB64_GJ_SAFE_FREE_IMAGE rawImg
         FD_THUMB_load_one& = -1
@@ -183,6 +193,13 @@ FUNCTION FD_THUMB_load_one& (fullPath AS STRING, thumbSize AS INTEGER)
     IF dstH < 1 THEN dstH = 1
 
     DIM thumbImg AS LONG
+    ' text art from the host: an area-average shrink (antialiased), never nearest
+    IF smooth _ANDALSO scale < 1 THEN
+        thumbImg = FD_shrink_smooth&(rawImg, srcH, dstW, dstH)
+        QB64_GJ_SAFE_FREE_IMAGE rawImg
+        IF thumbImg = -1 OR thumbImg >= 0 THEN FD_THUMB_load_one& = -1: EXIT FUNCTION
+        GOTO FD_THUMB_store
+    END IF
     thumbImg = _NEWIMAGE(dstW, dstH, 32)
     IF thumbImg = -1 OR thumbImg >= 0 THEN
         QB64_GJ_SAFE_FREE_IMAGE rawImg
@@ -212,6 +229,7 @@ FUNCTION FD_THUMB_load_one& (fullPath AS STRING, thumbSize AS INTEGER)
     QB64_GJ_SAFE_FREE_IMAGE rawImg
 
     ' Store in cache
+    FD_THUMB_store:
     DIM slot AS INTEGER
     slot                      = FD_THUMB_evict_lru%
     FD_thumbs(slot).filePath  = fullPath
@@ -295,3 +313,26 @@ SUB FD_THUMB_tick
         EXIT SUB ' Only one per frame
     NEXT i
 END SUB
+
+' --------------------------------------------------------------------------
+' FD_shrink_smooth& — a new dw x dh 32-bit copy of src, each pixel the area
+'   average of the source pixels it covers (native/box_shrink, -O3): text art
+'   shrunk to a thumbnail stays readable, softened, where nearest drops rows.
+'   srcH: the source rows used, from the top (0 = all). Returns the new image,
+'   or -1.
+' --------------------------------------------------------------------------
+FUNCTION FD_shrink_smooth& (src AS LONG, srcH AS INTEGER, dw AS INTEGER, dh AS INTEGER)
+    DECLARE LIBRARY "../native/box_shrink"
+        SUB gj_box_shrink (BYVAL dst AS _OFFSET, BYVAL dw AS LONG, BYVAL dh AS LONG, BYVAL src AS _OFFSET, BYVAL sw AS LONG, BYVAL sh AS LONG)
+    END DECLARE
+    DIM img AS LONG, ms AS _MEM, md AS _MEM, sh AS LONG
+    FD_shrink_smooth& = -1
+    IF src >= -1 OR dw < 1 OR dh < 1 THEN EXIT FUNCTION
+    img = _NEWIMAGE(dw, dh, 32)
+    IF img >= -1 THEN EXIT FUNCTION
+    ms = _MEMIMAGE(src): md = _MEMIMAGE(img)
+    sh = _HEIGHT(src): IF srcH > 0 _ANDALSO srcH < sh THEN sh = srcH
+    gj_box_shrink md.OFFSET, dw, dh, ms.OFFSET, _WIDTH(src), sh
+    _MEMFREE ms: _MEMFREE md
+    FD_shrink_smooth& = img
+END FUNCTION

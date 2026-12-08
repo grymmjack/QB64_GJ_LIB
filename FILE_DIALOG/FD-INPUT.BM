@@ -1117,6 +1117,10 @@ SUB FD_INPUT_keyboard (k AS LONG)
         EXIT SUB
     END IF
 
+    ' Ctrl+L comes as a plain l / L from _KEYHIT on Linux (SDL / GLFW), not 12:
+    ' with Ctrl held it is Ctrl+L, never a letter for the search
+    IF (k = 108 _ORELSE k = 76) _ANDALSO (_KEYDOWN(100305) _ORELSE _KEYDOWN(100306)) THEN k = 12
+
     ' --- Non-text-input global keys ---
     SELECT CASE k
         CASE 27 ' Escape
@@ -2179,6 +2183,7 @@ SUB FD_INPUT_update_preview
         FD_STATE.previewImgHandle = -1
     END IF
     FD_PV_clear
+    FD_PV_SMOOTH = 0 ' (the host loader sets it again for text art; FD_PV_clear leaves it, as FD_PV_start runs that on a still picture)
 
     IF FD_STATE.selectedIndex < 0 OR FD_STATE.selectedIndex >= FD_STATE.visibleCount THEN EXIT SUB
     IF NOT FD_CFG.showPreview THEN EXIT SUB
@@ -2194,7 +2199,13 @@ SUB FD_INPUT_update_preview
     fullPath = FD_PLAT_path_join$(RTRIM$(FD_STATE.currentPath), RTRIM$(FD_entries(entryIdx).fileName))
 
     DIM img AS LONG
-    img = _LOADIMAGE(fullPath, 32)
+    img = -1
+    $IF FD_HAS_HOST_LOADER = TRUE THEN
+        DIM hostExt AS STRING
+        hostExt = LCASE$(RTRIM$(FD_entries(entryIdx).extension))
+        IF FD_HOST_is_image_ext%(hostExt) THEN img = FD_HOST_load_image&(fullPath, hostExt, FD_PV_SMOOTH) ' (text art: drawn shrunk by area average)
+    $END IF
+    IF img = -1 OR img >= 0 THEN img = _LOADIMAGE(fullPath, 32)
     IF img = -1 OR img >= 0 THEN
         ' _LOADIMAGE failed — try custom format loaders
         DIM pvExt AS STRING
@@ -2234,6 +2245,8 @@ END SUB
 ' --------------------------------------------------------------------------
 SUB FD_PV_clear
     DIM k AS INTEGER
+    IF FD_PV_SMALL < -1 THEN _FREEIMAGE FD_PV_SMALL
+    FD_PV_SMALL = 0: FD_PV_SMALL_OF = 0
     FOR k = 1 TO FD_PV_MAX
         IF FD_PV_IMG(k) < -1 THEN _FREEIMAGE FD_PV_IMG(k)
         FD_PV_IMG(k) = 0: FD_PV_DUR(k) = 0

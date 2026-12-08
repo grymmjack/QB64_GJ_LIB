@@ -1015,7 +1015,16 @@ SUB FD_RENDER_preview
 
         ' Checkerboard
         FD_RENDER_checkerboard dx, dy, dw, dh
-        _PUTIMAGE (dx, dy)-(dx + dw - 1, dy + dh - 1), src
+        IF FD_PV_SMOOTH _ANDALSO src = FD_STATE.previewImgHandle _ANDALSO scale < 1 THEN
+            ' text art: an area-average copy at the size shown (made again when that changes)
+            IF FD_PV_SMALL < -1 THEN
+                IF FD_PV_SMALL_OF <> src _ORELSE _WIDTH(FD_PV_SMALL) <> dw _ORELSE _HEIGHT(FD_PV_SMALL) <> dh THEN _FREEIMAGE FD_PV_SMALL: FD_PV_SMALL = 0
+            END IF
+            IF FD_PV_SMALL >= -1 THEN FD_PV_SMALL = FD_shrink_smooth&(src, 0, dw, dh): FD_PV_SMALL_OF = src
+            IF FD_PV_SMALL < -1 THEN _PUTIMAGE (dx, dy), FD_PV_SMALL ELSE _PUTIMAGE (dx, dy)-(dx + dw - 1, dy + dh - 1), src
+        ELSE
+            _PUTIMAGE (dx, dy)-(dx + dw - 1, dy + dh - 1), src
+        END IF
 
         ' Image info below preview
         DIM infoY AS INTEGER

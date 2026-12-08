@@ -515,5 +515,8 @@ FUNCTION FD_FS_is_image_ext% (ext AS STRING)
             FD_FS_is_image_ext% = -1
         CASE ELSE
             FD_FS_is_image_ext% = 0
+            $IF FD_HAS_HOST_LOADER = TRUE THEN
+                IF FD_HOST_is_image_ext%(e) THEN FD_FS_is_image_ext% = -1 ' the host reads it (text art ...)
+            $END IF
     END SELECT
 END FUNCTION

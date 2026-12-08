@@ -55,6 +55,24 @@ END IF
 '$INCLUDE:'path/to/FILE_DIALOG/FILE-DIALOG.BM'
 ```
 
+## Host hooks
+
+A host program can teach the dialog more than `_LOADIMAGE` reads. Set the `$LET` before the
+FILE_DIALOG includes and define the functions:
+
+- `$LET FD_HAS_HOST_LOADER = TRUE`: the host reads more formats for thumbnails and the preview.
+  - `FUNCTION FD_HOST_is_image_ext% (ext AS STRING)` returns TRUE for an extension it reads.
+    `ext` is lower case, with no dot.
+  - `FUNCTION FD_HOST_load_image& (fullPath AS STRING, ext AS STRING, smooth AS INTEGER)` returns
+    a 32-bit image, or -1 to fall back to `_LOADIMAGE`. Set `smooth` TRUE for pictures with thin
+    lines, such as text art. The dialog then shrinks them by area average
+    (`native/box_shrink.h`, `FD_shrink_smooth&`) instead of nearest pixel. A thumbnail of a
+    smooth picture is its top square.
+- `$LET FD_HAS_HOST_FRAMES = TRUE`: `SUB FD_HOST_preview_frames (fullPath AS STRING, ext AS STRING)`
+  adds the frames of an animated file with `FD_PV_add`, and the preview plays them.
+
+A filter's pattern list holds up to 512 characters (`FD_FILTER_ENTRY.pattern`).
+
 ## Files
 
 | File | Purpose |

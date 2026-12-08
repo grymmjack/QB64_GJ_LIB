@@ -33,3 +33,4 @@ than the BASIC path (no per-pixel `_MEMGET` call overhead), just not vectorized.
 | File | Entry | Replaces |
 |---|---|---|
 | `blur_kernel.h` | `gj_box_blur` | `GJ_IMGADJ_Blur` naive box blur (~18× at radius 6, bit-exact) |
+| `box_shrink.h` | `gj_box_shrink` | FILE_DIALOG `FD_shrink_smooth&`: area-average shrink for antialiased text-art thumbnails / preview |

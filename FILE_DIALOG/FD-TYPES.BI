@@ -125,7 +125,7 @@ END TYPE
 
 TYPE FD_FILTER_ENTRY
     label   AS STRING * 64  ' Display label (e.g., "Image Files")
-    pattern AS STRING * 128 ' Extension pattern (e.g., "*.png|*.bmp|*.jpg")
+    pattern AS STRING * 512 ' Extension pattern (e.g., "*.png|*.bmp|*.jpg"; an All Supported list runs past 128)
 END TYPE
 
 ' --- Persistent Configuration ------------------------------------------------
@@ -369,7 +369,17 @@ DIM SHARED FD_THUMB_CACHE AS FD_THUMB_CACHE_OBJ
 
 ' Animated preview frames (owned by the dialog: FD_PV_clear frees them). A host
 ' adds them in FD_HOST_preview_frames (with $LET FD_HAS_HOST_FRAMES = TRUE).
+' A host reads more formats with $LET FD_HAS_HOST_LOADER = TRUE and two
+' functions: FD_HOST_is_image_ext%(ext) (TRUE: thumbnail / preview it) and
+' FD_HOST_load_image&(fullPath, ext, smooth) (a 32-bit picture, or -1; set
+' smooth TRUE for a picture shrunk by area average - text art - not nearest).
 CONST FD_PV_MAX = 256
+' The preview drawn smaller than its picture, from an area-average copy
+' (FD_shrink_smooth&) when the picture asks for it: a host loader's text art
+' (FD_HOST_load_image& sets smooth). FD_PV_clear frees the copy.
+DIM SHARED FD_PV_SMOOTH   AS INTEGER ' the preview picture wants a smooth shrink
+DIM SHARED FD_PV_SMALL    AS LONG    ' its shrunk copy (0 = none)
+DIM SHARED FD_PV_SMALL_OF AS LONG    ' the picture FD_PV_SMALL was made from
 DIM SHARED FD_PV_IMG(1 TO FD_PV_MAX) AS LONG
 DIM SHARED FD_PV_DUR(1 TO FD_PV_MAX) AS SINGLE ' seconds the frame shows
 
