@@ -420,9 +420,13 @@ SUB MB_layout_calculate
         contentW = contentW + MB_ICON_SIZE + MB_ICON_GAP
     END IF
 
-    ' ---- Buttons minimum width ----
-    DIM buttonsW AS INTEGER
-    buttonsW = MB_STATE.buttonCount * MB_BUTTON_W + (MB_STATE.buttonCount - 1) * MB_BUTTON_GAP + MB_PADDING * 2
+    ' ---- Buttons: one width for all, wide enough for the longest label ----
+    DIM buttonsW AS INTEGER, bi AS INTEGER
+    MB_STATE.buttonW = MB_BUTTON_W
+    FOR bi = 0 TO MB_STATE.buttonCount - 1
+        IF LEN(RTRIM$(MB_buttons(bi).label)) * MB_STATE.fontW + 16 > MB_STATE.buttonW THEN MB_STATE.buttonW = LEN(RTRIM$(MB_buttons(bi).label)) * MB_STATE.fontW + 16
+    NEXT bi
+    buttonsW = MB_STATE.buttonCount * MB_STATE.buttonW + (MB_STATE.buttonCount - 1) * MB_BUTTON_GAP + MB_PADDING * 2
     IF contentW + MB_PADDING * 2 < buttonsW THEN
         contentW = buttonsW - MB_PADDING * 2
     END IF
@@ -479,3 +483,10 @@ SUB MB_layout_calculate
     ' Button bar Y
     MB_STATE.buttonBarY = MB_STATE.dialogH - MB_BUTTON_BAR_H
 END SUB
+
+
+''
+' Each button's width (MB_layout_calculate sets it; MB_BUTTON_W before that).
+FUNCTION MB_btn_width% ()
+    IF MB_STATE.buttonW > 0 THEN MB_btn_width% = MB_STATE.buttonW ELSE MB_btn_width% = MB_BUTTON_W
+END FUNCTION

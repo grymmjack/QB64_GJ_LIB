@@ -205,12 +205,12 @@ SUB MB_RENDER_button_bar
     DIM bgClr  AS _UNSIGNED LONG
     DIM txtClr AS _UNSIGNED LONG
 
-    totalW = MB_STATE.buttonCount * MB_BUTTON_W + (MB_STATE.buttonCount - 1) * MB_BUTTON_GAP
+    totalW = MB_STATE.buttonCount * MB_btn_width% + (MB_STATE.buttonCount - 1) * MB_BUTTON_GAP
     startX = MB_STATE.dialogW - MB_PADDING - totalW
     by     = y1 + (MB_BUTTON_BAR_H - MB_BUTTON_H) \ 2
 
     FOR i = 0 TO MB_STATE.buttonCount - 1
-        bx  = startX + i * (MB_BUTTON_W + MB_BUTTON_GAP)
+        bx  = startX + i * (MB_btn_width% + MB_BUTTON_GAP)
         lbl = GJ_UI_TEXT$(RTRIM$(MB_buttons(i).label))
 
         ' Determine colors
@@ -233,16 +233,16 @@ SUB MB_RENDER_button_bar
         END IF
 
         ' Button background
-        LINE (bx, by)-(bx + MB_BUTTON_W - 1, by + MB_BUTTON_H - 1), bgClr, BF
+        LINE (bx, by)-(bx + MB_btn_width% - 1, by + MB_BUTTON_H - 1), bgClr, BF
 
         ' Focus ring
         IF MB_STATE.focusedButton = i THEN
-            LINE (bx - 1, by - 1)-(bx + MB_BUTTON_W, by + MB_BUTTON_H), MB_CLR_BUTTON_FOCUS~&, B
+            LINE (bx - 1, by - 1)-(bx + MB_btn_width%, by + MB_BUTTON_H), MB_CLR_BUTTON_FOCUS~&, B
         END IF
 
         ' Label (centered)
         DIM tx AS INTEGER
-        tx = bx + (MB_BUTTON_W - LEN(lbl) * MB_STATE.fontW) \ 2
+        tx = bx + (MB_btn_width% - LEN(lbl) * MB_STATE.fontW) \ 2
         COLOR txtClr, _RGBA32(0, 0, 0, 0)
         _PRINTSTRING (tx, by + (MB_BUTTON_H - MB_STATE.fontH) \ 2), lbl
     NEXT i

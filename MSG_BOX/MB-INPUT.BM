@@ -279,12 +279,12 @@ FUNCTION MB_INPUT_hit_button% (lx AS INTEGER, ly AS INTEGER)
     DIM totalW AS INTEGER, startX AS INTEGER
     DIM i      AS INTEGER, bx AS INTEGER
 
-    totalW = MB_STATE.buttonCount * MB_BUTTON_W + (MB_STATE.buttonCount - 1) * MB_BUTTON_GAP
+    totalW = MB_STATE.buttonCount * MB_btn_width% + (MB_STATE.buttonCount - 1) * MB_BUTTON_GAP
     startX = MB_STATE.dialogW - MB_PADDING - totalW
 
     FOR i = 0 TO MB_STATE.buttonCount - 1
-        bx = startX + i * (MB_BUTTON_W + MB_BUTTON_GAP)
-        IF lx >= bx AND lx < bx + MB_BUTTON_W THEN
+        bx = startX + i * (MB_btn_width% + MB_BUTTON_GAP)
+        IF lx >= bx AND lx < bx + MB_btn_width% THEN
             MB_INPUT_hit_button% = i
             EXIT FUNCTION
         END IF

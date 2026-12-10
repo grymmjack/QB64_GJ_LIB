@@ -67,6 +67,7 @@ TYPE MB_STATE_OBJ
     ' Buttons
     buttonCount   AS INTEGER          ' Number of buttons (1-3)
     focusedButton AS INTEGER          ' Currently focused button (0-based)
+    buttonW       AS INTEGER          ' Each button's width: MB_BUTTON_W, wider for a long label (MB_layout_calculate)
 
     ' Input field
     tiInputId        AS INTEGER       ' TI widget ID for input field (MB_MODE_INPUT)
