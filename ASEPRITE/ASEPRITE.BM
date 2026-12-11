@@ -51,7 +51,7 @@ SUB load_aseprite_image (img_path$, result AS ASEPRITE_IMAGE)
     
     ' Open file for binary reading
     file_handle = FREEFILE
-    OPEN img_path$ FOR BINARY AS #file_handle
+    OPEN img_path$ FOR BINARY ACCESS READ AS #file_handle
     
     ' Verify file size is at least header size
     IF LOF(file_handle) < 128 THEN
@@ -480,7 +480,7 @@ FUNCTION load_aseprite_pixels% (aseprite_img AS ASEPRITE_IMAGE, target_image AS 
     
     ' Open file for binary reading
     file_handle = FREEFILE
-    OPEN aseprite_img.file_path FOR BINARY AS #file_handle
+    OPEN aseprite_img.file_path FOR BINARY ACCESS READ AS #file_handle
     
     ' Skip the header (128 bytes) to get to frame data
     file_pos = 129            ' Start after header
@@ -1100,7 +1100,7 @@ SUB load_aseprite_enhanced (file_path$, result AS ASEPRITE_ENHANCED_IMAGE)
     
     ' Open file for detailed layer/frame parsing
     file_handle = FREEFILE
-    OPEN file_path$ FOR BINARY AS #file_handle
+    OPEN file_path$ FOR BINARY ACCESS READ AS #file_handle
     
     ' Parse layers and frames
     DIM layer_result AS INTEGER
@@ -1715,7 +1715,7 @@ FUNCTION load_layer_frame_image& (aseprite_img AS ASEPRITE_IMAGE, target_layer_i
     
     ' Open file for reading
     file_handle = FREEFILE
-    OPEN aseprite_img.file_path FOR BINARY AS #file_handle
+    OPEN aseprite_img.file_path FOR BINARY ACCESS READ AS #file_handle
     
     ' Skip to frame data (after main header)
     SEEK #file_handle, 129                    ' ASEPRITE_HEADER_SIZE + 1
@@ -1859,7 +1859,7 @@ FUNCTION load_specific_layer_image_enhanced& (filename AS STRING, target_layer_i
     ' Open file for reading
     DIM file_handle AS INTEGER
     file_handle = FREEFILE
-    OPEN filename FOR BINARY AS #file_handle
+    OPEN filename FOR BINARY ACCESS READ AS #file_handle
     
     ' Skip header
     SEEK #file_handle, 129
@@ -2333,7 +2333,7 @@ SUB get_cel_position (filename AS STRING, layer_index AS INTEGER, frame_index AS
     
     DIM file_handle AS INTEGER
     file_handle = FREEFILE
-    OPEN filename FOR BINARY AS #file_handle
+    OPEN filename FOR BINARY ACCESS READ AS #file_handle
     
     ' Read header to get frame info
     DIM header AS ASEPRITE_HEADER
@@ -2412,7 +2412,7 @@ FUNCTION collect_render_items% (enhanced_img AS ASEPRITE_ENHANCED_IMAGE, frame_i
     ' Open file to read CEL chunks
     DIM file_handle AS INTEGER
     file_handle = FREEFILE
-    OPEN enhanced_img.base_image.file_path FOR BINARY AS #file_handle
+    OPEN enhanced_img.base_image.file_path FOR BINARY ACCESS READ AS #file_handle
     
     ' Skip to target frame
     DIM frame_pos AS LONG
@@ -2613,7 +2613,7 @@ SUB get_cel_position_enhanced (enhanced_img AS ASEPRITE_ENHANCED_IMAGE, layer_in
     ' Open file to read CEL data
     DIM file_handle AS INTEGER
     file_handle = FREEFILE
-    OPEN enhanced_img.base_image.file_path FOR BINARY AS #file_handle
+    OPEN enhanced_img.base_image.file_path FOR BINARY ACCESS READ AS #file_handle
     
     ' Skip to target frame
     DIM frame_pos AS LONG

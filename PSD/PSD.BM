@@ -154,7 +154,7 @@ FUNCTION PSD_load% (filename AS STRING)
     END IF
 
     fh% = FREEFILE
-    OPEN filename$ FOR BINARY AS #fh%
+    OPEN filename$ FOR BINARY ACCESS READ AS #fh%
 
     IF LOF(fh%) < 26 THEN
         PSD_IMG.error_message = "File too small"
@@ -618,7 +618,7 @@ FUNCTION PSD_get_layer_image& (filename AS STRING, layer_index AS INTEGER)
 
     ' Open file and seek to this layer's channel data
     fh% = FREEFILE
-    OPEN filename$ FOR BINARY AS #fh%
+    OPEN filename$ FOR BINARY ACCESS READ AS #fh%
     SEEK #fh%, PSD_CHAN_DATA_OFFSETS(layer_index%)
 
     ' Allocate per-channel buffers with defaults

@@ -409,7 +409,7 @@ FUNCTION SWS_read_file$ (path AS STRING)
     DIM fh AS INTEGER, buf AS STRING
     IF _FILEEXISTS(path) = 0 THEN SWS_ERR = "not found: " + path: EXIT FUNCTION
     fh = FREEFILE
-    OPEN path FOR BINARY AS #fh
+    OPEN path FOR BINARY ACCESS READ AS #fh
     buf = SPACE$(LOF(fh))
     GET #fh, , buf
     CLOSE #fh
