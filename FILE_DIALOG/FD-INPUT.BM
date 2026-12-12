@@ -612,40 +612,24 @@ SUB FD_INPUT_poll
     FD_STATE.oldMouseB5 = FD_STATE.mouseB5
     FD_STATE.mouseWheel = 0
 
-    ' Poll mouse events. A thumb-button click often goes down and up inside one
-    ' drain, so the state after it reads "up" and the click is lost: latch it.
-    DIM fd_b4 AS INTEGER, fd_b5 AS INTEGER
-    fd_b4% = FALSE: fd_b5% = FALSE
-    $IF MAC THEN
-        ' macOS: Capture button presses during drain — trackpad tap-to-click
-        ' can press+release within a single drain cycle.
-        DIM mac_b1 AS INTEGER, mac_b2 AS INTEGER
-        mac_b1% = FALSE: mac_b2% = FALSE
-        DO WHILE _MOUSEINPUT
-            FD_STATE.mouseWheel = FD_STATE.mouseWheel + _MOUSEWHEEL
-            IF _MOUSEBUTTON(1) THEN mac_b1% = TRUE
-            IF _MOUSEBUTTON(2) THEN mac_b2% = TRUE
-            IF _MOUSEBUTTON(4) THEN fd_b4% = TRUE
-            IF _MOUSEBUTTON(5) THEN fd_b5% = TRUE
-        LOOP
-    $ELSE
-        DO WHILE _MOUSEINPUT
-            FD_STATE.mouseWheel = FD_STATE.mouseWheel + _MOUSEWHEEL
-            IF _MOUSEBUTTON(4) THEN fd_b4% = TRUE
-            IF _MOUSEBUTTON(5) THEN fd_b5% = TRUE
-        LOOP
-    $END IF
+    ' Poll mouse events. A click that goes down and up inside one drain reads
+    ' "up" after it and is lost: latch every button, on every OS (a thumb button,
+    ' a macOS trackpad tap, any click during a slow frame - thumbnails loading).
+    DIM fd_b1 AS INTEGER, fd_b2 AS INTEGER, fd_b4 AS INTEGER, fd_b5 AS INTEGER
+    fd_b1% = FALSE: fd_b2% = FALSE: fd_b4% = FALSE: fd_b5% = FALSE
+    DO WHILE _MOUSEINPUT
+        FD_STATE.mouseWheel = FD_STATE.mouseWheel + _MOUSEWHEEL
+        IF _MOUSEBUTTON(1) THEN fd_b1% = TRUE
+        IF _MOUSEBUTTON(2) THEN fd_b2% = TRUE
+        IF _MOUSEBUTTON(4) THEN fd_b4% = TRUE
+        IF _MOUSEBUTTON(5) THEN fd_b5% = TRUE
+    LOOP
 
     ' Convert screen mouse to dialog-relative coordinates
     FD_STATE.mouseX = _MOUSEX \ FD_STATE.scale - FD_STATE.dialogX
     FD_STATE.mouseY = _MOUSEY \ FD_STATE.scale - FD_STATE.dialogY
-    $IF MAC THEN
-        FD_STATE.mouseB1 = mac_b1% OR _MOUSEBUTTON(1)
-        FD_STATE.mouseB2 = mac_b2% OR _MOUSEBUTTON(2)
-    $ELSE
-        FD_STATE.mouseB1 = _MOUSEBUTTON(1)
-        FD_STATE.mouseB2 = _MOUSEBUTTON(2)
-    $END IF
+    FD_STATE.mouseB1 = fd_b1% OR _MOUSEBUTTON(1)
+    FD_STATE.mouseB2 = fd_b2% OR _MOUSEBUTTON(2)
     ' Buttons 4 (back) and 5 (forward) — supported on all platforms via SDL2
     ' (down now, or pressed during the drain: a quick click is down this poll and
     ' up the next, so FD_INPUT_mouse still sees its press edge)

@@ -15,28 +15,19 @@ SUB MB_INPUT_poll
     ' Save old button state for transition detection
     MB_STATE.oldMouseB1 = MB_STATE.mouseB1
 
-    $IF MAC THEN
-        ' macOS: Capture button presses during drain — trackpad tap-to-click
-        ' can press+release within a single drain cycle.
-        DIM mb_mac_b1 AS INTEGER
-        mb_mac_b1% = _FALSE
-        DO WHILE _MOUSEINPUT
-            IF _MOUSEBUTTON(1) THEN mb_mac_b1% = _TRUE
-        LOOP
-    $ELSE
-        ' Drain all queued mouse events (we only care about final position)
-        DO WHILE _MOUSEINPUT
-        LOOP
-    $END IF
+    ' Capture button presses during the drain, on every OS: a press + release
+    ' inside one drain (a macOS trackpad tap, or any click during a slow frame)
+    ' reads up after it.
+    DIM mb_b1 AS INTEGER
+    mb_b1% = _FALSE
+    DO WHILE _MOUSEINPUT
+        IF _MOUSEBUTTON(1) THEN mb_b1% = _TRUE
+    LOOP
 
     ' Store as dialog-relative coordinates
     MB_STATE.mouseX = _MOUSEX \ MB_STATE.scale - MB_STATE.dialogX
     MB_STATE.mouseY = _MOUSEY \ MB_STATE.scale - MB_STATE.dialogY
-    $IF MAC THEN
-        MB_STATE.mouseB1 = mb_mac_b1% OR _MOUSEBUTTON(1)
-    $ELSE
-        MB_STATE.mouseB1 = _MOUSEBUTTON(1)
-    $END IF
+    MB_STATE.mouseB1 = mb_b1% OR _MOUSEBUTTON(1)
 END SUB
 
 ' --------------------------------------------------------------------------
