@@ -1,0 +1,314 @@
+''
+' QB64_GJ_LIB
+' GRYMMJACK'S EMOJI LIB - implementation (see EMOJI.BI)
+'
+' @author Rick Christy <grymmjack@gmail.com>
+'
+$INCLUDEONCE
+
+''
+' Drop every entry (pictures freed).
+SUB EMOJI_clear ()
+    DIM i AS LONG
+    FOR i = 1 TO EMOJI_N
+        IF EMOJI(i).img < -1 THEN _FREEIMAGE EMOJI(i).img
+    NEXT i
+    EMOJI_N = 0
+    REDIM EMOJI(1 TO 1) AS EMOJI_ENTRY
+END SUB
+
+''
+' One picture file as an entry: baseNm = its name without the folder and ".png"
+' ("1F384 christmas tree"). FALSE when the name does not start with codepoints.
+FUNCTION EMOJI_add% (baseNm AS STRING, path AS STRING)
+    DIM sp AS LONG, k AS STRING, nm AS STRING, i AS LONG
+    sp = INSTR(baseNm, " ")
+    IF sp > 0 THEN
+        k = EMOJI_key$(LEFT$(baseNm, sp - 1)): nm = UCASE$(_TRIM$(MID$(baseNm, sp + 1)))
+    ELSE
+        k = EMOJI_key$(baseNm): nm = ""
+    END IF
+    IF LEN(k) = 0 THEN EXIT FUNCTION ' (EMOJI_key$ takes codepoints only)
+    FOR i = 1 TO EMOJI_N ' (a key seen again: the later file wins)
+        IF EMOJI(i).key = k THEN EXIT FOR
+    NEXT i
+    IF i > EMOJI_N THEN
+        EMOJI_N = EMOJI_N + 1: i = EMOJI_N
+        IF EMOJI_N > UBOUND(EMOJI) THEN REDIM _PRESERVE EMOJI(1 TO EMOJI_N * 2) AS EMOJI_ENTRY
+    ELSEIF EMOJI(i).img < -1 THEN
+        _FREEIMAGE EMOJI(i).img
+    END IF
+    EMOJI(i).key = k: EMOJI(i).nm = nm: EMOJI(i).path = path: EMOJI(i).img = 0
+    EMOJI_add% = -1
+END FUNCTION
+
+''
+' The PNG files of a folder as entries (added to those already held). Returns
+' how many it found.
+FUNCTION EMOJI_load_dir& (folder AS STRING)
+    DIM d AS STRING, f AS STRING, n AS LONG
+    d = folder
+    IF LEN(d) = 0 THEN EXIT FUNCTION
+    IF RIGHT$(d, 1) <> "/" _ANDALSO RIGHT$(d, 1) <> "\" THEN d = d + "/"
+    IF _DIREXISTS(d) = 0 THEN EXIT FUNCTION
+    EMOJI_DIR = d
+    f = _FILES$(d)
+    DO WHILE LEN(f)
+        IF LCASE$(RIGHT$(f, 4)) = ".png" _ANDALSO RIGHT$(f, 1) <> "/" _ANDALSO RIGHT$(f, 1) <> "\" THEN
+            IF EMOJI_add%(LEFT$(f, LEN(f) - 4), d + f) THEN n = n + 1
+        END IF
+        f = _FILES$
+    LOOP
+    EMOJI_load_dir& = n
+END FUNCTION
+
+''
+' TRUE when s is 1 - 6 hex digits.
+FUNCTION EMOJI_hex_ok% (s AS STRING)
+    DIM i AS LONG, c AS INTEGER
+    IF LEN(s) < 1 _ORELSE LEN(s) > 6 THEN EXIT FUNCTION
+    FOR i = 1 TO LEN(s)
+        c = ASC(s, i)
+        IF (c < 48 _ORELSE c > 57) _ANDALSO (c < 65 _ORELSE c > 70) THEN EXIT FUNCTION
+    NEXT i
+    EMOJI_hex_ok% = -1
+END FUNCTION
+
+''
+' Codepoints as a key: "U+1f384", "1F384", "1f1fa-1f1f8", "1F1FA_1F1F8" ->
+' "1F384" / "1F1FA-1F1F8" (FE0F dropped, leading zeros dropped). "" when it is
+' not codepoints.
+FUNCTION EMOJI_key$ (s AS STRING)
+    DIM t AS STRING, part AS STRING, k AS STRING, p AS LONG, q AS LONG
+    t = UCASE$(_TRIM$(s))
+    DO WHILE INSTR(t, "_"): MID$(t, INSTR(t, "_"), 1) = "-": LOOP
+    p = 1
+    DO
+        q = INSTR(p, t, "-"): IF q = 0 THEN q = LEN(t) + 1
+        part = MID$(t, p, q - p)
+        IF LEFT$(part, 2) = "U+" THEN part = MID$(part, 3)
+        DO WHILE LEN(part) > 1 _ANDALSO LEFT$(part, 1) = "0": part = MID$(part, 2): LOOP
+        IF EMOJI_hex_ok%(part) = 0 THEN EXIT FUNCTION
+        IF part <> "FE0F" THEN k = k + "-" + part
+        p = q + 1
+    LOOP WHILE p <= LEN(t)
+    EMOJI_key$ = MID$(k, 2)
+END FUNCTION
+
+''
+' The entry for s - codepoints, a name, or the emoji itself in UTF-8 - or 0.
+FUNCTION EMOJI_find& (s AS STRING)
+    DIM k AS STRING, u AS STRING, i AS LONG, p AS LONG
+    IF EMOJI_N = 0 _ORELSE LEN(s) = 0 THEN EXIT FUNCTION
+    IF ASC(s, 1) >= 128 THEN
+        p = 1: k = EMOJI_next$(s, p)
+    ELSE
+        k = EMOJI_key$(s)
+    END IF
+    u = UCASE$(_TRIM$(s))
+    FOR i = 1 TO EMOJI_N
+        IF LEN(k) _ANDALSO EMOJI(i).key = k THEN EMOJI_find& = i: EXIT FUNCTION
+        IF LEN(EMOJI(i).nm) _ANDALSO EMOJI(i).nm = u THEN EMOJI_find& = i: EXIT FUNCTION
+    NEXT i
+END FUNCTION
+
+''
+' Entry i's picture (loaded the first time); 0 when it does not load.
+FUNCTION EMOJI_image& (i AS LONG)
+    IF i < 1 _ORELSE i > EMOJI_N THEN EXIT FUNCTION
+    IF EMOJI(i).img = 0 THEN
+        EMOJI(i).img = -1
+        IF _FILEEXISTS(EMOJI(i).path) THEN EMOJI(i).img = _LOADIMAGE(EMOJI(i).path, 32)
+        IF EMOJI(i).img >= -1 THEN EMOJI(i).img = -1
+    END IF
+    IF EMOJI(i).img < -1 THEN EMOJI_image& = EMOJI(i).img
+END FUNCTION
+
+''
+' The height to draw emoji s at, near h: the largest whole multiple of its
+' picture's height that fits h (its own height when h is smaller; h when there
+' is no picture). Pixel art drawn at a whole multiple keeps even pixels.
+FUNCTION EMOJI_snap_h% (s AS STRING, h AS INTEGER)
+    DIM img AS LONG, ih AS LONG
+    EMOJI_snap_h% = h
+    img = EMOJI_image&(EMOJI_find&(s))
+    IF img = 0 THEN EXIT FUNCTION
+    ih = _HEIGHT(img)
+    IF ih < 1 _ORELSE h <= ih THEN EXIT FUNCTION
+    EMOJI_snap_h% = (h \ ih) * ih
+END FUNCTION
+
+''
+' The width emoji s is drawn at for height h (its picture's aspect); 0 = no picture.
+FUNCTION EMOJI_width% (s AS STRING, h AS INTEGER)
+    DIM img AS LONG
+    img = EMOJI_image&(EMOJI_find&(s))
+    IF img = 0 _ORELSE h < 1 THEN EXIT FUNCTION
+    EMOJI_width% = _MAX(1, CLNG(_WIDTH(img) * h / _HEIGHT(img)))
+END FUNCTION
+
+''
+' Draw emoji s with its top left at (x, y), h px high, on the current _DEST
+' (blended). Returns the width drawn - 0 when there is no picture for it.
+FUNCTION EMOJI_draw% (s AS STRING, x AS LONG, y AS LONG, h AS INTEGER)
+    DIM img AS LONG, w AS LONG
+    img = EMOJI_image&(EMOJI_find&(s))
+    IF img = 0 _ORELSE h < 1 THEN EXIT FUNCTION
+    w = _MAX(1, CLNG(_WIDTH(img) * h / _HEIGHT(img)))
+    _PUTIMAGE (x, y)-(x + w - 1, y + h - 1), img
+    EMOJI_draw% = w
+END FUNCTION
+
+' -----------------------------------------------------------------------------
+' UTF-8
+' -----------------------------------------------------------------------------
+
+''
+' Codepoint cp as UTF-8.
+FUNCTION EMOJI_utf8$ (cp AS LONG)
+    SELECT CASE cp
+        CASE IS < 0: EMOJI_utf8$ = ""
+        CASE IS < &H80&: EMOJI_utf8$ = CHR$(cp)
+        CASE IS < &H800&: EMOJI_utf8$ = CHR$(&HC0 OR (cp \ 64)) + CHR$(&H80 OR (cp AND 63))
+        CASE IS < &H10000: EMOJI_utf8$ = CHR$(&HE0 OR (cp \ 4096)) + CHR$(&H80 OR ((cp \ 64) AND 63)) + CHR$(&H80 OR (cp AND 63))
+        CASE IS < &H110000: EMOJI_utf8$ = CHR$(&HF0 OR (cp \ 262144)) + CHR$(&H80 OR ((cp \ 4096) AND 63)) + CHR$(&H80 OR ((cp \ 64) AND 63)) + CHR$(&H80 OR (cp AND 63))
+    END SELECT
+END FUNCTION
+
+''
+' A key ("1F1FA-1F1F8") as the emoji's UTF-8.
+FUNCTION EMOJI_key_utf8$ (k AS STRING)
+    DIM p AS LONG, q AS LONG, r AS STRING
+    p = 1
+    DO WHILE p <= LEN(k)
+        q = INSTR(p, k, "-"): IF q = 0 THEN q = LEN(k) + 1
+        r = r + EMOJI_utf8$(VAL("&H" + MID$(k, p, q - p) + "&"))
+        p = q + 1
+    LOOP
+    EMOJI_key_utf8$ = r
+END FUNCTION
+
+''
+' The codepoint at byte p of UTF-8 s; p moves past it. A bad byte is taken as
+' its own value (one byte), so a broken string still moves on.
+FUNCTION EMOJI_cp& (s AS STRING, p AS LONG)
+    DIM b AS LONG, n AS INTEGER, cp AS LONG, i AS INTEGER, c AS LONG
+    IF p < 1 _ORELSE p > LEN(s) THEN p = LEN(s) + 1: EMOJI_cp& = -1: EXIT FUNCTION
+    b = ASC(s, p)
+    IF b < &H80 THEN
+        p = p + 1: EMOJI_cp& = b: EXIT FUNCTION
+    ELSEIF (b AND &HE0) = &HC0 THEN
+        n = 1: cp = b AND &H1F
+    ELSEIF (b AND &HF0) = &HE0 THEN
+        n = 2: cp = b AND &H0F
+    ELSEIF (b AND &HF8) = &HF0 THEN
+        n = 3: cp = b AND &H07
+    ELSE
+        p = p + 1: EMOJI_cp& = b: EXIT FUNCTION
+    END IF
+    IF p + n > LEN(s) THEN p = p + 1: EMOJI_cp& = b: EXIT FUNCTION
+    FOR i = 1 TO n
+        c = ASC(s, p + i)
+        IF (c AND &HC0) <> &H80 THEN p = p + 1: EMOJI_cp& = b: EXIT FUNCTION
+        cp = cp * 64 + (c AND 63)
+    NEXT i
+    p = p + n + 1
+    EMOJI_cp& = cp
+END FUNCTION
+
+''
+' TRUE when codepoint cp starts an emoji (the pictographic blocks, the
+' dingbats / misc symbols most emoji use, regional indicator letters).
+FUNCTION EMOJI_is_start% (cp AS LONG)
+    SELECT CASE cp
+        CASE &H1F000& TO &H1FAFF&, &H2600& TO &H27BF&, &H2300& TO &H23FF&, &H2B00& TO &H2BFF&, &H2190& TO &H21FF&, &H3030&, &H303D&, &H3297&, &H3299&, &HA9&, &HAE&, &H203C&, &H2049&, &H2122&, &H2139&
+            EMOJI_is_start% = -1
+    END SELECT
+END FUNCTION
+
+''
+' The emoji at byte p of UTF-8 s as a key, p moved past it: a codepoint and
+' what joins on to it - FE0F (dropped), skin tones, ZWJ (200D) + the next, a
+' second regional indicator (a flag), the keycap mark 20E3. "" (p unmoved) when
+' no emoji starts at p.
+FUNCTION EMOJI_next$ (s AS STRING, p AS LONG)
+    DIM q AS LONG, cp AS LONG, k AS STRING, ri AS INTEGER
+    q = p
+    cp = EMOJI_cp&(s, q)
+    IF EMOJI_is_start%(cp) = 0 THEN EXIT FUNCTION
+    k = HEX$(cp): ri = (cp >= &H1F1E6& _ANDALSO cp <= &H1F1FF&)
+    DO WHILE q <= LEN(s)
+        p = q
+        cp = EMOJI_cp&(s, q)
+        IF cp = &HFE0F& THEN
+            ' (a presentation selector: no part of the key)
+        ELSEIF cp = &H20E3& _ORELSE (cp >= &H1F3FB& _ANDALSO cp <= &H1F3FF&) THEN
+            k = k + "-" + HEX$(cp)
+        ELSEIF cp = &H200D& THEN
+            k = k + "-200D"
+            IF q <= LEN(s) THEN cp = EMOJI_cp&(s, q): k = k + "-" + HEX$(cp)
+        ELSEIF ri _ANDALSO cp >= &H1F1E6& _ANDALSO cp <= &H1F1FF& THEN
+            k = k + "-" + HEX$(cp): ri = 0
+        ELSE
+            q = p: EXIT DO
+        END IF
+    LOOP
+    p = q
+    EMOJI_next$ = k
+END FUNCTION
+
+''
+' How an emoji with no picture is printed: its name or key in brackets.
+FUNCTION EMOJI_fallback$ (k AS STRING)
+    DIM i AS LONG
+    i = EMOJI_find&(k)
+    IF i _ANDALSO LEN(EMOJI(i).nm) THEN EMOJI_fallback$ = "[" + EMOJI(i).nm + "]" ELSE EMOJI_fallback$ = "[" + k + "]"
+END FUNCTION
+
+''
+' Draw UTF-8 text with emoji in it at (x, y) on the current _DEST with the
+' current font and colour (_UPRINTSTRING); each emoji is a picture the font's
+' height, or its fallback text. Returns the width drawn. EMOJI_print_width%
+' measures without drawing.
+FUNCTION EMOJI_print% (x AS LONG, y AS LONG, s AS STRING)
+    EMOJI_print% = EMOJI_run%(x, y, s, -1)
+END FUNCTION
+
+FUNCTION EMOJI_print_width% (s AS STRING)
+    EMOJI_print_width% = EMOJI_run%(0, 0, s, 0)
+END FUNCTION
+
+FUNCTION EMOJI_run% (x AS LONG, y AS LONG, s AS STRING, doDraw AS INTEGER)
+    DIM p AS LONG, q AS LONG, k AS STRING, txt AS STRING, cx AS LONG, h AS INTEGER, w AS LONG, t AS STRING
+    h = _UFONTHEIGHT: IF h < 1 THEN h = _FONTHEIGHT
+    cx = x: p = 1
+    DO WHILE p <= LEN(s)
+        q = p
+        k = EMOJI_next$(s, q)
+        IF LEN(k) THEN
+            IF LEN(txt) THEN GOSUB flush
+            IF doDraw THEN w = EMOJI_draw%(k, cx, y, h) ELSE w = EMOJI_width%(k, h)
+            IF w = 0 THEN
+                t = EMOJI_fallback$(k)
+                IF doDraw THEN _UPRINTSTRING (cx, y), t
+                w = _UPRINTWIDTH(t)
+            END IF
+            cx = cx + w
+            p = q
+        ELSE
+            q = p: w = EMOJI_cp&(s, q)
+            txt = txt + MID$(s, p, q - p)
+            p = q
+        END IF
+    LOOP
+    IF LEN(txt) THEN GOSUB flush
+    EMOJI_run% = cx - x
+    EXIT FUNCTION
+    flush:
+    w = _UPRINTWIDTH(txt, 8): IF w = 0 THEN w = _UPRINTWIDTH(txt) ' (not valid UTF-8: as bytes)
+    IF doDraw THEN
+        IF _UPRINTWIDTH(txt, 8) THEN _UPRINTSTRING (cx, y), txt, , 8 ELSE _UPRINTSTRING (cx, y), txt
+    END IF
+    cx = cx + w: txt = ""
+    RETURN
+END FUNCTION
