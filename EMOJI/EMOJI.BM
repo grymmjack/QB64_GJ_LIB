@@ -126,8 +126,8 @@ END FUNCTION
 
 ''
 ' The height to draw emoji s at, near h: the largest whole multiple of its
-' picture's height that fits h (its own height when h is smaller; h when there
-' is no picture). Pixel art drawn at a whole multiple keeps even pixels.
+' picture's height that fits h (h itself when the picture is h or taller - it is
+' scaled down to fit; h when there is no picture). Pixel art drawn at a whole multiple keeps even pixels.
 FUNCTION EMOJI_snap_h% (s AS STRING, h AS INTEGER)
     DIM img AS LONG, ih AS LONG
     EMOJI_snap_h% = h
