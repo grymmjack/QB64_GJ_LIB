@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>BLUR</title>
+<link rel="stylesheet" href="../BROWSER-KIT/ux.css">
+<script src="../BROWSER-KIT/ux.js" defer></script>
+<style>
+  form { display: flex; gap: 8px; padding: 8px; width: 520px; }
+  .preview { flex: 0 0 256px; height: 192px; background-color: #222; border: 1px solid #555; }
+  .controls { flex: 1 1 auto; display: flex; flex-direction: column; gap: 6px; }
+  .row { display: flex; gap: 6px; align-items: center; }
+  .row > label { flex: 0 0 6em; }
+  .row > input[type=range] { flex: 1 1 auto; }
+  .buttons { margin-top: auto; display: flex; justify-content: flex-end; gap: 6px; }
+</style>
+</head><body>
+<!-- An effect dialog: the preview is a canvas the program draws into. -->
+<form id="BLUR" title="BLUR">
+  <canvas class="preview" name="PREVIEW" width="256" height="192"></canvas>
+  <div class="controls">
+    <div class="row"><label>RADIUS</label><input type="range" name="RADIUS" min="0" max="32" value="4" live><output>{RADIUS} PX</output></div>
+    <div class="row"><label>KIND</label><select name="KIND"><option value="BOX">BOX<option value="GAUSS" selected>GAUSSIAN<option value="MOTION">MOTION</select></div>
+    <div class="row" show-if="KIND = 'MOTION'"><label>ANGLE</label><input type="number" name="ANGLE" min="0" max="359" step="1" value="0" wrap></div>
+    <label><input type="checkbox" name="ALPHA" checked> BLUR TRANSPARENCY TOO</label>
+    <label><input type="checkbox" name="LIVE" checked> LIVE PREVIEW</label>
+    <div class="buttons"><button type="cancel" action="cancel">CANCEL</button><button type="submit" action="submit">OK</button></div>
+  </div>
+</form>
+</body></html>

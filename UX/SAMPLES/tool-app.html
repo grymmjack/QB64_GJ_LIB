@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>SPRITE TOOL</title>
+<link rel="stylesheet" href="../BROWSER-KIT/ux.css">
+<script src="../BROWSER-KIT/ux.js" defer></script>
+<style>
+  body { margin: 0; }
+  form { display: flex; flex-direction: column; width: 640px; height: 400px; }
+  header { display: flex; gap: 4px; padding: 4px; border-bottom: 1px solid #444; }
+  header .spacer { flex: 1 1 auto; }
+  .main { flex: 1 1 auto; display: flex; min-height: 0; }
+  aside { flex: 0 0 160px; overflow-y: auto; border-right: 1px solid #444; }
+  aside .item { padding: 2px 6px; }
+  .work { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; }
+  .work canvas { width: 256px; height: 256px; border: 1px solid #555; }
+  footer { display: flex; gap: 12px; padding: 2px 6px; border-top: 1px solid #444; }
+</style>
+</head><body>
+<!-- A standalone app's window: toolbar, sidebar, work area, status line. -->
+<form id="SPRITE_TOOL" title="SPRITE TOOL">
+  <header>
+    <button action="NEW">NEW</button><button action="OPEN">OPEN</button><button action="SAVE" enable-if="DIRTY">SAVE</button>
+    <span class="spacer"></span>
+    <label>ZOOM <select name="ZOOM"><option>1<option>2<option selected>4<option>8</select></label>
+  </header>
+  <div class="main">
+    <aside>
+      <div class="item">IDLE 1</div><div class="item">IDLE 2</div><div class="item">RUN 1</div><div class="item">RUN 2</div>
+      <div class="item">RUN 3</div><div class="item">JUMP</div><div class="item">FALL</div><div class="item">HURT</div>
+    </aside>
+    <div class="work"><canvas name="SPRITE" width="64" height="64"></canvas></div>
+  </div>
+  <footer><span>FRAME {FRAME} / {FRAMES}</span><span>ZOOM {ZOOM}X</span><span show-if="DIRTY">MODIFIED</span></footer>
+  <input type="hidden" name="FRAME" value="1"><input type="hidden" name="FRAMES" value="8"><input type="hidden" name="DIRTY" value="0">
+</form>
+</body></html>

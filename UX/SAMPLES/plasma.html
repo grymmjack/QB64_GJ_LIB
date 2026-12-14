@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>PLASMA</title>
+<link rel="stylesheet" href="../BROWSER-KIT/ux.css">
+<script src="../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="plasma.css">
+</head><body>
+<!-- A code layer's inputs: the values reach the program as SPEED, WRAP, MODE, FREQ, TINT. -->
+<form id="PLASMA" title="PLASMA">
+  <details open>
+    <summary>MOTION</summary>
+    <div class="row"><label for="speed">SPEED</label>
+      <input id="speed" type="range" name="SPEED" min="1" max="100" value="40" default="40">
+      <output>{SPEED}</output></div>
+    <label class="check"><input type="checkbox" name="WRAP" checked> WRAP AROUND</label>
+  </details>
+  <div class="row"><label for="mode">MODE</label>
+    <select id="mode" name="MODE"><option>WAVE<option>NOISE<option>RINGS</select></div>
+  <fieldset show-if="MODE = 'WAVE'">
+    <legend>WAVE</legend>
+    <div class="row"><label for="freq">FREQ</label>
+      <input id="freq" type="range" name="FREQ" min="1" max="{W / 2}" value="8">
+      <output>{FREQ}</output></div>
+  </fieldset>
+  <div class="row"><label for="tint">TINT</label><input id="tint" type="color" name="TINT" value="#ff8800"></div>
+  <div class="buttons"><button action="reset">RESET</button><button type="submit" action="submit">RENDER</button></div>
+</form>
+</body></html>

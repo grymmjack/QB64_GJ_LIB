@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>SCROLLING</title>
+<link rel="stylesheet" href="../BROWSER-KIT/ux.css">
+<script src="../BROWSER-KIT/ux.js" defer></script>
+<style>
+  form { width: 360px; padding: 8px; }
+  .list { height: 120px; overflow-y: auto; border: 1px solid #555; }
+  .list > div { padding: 2px 6px; }
+  .list > div:nth-child(odd) { background-color: #ffffff10; }
+  .wide { width: 340px; height: 60px; overflow: auto; border: 1px solid #555; margin-top: 8px; }
+  .wide > div { width: 900px; white-space: nowrap; padding: 4px; }
+</style>
+</head><body>
+<!-- Scroll boxes: vertical list (wheel, thumb drag, track paging) and a sideways one. -->
+<form id="SCROLL" title="SCROLLING">
+  <div class="list">
+    <div>ROW 01</div><div>ROW 02</div><div>ROW 03</div><div>ROW 04</div><div>ROW 05</div><div>ROW 06</div><div>ROW 07</div><div>ROW 08</div><div>ROW 09</div><div>ROW 10</div>
+    <div>ROW 11</div><div>ROW 12</div><div>ROW 13</div><div>ROW 14</div><div>ROW 15</div><div>ROW 16</div><div>ROW 17</div><div>ROW 18</div><div>ROW 19</div><div>ROW 20</div>
+    <div>ROW 21</div><div>ROW 22</div><div>ROW 23</div><div>ROW 24</div><div>ROW 25</div><div>ROW 26</div><div>ROW 27</div><div>ROW 28</div><div>ROW 29</div><div>ROW 30</div>
+  </div>
+  <div class="wide"><div>A LINE MUCH WIDER THAN ITS BOX - SCROLL SIDEWAYS TO READ THE REST OF IT, ALL THE WAY TO THE END. THE END.</div></div>
+</form>
+</body></html>

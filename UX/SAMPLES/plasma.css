@@ -1,0 +1,6 @@
+form { width: 280px; padding: 8px; }
+.row { display: flex; gap: 6px; align-items: center; margin: 4px 0; }
+.row > label { flex: 0 0 5em; }
+.row > input[type=range] { flex: 1 1 auto; }
+.row > output { flex: 0 0 3em; text-align: right; }
+.buttons { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>FLEX LAYOUT</title>
+<link rel="stylesheet" href="../BROWSER-KIT/ux.css">
+<script src="../BROWSER-KIT/ux.js" defer></script>
+<style>
+  form { width: 400px; padding: 8px; }
+  .t { display: flex; gap: 4px; margin: 6px 0; padding: 4px; border: 1px solid #555; }
+  .t > div { background-color: #3a5a8a; color: #fff; padding: 2px 4px; }
+  .grow > div:nth-child(2) { flex: 1 1 auto; }
+  .ratio > div:nth-child(1) { flex: 1 1 0; } .ratio > div:nth-child(2) { flex: 2 1 0; } .ratio > div:nth-child(3) { flex: 3 1 0; }
+  .wrap { flex-wrap: wrap; } .wrap > div { flex: 0 0 90px; }
+  .center { justify-content: center; align-items: center; height: 40px; }
+  .between { justify-content: space-between; }
+  .col { flex-direction: column; align-items: flex-start; }
+  .minmax > div { flex: 1 1 auto; } .minmax > div:nth-child(1) { min-width: 120px; } .minmax > div:nth-child(2) { max-width: 60px; }
+  .rel { position: relative; height: 50px; border: 1px solid #555; margin: 6px 0; }
+  .rel > .abs { position: absolute; right: 4px; bottom: 4px; background-color: #8a3a3a; color: #fff; padding: 2px 4px; }
+  .rel > .off { position: relative; left: 10px; top: 6px; background-color: #3a8a3a; color: #fff; padding: 2px 4px; display: inline-block; }
+</style>
+</head><body>
+<!-- Flex + positioned layout cases, compared with a browser (screenshots) in M1. -->
+<form id="FLEX" title="FLEX LAYOUT">
+  <div class="t grow"><div>FIXED</div><div>GROWS</div><div>FIXED</div></div>
+  <div class="t ratio"><div>1</div><div>2</div><div>3</div></div>
+  <div class="t wrap"><div>A</div><div>B</div><div>C</div><div>D</div><div>E</div><div>F</div></div>
+  <div class="t center"><div>CENTERED</div></div>
+  <div class="t between"><div>LEFT</div><div>MIDDLE</div><div>RIGHT</div></div>
+  <div class="t col"><div>ONE</div><div>TWO, LONGER</div><div>THREE</div></div>
+  <div class="t minmax"><div>MIN 120</div><div>MAX 60</div><div>REST</div></div>
+  <div class="rel"><span class="off">RELATIVE +10 +6</span><div class="abs">ABSOLUTE BOTTOM RIGHT</div></div>
+</form>
+</body></html>

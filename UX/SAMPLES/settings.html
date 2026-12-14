@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>SETTINGS</title>
+<link rel="stylesheet" href="../BROWSER-KIT/ux.css">
+<script src="../BROWSER-KIT/ux.js" defer></script>
+<style>
+  form { width: 460px; height: 340px; display: flex; flex-direction: column; }
+  tabs { flex: 1 1 auto; }
+  tab { padding: 8px; overflow-y: auto; }
+  .row { display: flex; gap: 6px; align-items: center; margin: 3px 0; }
+  .row > label:first-child { flex: 0 0 11em; }
+  .buttons { display: flex; justify-content: flex-end; gap: 6px; padding: 6px; border-top: 1px solid #444; }
+</style>
+</head><body>
+<!-- Settings-like: tabs, groups, every value kind. -->
+<form id="SETTINGS" title="SETTINGS">
+  <tabs name="TAB">
+    <tab label="GENERAL">
+      <div class="row"><label>UNDO STEPS</label><input type="number" name="UNDO_STEPS" min="10" max="999" value="100"></div>
+      <div class="row"><label>AUTOSAVE</label><input type="checkbox" switch name="AUTOSAVE" checked></div>
+      <div class="row" show-if="AUTOSAVE"><label>EVERY (MIN)</label><input type="range" name="AUTOSAVE_MIN" min="1" max="60" value="5"><output>{AUTOSAVE_MIN}</output></div>
+      <div class="row"><label>RECENT FILES</label><input type="number" name="RECENT" min="0" max="30" value="10"></div>
+      <div class="row"><label>USER NAME</label><input type="text" name="USER" placeholder="ANONYMOUS"></div>
+    </tab>
+    <tab label="DISPLAY">
+      <div class="row"><label>UI SCALE</label>
+        <div role="segmented" name="SCALE"><button value="1">1X</button><button value="2">2X</button><button value="3">3X</button></div></div>
+      <div class="row"><label>THEME</label><select name="THEME"><option>DEFAULT<option>DARK<option>AMIGA<option>C64</select></div>
+      <details>
+        <summary>GRID</summary>
+        <div class="row"><label>SIZE</label><input type="number" name="GRID" min="1" max="256" value="8"></div>
+        <div class="row"><label>COLOR</label><input type="color" name="GRID_COLOR" value="#404040"></div>
+        <label><input type="checkbox" name="GRID_SNAP"> SNAP TO GRID</label>
+      </details>
+    </tab>
+    <tab label="PEN">
+      <fieldset>
+        <legend>PRESSURE</legend>
+        <label><input type="radio" name="CURVE" value="LINEAR" checked> LINEAR</label>
+        <label><input type="radio" name="CURVE" value="SOFT"> SOFT</label>
+        <label><input type="radio" name="CURVE" value="HARD"> HARD</label>
+      </fieldset>
+      <div class="row"><label>SMOOTHING</label><input type="range" name="SMOOTH" min="0" max="100" value="30"><output>{SMOOTH}%</output></div>
+    </tab>
+  </tabs>
+  <div class="buttons"><button action="reset">DEFAULTS</button><button type="cancel" action="cancel">CANCEL</button><button type="submit" action="submit">OK</button></div>
+</form>
+</body></html>

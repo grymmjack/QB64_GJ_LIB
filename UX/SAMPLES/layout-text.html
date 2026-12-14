@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>TEXT LAYOUT</title>
+<link rel="stylesheet" href="../BROWSER-KIT/ux.css">
+<script src="../BROWSER-KIT/ux.js" defer></script>
+<style>
+  form { width: 300px; padding: 8px; }
+  .box { border: 1px solid #555; padding: 4px; margin: 6px 0; }
+  .nowrap { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .center { text-align: center; } .right { text-align: right; }
+  .upper { text-transform: uppercase; }
+  .big { font-size: 2em; }
+  .pre { white-space: pre; }
+</style>
+</head><body>
+<!-- Inline text: wrapping, alignment, ellipsis, mixed inline styles. -->
+<form id="TEXT" title="TEXT LAYOUT">
+  <div class="box">A paragraph long enough to wrap over several lines inside a narrow box, with <b>bold</b>, <i>italic</i> and <code>code</code> runs in the middle of it.</div>
+  <div class="box nowrap">ONE LINE THAT IS FAR TOO LONG FOR ITS BOX AND ENDS IN AN ELLIPSIS</div>
+  <div class="box center">CENTERED</div>
+  <div class="box right">RIGHT ALIGNED</div>
+  <div class="box upper">lower case made upper by css</div>
+  <div class="box big">BIG</div>
+  <div class="box pre">PRE    KEEPS
+  SPACES AND
+    NEW LINES</div>
+</form>
+</body></html>

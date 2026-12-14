@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>GALLERY</title>
+<link rel="stylesheet" href="../BROWSER-KIT/ux.css">
+<script src="../BROWSER-KIT/ux.js" defer></script>
+<style>
+  form { width: 420px; padding: 8px; }
+  h2 { margin: 10px 0 4px 0; }
+  .row { display: flex; gap: 6px; align-items: center; margin: 3px 0; }
+  .row > label:first-child { flex: 0 0 7em; }
+  .row > input[type=range] { flex: 1 1 auto; }
+</style>
+</head><body>
+<!-- Every widget, once: the M1 / M3 check list. -->
+<form id="GALLERY" title="WIDGET GALLERY">
+  <h2>TEXT</h2>
+  <p>PLAIN, <b>BOLD</b>, <i>ITALIC</i>, <u>UNDERLINE</u>, <code>CODE</code>, <kbd>CTRL+Z</kbd>.</p>
+  <hr>
+  <h2>BUTTONS</h2>
+  <div class="row"><button>PLAIN</button><button class="primary">PRIMARY</button><button disabled>DISABLED</button><button toggle name="PINNED">TOGGLE</button></div>
+  <h2>CHOICES</h2>
+  <div class="row"><label>CHECKBOX</label><input type="checkbox" name="CHECK" checked></div>
+  <div class="row"><label>SWITCH</label><input type="checkbox" switch name="SWITCH"></div>
+  <div class="row"><label>RADIO</label>
+    <div role="radiogroup"><label><input type="radio" name="SIZE" value="S"> S</label><label><input type="radio" name="SIZE" value="M" checked> M</label><label><input type="radio" name="SIZE" value="L"> L</label></div></div>
+  <div class="row"><label>SEGMENTED</label><div role="segmented" name="ALIGN"><button value="L">LEFT</button><button value="C">CENTER</button><button value="R">RIGHT</button></div></div>
+  <div class="row"><label>DROPDOWN</label><select name="FRUIT"><option>APPLE<option>BANANA<option>CHERRY</select></div>
+  <h2>NUMBERS</h2>
+  <div class="row"><label>SLIDER</label><input type="range" name="SLIDE" min="0" max="10" step="0.5" value="2.5"><output>{SLIDE}</output></div>
+  <div class="row"><label>SPINNER</label><input type="number" name="COUNT" min="0" max="99" value="7"></div>
+  <div class="row"><label>PROGRESS</label><progress value="0.6" max="1"></progress></div>
+  <h2>TEXT ENTRY</h2>
+  <div class="row"><label>TEXT</label><input type="text" name="TITLE" placeholder="UNTITLED"></div>
+  <div class="row"><label>PASSWORD</label><input type="password" name="SECRET"></div>
+  <div class="row"><label>TEXT AREA</label><textarea name="NOTES" rows="3" cols="24"></textarea></div>
+  <h2>PICKERS</h2>
+  <div class="row"><label>COLOR</label><input type="color" name="INK" value="#33cc66"></div>
+  <div class="row"><label>FILE</label><input type="file" name="PICTURE" accept=".png,.gif"></div>
+  <div class="row"><label>FOLDER</label><input type="file" directory name="OUT_DIR"></div>
+  <div class="row"><label>KEY</label><input type="key" name="HOTKEY" value="ctrl+r"></div>
+  <h2>GROUPS</h2>
+  <details open><summary>DETAILS</summary><p>INSIDE A DISCLOSURE.</p></details>
+  <fieldset><legend>FIELDSET</legend><p>INSIDE A FIELDSET.</p></fieldset>
+  <h2>IMAGE</h2>
+  <img src="checker.png" width="32" height="32" alt="CHECKER">
+</form>
+</body></html>

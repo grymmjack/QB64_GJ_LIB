@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>DELETE PRESET</title>
+<link rel="stylesheet" href="../BROWSER-KIT/ux.css">
+<script src="../BROWSER-KIT/ux.js" defer></script>
+<style>
+  form { width: 300px; padding: 12px; }
+  p { margin: 0 0 12px 0; }
+  .buttons { display: flex; justify-content: flex-end; gap: 6px; }
+</style>
+</head><body>
+<!-- A small modal: UX_run% returns which button closed it. -->
+<form id="CONFIRM" title="DELETE PRESET">
+  <p>DELETE THE PRESET <b>{NAME}</b>? THIS CANNOT BE UNDONE.</p>
+  <label><input type="checkbox" name="DONT_ASK"> DON'T ASK AGAIN</label>
+  <div class="buttons"><button type="cancel" action="cancel">CANCEL</button><button type="submit" action="submit" class="danger">DELETE</button></div>
+  <input type="hidden" name="NAME" value="SUNSET 2">
+</form>
+</body></html>
