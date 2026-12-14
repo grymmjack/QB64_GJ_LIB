@@ -55,6 +55,14 @@ DECLARE LIBRARY "native/ux_rml"
     SUB uxr_value_set_num (BYVAL id AS LONG, nm AS STRING, BYVAL v AS DOUBLE)
     SUB uxr_value_set_str (BYVAL id AS LONG, nm AS STRING, s AS STRING)
     FUNCTION uxr_value_changed$ (BYVAL id AS LONG)
+    FUNCTION uxr_value_host& (BYVAL id AS LONG, nm AS STRING)
+    FUNCTION uxr_value_host_name$ (BYVAL id AS LONG, nm AS STRING)
+    FUNCTION uxr_host_asks& ()
+    FUNCTION uxr_host_ask_kind& (BYVAL i AS LONG)
+    FUNCTION uxr_host_ask_name$ (BYVAL i AS LONG)
+    SUB uxr_host_answer (BYVAL kind AS LONG, nm AS STRING, v AS STRING, BYVAL found AS LONG)
+    SUB uxr_host_asks_clear ()
+    SUB uxr_host_forget (nm AS STRING)
     SUB uxr_form_reset (BYVAL id AS LONG)
     FUNCTION uxr_events& (BYVAL id AS LONG)
     FUNCTION uxr_event_next& (BYVAL id AS LONG)
@@ -72,6 +80,8 @@ CONST UX_REQ_FONT = 1
 CONST UX_REQ_IMAGE = 2
 CONST UX_EV_CHANGE = 1, UX_EV_INPUT = 2, UX_EV_CLICK = 3, UX_EV_SUBMIT = 4, UX_EV_CANCEL = 5, UX_EV_FOCUS = 6
 CONST UX_EV_OPEN = 7, UX_EV_CLOSE = 8, UX_EV_CANVAS = 9, UX_EV_ACTION = 10, UX_EV_RESET = 11
+CONST UX_EV_STATUS = 12, UX_EV_SOUND = 13 ' UX_poll% gives these to UX_host_status / UX_host_sound
+CONST UX_ASK_VAR = 1, UX_ASK_COLOR = 2    ' what a load asks the host (UX_host_var$ / UX_host_color~&)
 
 CONST UX_OK = 1, UX_CANCEL = 2, UX_CLOSED = 3 ' UX_run% (and uxr_form_result)
 
@@ -103,3 +113,12 @@ REDIM SHARED UX_FORMS(0) AS UX_FORM_OBJ
 DIM SHARED UX_CUR AS LONG          ' the form UX_ routines work on (UX_use)
 DIM SHARED UX_READY AS INTEGER
 DIM SHARED UX_CURSOR_SHOWN AS STRING
+
+' the program's own variables (UX_let): the default host answers var() / colour names /
+' host-value= from them
+TYPE UX_LET_OBJ
+    nm AS STRING
+    v AS STRING
+END TYPE
+REDIM SHARED UX_LETS(0) AS UX_LET_OBJ
+DIM SHARED UX_STATUS AS STRING ' the default host's status hint (the hovered status=, "" = none)

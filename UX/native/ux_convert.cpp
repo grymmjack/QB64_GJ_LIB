@@ -35,6 +35,8 @@ namespace ux {
 
 std::string num_text(double v);
 const char* ux_default_sheet();
+bool host_lookup(int kind, const std::string& name, std::string& out); // ux_host.cpp
+bool host_known(int kind, const std::string& name);
 
 // ------------------------------------------------------------------ names
 // a BASIC name -> an RmlUi variable name: letters, digits, _ ; type sigils dropped
@@ -441,13 +443,44 @@ struct Css {
             size_t comma = inside.find(',');
             std::string name = trim(inside.substr(0, comma)), fb = comma == std::string::npos ? "" : trim(inside.substr(comma + 1));
             auto it = vars.find(name);
-            std::string rep = it != vars.end() ? it->second : fb;
-            if (it == vars.end() && fb.empty()) report->push_back(where + ": var(" + name + ") is not defined");
+            std::string rep, hv;
+            if (it != vars.end()) rep = it->second;
+            else if (host_lookup(1, name.rfind("--", 0) == 0 ? name.substr(2) : name, hv)) rep = hv; // the host's
+            else { rep = fb; if (fb.empty()) report->push_back(where + ": var(" + name + ") is not defined"); }
             rep = subst(rep, depth + 1);
             r.replace(p, e - p + 1, rep);
             p += rep.size();
         }
         return r;
+    }
+    // colour names RmlUi does not know, from the host (a property that takes a colour)
+    std::string colours(const std::string& v) {
+        static const std::set<std::string> known = {"black", "silver", "gray", "grey", "white", "maroon", "red",
+            "orange", "purple", "fuchsia", "green", "lime", "olive", "yellow", "navy", "blue", "teal", "aqua",
+            "transparent", "inherit", "initial", "unset", "currentcolor", "none", "auto", "thin", "medium", "thick",
+            "solid", "hidden"};
+        auto word = [](char c) { return std::isalnum((unsigned char)c) || c == '-' || c == '_'; };
+        std::string out; int depth = 0;
+        for (size_t i = 0; i < v.size();) {
+            char c = v[i];
+            if (c == '(') depth++; else if (c == ')') depth--;
+            if (depth == 0 && std::isalpha((unsigned char)c) && (i == 0 || !(word(v[i - 1]) || v[i - 1] == '#' || v[i - 1] == '.'))) {
+                size_t e = i; while (e < v.size() && word(v[e])) e++;
+                std::string w = v.substr(i, e - i), hv;
+                if (e < v.size() && v[e] == '(') { out += w; i = e; continue; } // rgb( ... )
+                if (!known.count(lower(w))) {
+                    if (host_lookup(2, w, hv)) w = hv;
+                    else if (host_known(2, w)) report->push_back(where + ": colour " + w + " is not known");
+                }
+                out += w; i = e; continue;
+            }
+            out += c; i++;
+        }
+        return out;
+    }
+    static bool takes_colour(const std::string& p) {
+        return p == "color" || (p.size() > 6 && p.compare(p.size() - 6, 6, "-color") == 0) || p == "background" ||
+               p == "border" || p == "border-top" || p == "border-right" || p == "border-bottom" || p == "border-left" || p == "outline";
     }
     std::string decl(const std::string& prop, const std::string& value) {
         std::string p = lower(trim(prop)), v = subst(trim(value));
@@ -463,6 +496,7 @@ struct Css {
             }
             v = out;
         }
+        if (takes_colour(p)) v = colours(v);
         return p + ": " + v + ";";
     }
     std::string block(const std::string& body) { // declarations
@@ -519,6 +553,7 @@ struct Css {
 struct Converter {
     std::vector<std::string> report;
     std::vector<std::string> init;      // NAME=k:value entries
+    std::vector<std::string> hosts;     // NAME=HOST-VALUE entries
     std::set<std::string> init_names;
     std::string head_title, styles, base_dir;
     int serial = 0;
@@ -671,7 +706,9 @@ struct Converter {
         if (t == "meta" || t == "title" || t == "head") { if (t == "head") head(n); else if (t == "title") head_title = trim(n->data); return; }
         if (t == "html" || t == "body" || t == "#root") { children(n, out); return; }
 
+        if (n->has("host-value") && !n->has("name")) n->set("name", n->val("host-value"));
         std::string name = n->has("name") ? ux_name(n->val("name")) : "";
+        if (!name.empty() && n->has("host-value")) hosts.push_back(name + "=" + pct(n->val("host-value")));
         if (t == "input") {
             std::string ty = lower(n->val("type", "text"));
             if (ty == "hidden") { if (!name.empty()) value(name, is_number(n->val("value")), n->val("value")); return; }
@@ -826,6 +863,7 @@ struct Converter {
         auto root = p.parse();
         // the custom properties first: every sheet and style attribute uses them
         css.collect(ux_default_sheet());
+        for (auto& kv : css.vars) { std::string hv; if (host_lookup(1, kv.first.substr(2), hv)) kv.second = hv; }
         std::function<void(Node*)> pre = [&](Node* n) {
             if (n->tag == "style") css.collect(n->data);
             for (auto& k : n->kids) pre(k.get());
@@ -858,6 +896,9 @@ struct Converter {
         if (!styles.empty()) r += "<style>\n" + styles + "</style>\n";
         r += "</head>\n<body data-model=\"ux\"" + body_attrs;
         if (!init_s.empty()) r += " ux-init=\"" + esc_attr(init_s) + "\"";
+        std::string host_s;
+        for (auto& e : hosts) host_s += (host_s.empty() ? "" : ";") + e;
+        if (!host_s.empty()) r += " ux-host=\"" + esc_attr(host_s) + "\"";
         r += ">\n" + content + "\n</body>\n</rml>\n";
         return r;
     }

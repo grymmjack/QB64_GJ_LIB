@@ -187,9 +187,7 @@ FUNCTION UX_load% (src$)
     UX_dest_size w, h
     f = UX_new%(w, h)
     IF f = 0 THEN EXIT FUNCTION
-    IF uxr_form_load_file(UX_FORMS(f).id, src$ + CHR$(0)) = 0 THEN
-        UX_LAST_ERROR = uxr_last_error$: UX_free: EXIT FUNCTION
-    END IF
+    IF UX_load_into%(f, src$, "", 0) = 0 THEN UX_free: EXIT FUNCTION
     UX_load% = f
 END FUNCTION
 
@@ -199,10 +197,122 @@ FUNCTION UX_load_string% (html$)
     UX_dest_size w, h
     f = UX_new%(w, h)
     IF f = 0 THEN EXIT FUNCTION
-    IF uxr_form_load_html(UX_FORMS(f).id, html$ + CHR$(0), _CWD$ + CHR$(0)) = 0 THEN
-        UX_LAST_ERROR = uxr_last_error$: UX_free: EXIT FUNCTION
-    END IF
+    IF UX_load_into%(f, html$, _CWD$, -1) = 0 THEN UX_free: EXIT FUNCTION
     UX_load_string% = f
+END FUNCTION
+
+' load into form f (a file, or HTML text with the folder its files are in). What the load
+' met and could not resolve goes to the host, then it loads again with the answers; the
+' values bound to host-value= are read from the host last.
+FUNCTION UX_load_into% (f AS LONG, src$, dir$, isText AS INTEGER)
+    DIM pass AS INTEGER, ok AS LONG
+    FOR pass = 1 TO 2
+        uxr_host_asks_clear
+        IF isText THEN
+            ok = uxr_form_load_html(UX_FORMS(f).id, src$ + CHR$(0), dir$ + CHR$(0))
+        ELSE
+            ok = uxr_form_load_file(UX_FORMS(f).id, src$ + CHR$(0))
+        END IF
+        IF ok = 0 THEN UX_LAST_ERROR = uxr_last_error$: EXIT FUNCTION
+        IF uxr_host_asks = 0 THEN EXIT FOR
+        UX_host_answer_asks
+    NEXT
+    uxr_host_asks_clear
+    UX_host_read_values f
+    UX_load_into% = -1
+END FUNCTION
+
+' ask the host what the last load could not resolve
+SUB UX_host_answer_asks
+    DIM i AS LONG, n AS LONG, nm AS STRING, v AS STRING, found AS INTEGER, c AS _UNSIGNED LONG
+    n = uxr_host_asks
+    FOR i = 1 TO n
+        nm = uxr_host_ask_name$(i): found = 0: v = ""
+        SELECT CASE uxr_host_ask_kind(i)
+            CASE UX_ASK_VAR
+                v = UX_host_var$(nm, found)
+                uxr_host_answer UX_ASK_VAR, nm + CHR$(0), v + CHR$(0), found
+            CASE UX_ASK_COLOR
+                c = UX_host_color~&(nm, found)
+                IF found THEN v = UX_css_color$(c)
+                uxr_host_answer UX_ASK_COLOR, nm + CHR$(0), v + CHR$(0), found
+        END SELECT
+    NEXT
+END SUB
+
+' a QB64 colour as CSS: #RRGGBBAA
+FUNCTION UX_css_color$ (c AS _UNSIGNED LONG)
+    UX_css_color$ = "#" + RIGHT$("0" + HEX$(_RED32(c)), 2) + RIGHT$("0" + HEX$(_GREEN32(c)), 2) + _
+                    RIGHT$("0" + HEX$(_BLUE32(c)), 2) + RIGHT$("0" + HEX$(_ALPHA32(c)), 2)
+END FUNCTION
+
+' form f's host-value= controls take the host's settings
+SUB UX_host_read_values (f AS LONG)
+    DIM i AS LONG, n AS LONG, id AS LONG, nm AS STRING, v AS STRING
+    IF f < 1 OR f > UBOUND(UX_FORMS) THEN EXIT SUB
+    id = UX_FORMS(f).id
+    IF id = 0 THEN EXIT SUB
+    n = uxr_values(id)
+    FOR i = 1 TO n
+        nm = uxr_value_name$(id, i)
+        IF uxr_value_host(id, nm + CHR$(0)) = 2 THEN
+            v = UX_host_value$(uxr_value_host_name$(id, nm + CHR$(0)))
+            IF uxr_value_type(id, nm + CHR$(0)) = 2 THEN
+                uxr_value_set_str id, nm + CHR$(0), v + CHR$(0)
+            ELSE
+                uxr_value_set_num id, nm + CHR$(0), VAL(v)
+            END IF
+        END IF
+    NEXT
+END SUB
+
+' the host's settings changed: the current form's host-value= controls show them again
+SUB UX_host_refresh
+    IF UX_alive% THEN UX_host_read_values UX_CUR
+END SUB
+
+' the host's variables / colours changed (a new theme): forms loaded from now on ask again
+SUB UX_host_forget (n$)
+    uxr_host_forget n$ + CHR$(0)
+END SUB
+
+' a variable of the program's own, for the default host (var(--NAME), colour names,
+' host-value="NAME", a name in an expression no control sets)
+SUB UX_let (n$, v$)
+    DIM i AS LONG, k AS STRING
+    k = UCASE$(n$)
+    uxr_host_forget n$ + CHR$(0)
+    FOR i = 1 TO UBOUND(UX_LETS)
+        IF UX_LETS(i).nm = k THEN UX_LETS(i).v = v$: EXIT SUB
+    NEXT
+    i = UBOUND(UX_LETS) + 1
+    REDIM _PRESERVE UX_LETS(i) AS UX_LET_OBJ
+    UX_LETS(i).nm = k: UX_LETS(i).v = v$
+END SUB
+
+FUNCTION UX_let_get$ (n$, found AS INTEGER)
+    DIM i AS LONG, k AS STRING
+    k = UCASE$(n$): found = 0
+    FOR i = 1 TO UBOUND(UX_LETS)
+        IF UX_LETS(i).nm = k THEN UX_let_get$ = UX_LETS(i).v: found = -1: EXIT FUNCTION
+    NEXT
+END FUNCTION
+
+' "#RGB" / "#RRGGBB" / "#RRGGBBAA" / "&HAARRGGBB" / a number -> a colour; ok = it parsed
+FUNCTION UX_color~& (t$, ok AS INTEGER)
+    DIM s AS STRING, h AS STRING
+    s = _TRIM$(t$): ok = 0
+    IF LEFT$(s, 1) = "#" THEN
+        h = UCASE$(MID$(s, 2))
+        IF LEN(h) = 3 THEN h = MID$(h, 1, 1) + MID$(h, 1, 1) + MID$(h, 2, 1) + MID$(h, 2, 1) + MID$(h, 3, 1) + MID$(h, 3, 1)
+        IF LEN(h) = 6 THEN h = h + "FF"
+        IF LEN(h) <> 8 THEN EXIT FUNCTION
+        UX_color~& = _RGBA32(VAL("&H" + MID$(h, 1, 2)), VAL("&H" + MID$(h, 3, 2)), VAL("&H" + MID$(h, 5, 2)), VAL("&H" + MID$(h, 7, 2)))
+        ok = -1
+    ELSEIF LEN(s) THEN
+        IF UCASE$(LEFT$(s, 2)) = "&H" THEN UX_color~& = VAL(s + "~&") ELSE UX_color~& = VAL(s)
+        ok = -1
+    END IF
 END FUNCTION
 
 FUNCTION UX_alive% ' the current form exists
@@ -367,13 +477,24 @@ FUNCTION UX_poll%
     DIM k AS LONG, id AS LONG
     IF UX_alive% = 0 THEN EXIT FUNCTION
     id = UX_FORMS(UX_CUR).id
-    k = uxr_event_next(id)
-    IF k = 0 THEN EXIT FUNCTION
+    DO
+        k = uxr_event_next(id)
+        IF k = 0 THEN EXIT FUNCTION
+        ' the host's: never the program's
+        IF k = UX_EV_STATUS THEN UX_host_status uxr_event_value$(id): _CONTINUE
+        IF k = UX_EV_SOUND THEN UX_host_sound uxr_event_value$(id): _CONTINUE
+        EXIT DO
+    LOOP
     UX_EVENT.kind = k
     UX_EVENT.target = uxr_event_target$(id)
     UX_EVENT.value = uxr_event_value$(id)
     UX_EVENT.x = uxr_event_x(id): UX_EVENT.y = uxr_event_y(id)
     UX_EVENT.button = uxr_event_button(id)
+    ' a setting of the host's, written through as it changes
+    IF k = UX_EV_CHANGE OR k = UX_EV_INPUT THEN
+        IF uxr_value_host(id, UX_EVENT.target + CHR$(0)) = 2 THEN UX_host_value_set uxr_value_host_name$(id, UX_EVENT.target + CHR$(0)), UX_EVENT.value
+    END IF
+    IF k = UX_EV_ACTION THEN UX_host_action UX_EVENT.value, UX_EVENT.target ' (the program sees it too)
     UX_poll% = -1
 END FUNCTION
 
@@ -434,7 +555,8 @@ FUNCTION UX_values$
     id = UX_FORMS(UX_CUR).id
     FOR i = 1 TO uxr_values(id)
         n = uxr_value_name$(id, i)
-        IF LEFT$(n, 2) <> "ux" THEN s = s + n + "=" + uxr_value_str$(id, n + CHR$(0)) + CHR$(10) ' (not UX's own: tabs, details)
+        ' not UX's own (tabs, details), nor the host's (its variables, its host-value= settings)
+        IF LEFT$(n, 2) <> "ux" _ANDALSO uxr_value_host(id, n + CHR$(0)) = 0 THEN s = s + n + "=" + uxr_value_str$(id, n + CHR$(0)) + CHR$(10)
     NEXT
     UX_values$ = s
 END FUNCTION

@@ -76,9 +76,22 @@ void uxr_value_set_num(int32_t id, const char* name, double v);
 void uxr_value_set_str(int32_t id, const char* name, const char* s);
 void uxr_form_reset(int32_t id);                        // the form's first values come back
 const char* uxr_value_changed(int32_t id);              // the next name the form changed, "" = none (reading takes it)
+int32_t uxr_value_host(int32_t id, const char* name);   // 0 the form's, 1 a host variable, 2 bound to host-value=
+const char* uxr_value_host_name(int32_t id, const char* name); // its host-value name
+
+// the host (ux_host.cpp): names a load met and could not resolve - 1 VAR (var(--NAME), a --ux-*
+// the host may override, an expression name) 2 COLOR. Answer each, then load again; answers
+// are kept until forgotten ("" = all, after the host's theme changed)
+int32_t uxr_host_asks(void);
+int32_t uxr_host_ask_kind(int32_t i);                   // 1 .. uxr_host_asks
+const char* uxr_host_ask_name(int32_t i);
+void uxr_host_answer(int32_t kind, const char* name, const char* value, int32_t found); // a colour as #RRGGBBAA
+void uxr_host_asks_clear(void);
+void uxr_host_forget(const char* name);
 
 // events: 1 CHANGE (committed) 2 INPUT (live) 3 CLICK 4 SUBMIT 5 CANCEL 6 FOCUS 7 OPEN 8 CLOSE
 //         9 CANVAS 10 ACTION (any other action=; value = the action) 11 RESET
+//         12 STATUS (the hovered status= text) 13 SOUND (a sound= clicked) - for the host
 int32_t uxr_events(int32_t id);                         // how many are waiting
 int32_t uxr_event_next(int32_t id);                     // take the next: its kind, 0 = none
 const char* uxr_event_target(int32_t id);               // the taken event's target (upper-case)

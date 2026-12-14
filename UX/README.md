@@ -40,6 +40,29 @@ it knows about the program that uses it.
 | `UX_values$`, `UX_set_values s$`, `UX_changed$`, `UX_reset` | All values as `NAME=value` lines (save / restore a preset), the ones changed since the last ask, back to the form's own |
 | `UX_run%(file$)` | A modal dialog: `UX_OK` / `UX_CANCEL` / `UX_CLOSED` (0 = did not load); the form stays current so its values can be read, then `UX_free` |
 | `UX_result%` | 0 while open, else what `UX_run%` would return |
+| `UX_let n$, v$`, `UX_let_get$(n$, found%)` | The program's own variables, which the default host answers from |
+
+## The host
+
+QB64 has no function pointers, so UX calls functions the program defines. A standalone
+program includes `UX-HOST-DEFAULT.BM` after `UX.BM`; a program with its own fonts, theme
+and settings (DRAW) defines them itself.
+
+| Function | Asked for | `UX-HOST-DEFAULT` |
+|----------|-----------|-------------------|
+| `UX_host_font&(family$, file$, sizePx%, weight%, italic%)` | a CSS font: a QB64 font handle | `QB64 8 / 14 / 16`, an `@font-face` file |
+| `UX_host_image&(src$)` | an image source UX cannot load (`scheme:NAME`) | none |
+| `UX_host_var$(name$, found%)` | `var(--NAME)` the form does not define (also each `--ux-*`, so a host can map its theme onto them), a name in an expression nothing in the form sets (`max="{W / 2}"`) | `UX_let` |
+| `UX_host_color~&(name$, found%)` | a colour name RmlUi does not know (`color: brand`) | `UX_let` (`"#RRGGBB"`) |
+| `UX_host_value$(name$)`, `UX_host_value_set name$, v$` | `host-value="NAME"`: a control shows a host setting and writes it back as it changes | `UX_let` |
+| `UX_host_status text$` | the hovered element's `status="..."` (`""` = none) | `UX_STATUS` |
+| `UX_host_sound name$` | a click on `sound="NAME"` | plays the file |
+| `UX_host_action action$, target$` | an `action=` UX does not know (the program gets the ACTION event too) | logged |
+
+A load asks once per name and keeps the answers; `UX_host_forget ""` after the host's theme
+changes, `UX_host_refresh` after its settings change (the current form's `host-value=`
+controls read them again). The widget hosts (colour picker, file / folder, key names,
+palette, eyedropper) come with those widgets.
 
 ## Layout
 
@@ -51,7 +74,7 @@ it knows about the program that uses it.
 | `docs/SUPPORT.md` | What HTML / CSS is supported, converted, drawn by UX or not supported |
 | `SAMPLES/` | Sample forms (each opens in a browser) |
 | `BROWSER-KIT/` | `ux.css` + `ux.js` for designing forms in a browser |
-| `TEST/` | Headless tests |
+| `TEST/` | Headless tests (`$CONSOLE:ONLY`, exit code = failures): run from `TEST/` |
 
 ## Licences
 

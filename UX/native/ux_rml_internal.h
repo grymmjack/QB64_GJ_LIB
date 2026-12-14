@@ -29,5 +29,6 @@ void ux_model_free(int id);
 void ux_events_attach(int id, Rml::ElementDocument* doc); // after a document loads
 void ux_events_detach(int id);                            // before it closes
 void ux_events_mouse_up(int id);                          // the left button let go
+void ux_events_hover(int id, Rml::Element* hover);        // the mouse moved (nullptr: it left)
 void ux_events_free(int id);
 } // namespace ux

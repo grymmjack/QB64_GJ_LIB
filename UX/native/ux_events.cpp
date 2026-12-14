@@ -8,6 +8,9 @@
 //          CHANGE follows when it is committed - the mouse lets go, the field loses the
 //          keyboard, or Enter. Checkboxes, radios and selects: CHANGE at once.
 //   focus  FOCUS
+// For the host (UX_poll% hands them to UX_host_status / UX_host_sound, the program never sees them):
+//   STATUS the hovered element's status= (or its nearest ancestor's) changed; value = the text
+//   SOUND  a click on an element with sound= (or inside one); value = the name
 // target: the element's name=, else its value binding, else its id, else its action - upper-case.
 // value:  the bound value as text (or the element's value=), the action for ACTION.
 #include "ux_rml_internal.h"
@@ -23,7 +26,7 @@ namespace ux {
 std::string ux_model_value_text(int id, const std::string& name, bool* found);
 void ux_model_reset(int id);
 
-enum { EV_CHANGE = 1, EV_INPUT, EV_CLICK, EV_SUBMIT, EV_CANCEL, EV_FOCUS, EV_OPEN, EV_CLOSE, EV_CANVAS, EV_ACTION, EV_RESET };
+enum { EV_CHANGE = 1, EV_INPUT, EV_CLICK, EV_SUBMIT, EV_CANCEL, EV_FOCUS, EV_OPEN, EV_CLOSE, EV_CANVAS, EV_ACTION, EV_RESET, EV_STATUS, EV_SOUND };
 
 struct Event { int kind = 0; std::string target, value, bound; int x = 0, y = 0, button = 0; };
 // bound: the value binding; its value is read when the program takes the event, because this
@@ -38,6 +41,7 @@ struct Events {
     std::vector<Rml::ObserverPtr<Rml::Element>> pending; // live INPUT sent, CHANGE not yet
                                         // (observed: data-for can remove an element)
     int result = 0;                     // 1 submitted, 2 cancelled, 3 closed
+    std::string status;                 // the status text last sent
 };
 
 static std::map<int, std::unique_ptr<Events>> all;
@@ -131,6 +135,11 @@ void Listener::ProcessEvent(Rml::Event& ev) {
         std::string tag = t->GetTagName(); // controls only (a text field's inner parts take focus too)
         if (tag == "input" || tag == "textarea" || tag == "select" || tag == "button") push(E, EV_FOCUS, t, "");
     } else if (type == "click") {
+        for (Rml::Element* s = t; s && s != E->doc; s = s->GetParentNode()) {
+            if (!s->HasAttribute("sound")) continue;
+            if (!s->IsPseudoClassSet("disabled") && !s->HasAttribute("disabled")) { Event x; x.kind = EV_SOUND; x.value = attr(s, "sound"); E->queue.push_back(x); }
+            break;
+        }
         // the clickable this click is on: a button, a link, or anything with action=
         Rml::Element* c = t;
         for (; c && c != E->doc; c = c->GetParentNode()) {
@@ -188,6 +197,19 @@ void ux_events_mouse_up(int id) {
     std::vector<Rml::Element*> done;
     for (auto& p : E->pending) if (lower(attr(p.get(), "type")) == "range") done.push_back(p.get());
     for (auto* e : done) commit(id, E, e);
+}
+
+// the mouse moved (hover = the element under it, nullptr = it left the form): the status text
+void ux_events_hover(int id, Rml::Element* hover) {
+    auto it = all.find(id);
+    if (it == all.end()) return;
+    Events* E = it->second.get();
+    std::string s;
+    for (Rml::Element* e = hover; e && e != E->doc; e = e->GetParentNode())
+        if (e->HasAttribute("status")) { s = attr(e, "status"); break; }
+    if (s == E->status) return;
+    E->status = s;
+    Event x; x.kind = EV_STATUS; x.value = s; E->queue.push_back(x);
 }
 
 void ux_events_free(int id) { ux_events_detach(id); all.erase(id); }

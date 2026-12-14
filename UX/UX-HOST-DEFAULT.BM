@@ -29,3 +29,43 @@ FUNCTION UX_host_image& (src$)
     UX_host_image& = -1
     IF LEN(src$) = 0 THEN EXIT FUNCTION
 END FUNCTION
+
+' A variable the form names but does not define: var(--NAME) (asked without the dashes,
+' also for --ux-* the library defines - a host maps its theme onto them), or a name in an
+' expression no control gives a value (max="{W / 2}"). Here: the program's UX_let table.
+FUNCTION UX_host_var$ (name$, found AS INTEGER)
+    UX_host_var$ = UX_let_get$(name$, found)
+END FUNCTION
+
+' A colour name CSS has and RmlUi does not, or the host's own ("fg", "pal-3"). Here: a
+' UX_let variable holding a colour ("#RRGGBB", "&HAARRGGBB").
+FUNCTION UX_host_color~& (name$, found AS INTEGER)
+    DIM t AS STRING, ok AS INTEGER
+    t = UX_let_get$(name$, found)
+    IF found THEN UX_host_color~& = UX_color~&(t, ok): found = ok
+END FUNCTION
+
+' host-value="NAME": a setting of the host's, both ways. Here: UX_let variables.
+FUNCTION UX_host_value$ (name$)
+    DIM found AS INTEGER
+    UX_host_value$ = UX_let_get$(name$, found)
+END FUNCTION
+
+SUB UX_host_value_set (name$, v$)
+    UX_let name$, v$
+END SUB
+
+' status="..." while hovered ("" = none). Here: kept in UX_STATUS for the program to show.
+SUB UX_host_status (text$)
+    UX_STATUS = text$
+END SUB
+
+' sound="NAME" on a click. Here: a sound file, played if it exists.
+SUB UX_host_sound (name$)
+    IF LEN(name$) _ANDALSO _FILEEXISTS(name$) THEN _SNDPLAYFILE name$
+END SUB
+
+' An action= UX does not know (the program gets the ACTION event as well). Here: logged.
+SUB UX_host_action (action$, target$)
+    _LOGINFO "UX action " + action$ + " on " + target$
+END SUB

@@ -28,6 +28,8 @@
 
 namespace ux {
 
+bool host_lookup(int kind, const std::string& name, std::string& out); // ux_host.cpp
+
 enum { V_NONE = 0, V_NUM = 1, V_STR = 2 };
 
 struct Value {
@@ -37,6 +39,8 @@ struct Value {
     bool dirty = false;             // set by the program, not yet pushed to the form
     bool flag = false;              // a checkbox's data-checked: RmlUi gets a bool (else it
                                     // compares text with the box's value=, as for a radio)
+    int host = 0;                   // 1 a host variable (UX_host_var$), 2 bound to host-value=
+    std::string host_name;          // the host-value name
 };
 
 struct Model {
@@ -228,7 +232,17 @@ static const std::string* attr(const Tag& t, const char* name) {
 
 struct Initial { int kind; double num; std::string str; bool flag = false; };
 
-static void scan(const std::string& rml, std::set<std::string>& names, std::map<std::string, Initial>& init) {
+static std::string unpct(const std::string& raw) {
+    std::string v;
+    for (size_t k = 0; k < raw.size(); k++) {
+        if (raw[k] == '%' && k + 2 < raw.size()) { v += (char)std::strtol(raw.substr(k + 1, 2).c_str(), nullptr, 16); k += 2; }
+        else v += raw[k];
+    }
+    return v;
+}
+
+static void scan(const std::string& rml, std::set<std::string>& names, std::map<std::string, Initial>& init,
+                 std::map<std::string, std::string>& hosts) {
     std::set<std::string> skip = {"it", "it_index"};
     // data-for aliases first, so "item" in data-for="item, i : list" is not a value
     for (size_t at = rml.find('<'); at != std::string::npos; at = rml.find('<', at + 1)) {
@@ -278,6 +292,16 @@ static void scan(const std::string& rml, std::set<std::string>& names, std::map<
     // the converter's first values: ux-init="NAME=n:40;TITLE=s:Hi" (%XX escapes)
     for (size_t at = rml.find('<'); at != std::string::npos; at = rml.find('<', at + 1)) {
         Tag t; if (!read_tag(rml, at, t)) continue;
+        if (const std::string* uh = attr(t, "ux-host")) { // NAME=HOST-VALUE;...
+            size_t p = 0;
+            while (p < uh->size()) {
+                size_t e = uh->find(';', p); if (e == std::string::npos) e = uh->size();
+                std::string item = uh->substr(p, e - p);
+                size_t eq = item.find('=');
+                if (eq != std::string::npos && eq > 0) hosts[lower(item.substr(0, eq))] = unpct(item.substr(eq + 1));
+                p = e + 1;
+            }
+        }
         const std::string* ui = attr(t, "ux-init");
         if (!ui) continue;
         size_t p = 0;
@@ -286,11 +310,7 @@ static void scan(const std::string& rml, std::set<std::string>& names, std::map<
             std::string item = ui->substr(p, e - p);
             size_t eq = item.find('=');
             if (eq != std::string::npos && eq + 2 < item.size() + 1 && item.size() > eq + 2 && item[eq + 2] == ':') {
-                std::string nm = item.substr(0, eq), raw = item.substr(eq + 3), v;
-                for (size_t k = 0; k < raw.size(); k++) {
-                    if (raw[k] == '%' && k + 2 < raw.size()) { v += (char)std::strtol(raw.substr(k + 1, 2).c_str(), nullptr, 16); k += 2; }
-                    else v += raw[k];
-                }
+                std::string nm = item.substr(0, eq), v = unpct(item.substr(eq + 3));
                 bool num = item[eq + 1] == 'n';
                 bool flag = init.count(lower(nm)) && init[lower(nm)].flag;
                 init[lower(nm)] = {num ? V_NUM : V_STR, num ? val_of(v) : 0, num ? "" : v, flag};
@@ -383,7 +403,8 @@ void ux_model_build(int id, Rml::Context* ctx, const char* rml) {
     if (m->bound) { ctx->RemoveDataModel("ux"); m->bound = false; m->spellings.clear(); }
     std::set<std::string> names;
     std::map<std::string, Initial> init;
-    scan(rml ? rml : "", names, init);
+    std::map<std::string, std::string> hosts;
+    scan(rml ? rml : "", names, init, hosts);
     if (names.empty() && std::string(rml ? rml : "").find("data-model") == std::string::npos) return;
     Rml::DataModelConstructor c = ctx->CreateDataModel("ux");
     if (!c) { log("WARNING: the form's data model could not be made"); return; }
@@ -397,6 +418,15 @@ void ux_model_build(int id, Rml::Context* ctx, const char* rml) {
             v.flag = it->second.flag;
             Value d; d.kind = it->second.kind; d.num = it->second.num; d.str = it->second.str;
             m->defaults[k] = d;
+        }
+        auto hh = hosts.find(k);
+        if (hh != hosts.end()) { v.host = 2; v.host_name = hh->second; } // the BASIC side reads it from the host
+        else if (it == init.end() && (v.kind == V_NONE || v.host == 1)) {
+            // a name nothing in the form gives a value (max="{W / 2}"): the host's, if it has one
+            std::string hv;
+            if (host_lookup(1, nm, hv)) {
+                v.kind = is_number_text(hv) ? V_NUM : V_STR; v.num = val_of(hv); v.str = hv; v.host = 1;
+            }
         }
         m->spellings[k].insert(nm);
         c.BindFunc(nm,
@@ -509,6 +539,19 @@ void uxr_value_set_str(int32_t id, const char* name, const char* s) {
 }
 
 void uxr_form_reset(int32_t id) { ux_model_reset(id); }
+
+int32_t uxr_value_host(int32_t id, const char* name) {
+    Model* m = model_of(id, false);
+    if (!m || !name) return 0;
+    auto it = m->values.find(key(name));
+    return it == m->values.end() ? 0 : it->second.host;
+}
+
+const char* uxr_value_host_name(int32_t id, const char* name) {
+    Model* m = model_of(id, false);
+    if (m && name) { auto it = m->values.find(key(name)); if (it != m->values.end()) return ret(it->second.host_name); }
+    return ret("");
+}
 
 const char* uxr_value_changed(int32_t id) {
     Model* m = model_of(id, false);
