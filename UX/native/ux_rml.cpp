@@ -43,7 +43,7 @@ namespace ux {
 
 // ======================================================================== shared state
 std::deque<std::string> log_lines;
-std::string last_error, ret_str, clip_in, clip_out, cursor_name;
+std::string last_error, clip_in, clip_out, cursor_name;
 double fixed_time = -1;
 std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now();
 std::vector<Request> requests;
@@ -53,7 +53,17 @@ void log(const std::string& s) {
     log_lines.push_back(s);
     if (log_lines.size() > 200) log_lines.pop_front();
 }
-const char* ret(const std::string& s) { ret_str = s; return ret_str.c_str(); }
+// a string handed to BASIC: a ring of buffers, because QB64 may make several calls in
+// one expression (target$ + value$) before it copies any of their results
+bool in_update = false;
+
+const char* ret(const std::string& s) {
+    static std::string ring[16];
+    static int at = 0;
+    at = (at + 1) % 16;
+    ring[at] = s;
+    return ring[at].c_str();
+}
 static std::string lower(std::string s) { for (auto& c : s) c = (char)tolower((unsigned char)c); return s; }
 static std::string trim(const std::string& s) {
     size_t a = s.find_first_not_of(" \t\r\n\"'"), b = s.find_last_not_of(" \t\r\n\"'");
@@ -448,6 +458,7 @@ int32_t uxr_init(void) {
 }
 void uxr_shutdown(void) {
     if (!ready) return;
+    for (size_t i = 0; i < forms.size(); i++) if (forms[i]) { ux_events_free((int)i + 1); ux_model_free((int)i + 1); }
     for (auto& f : forms) if (f && f->ctx) Rml::RemoveContext(f->ctx->GetName());
     forms.clear();
     Rml::Shutdown();
@@ -458,7 +469,7 @@ int32_t uxr_link_anchor(void) { return 1; }  // see ux_link.h
 void uxr_set_time(double s) { fixed_time = s; }
 const char* uxr_log(void) {
     if (log_lines.empty()) return "";
-    ret_str = log_lines.front(); log_lines.pop_front(); return ret_str.c_str();
+    std::string l = log_lines.front(); log_lines.pop_front(); return ret(l);
 }
 const char* uxr_last_error(void) { return last_error.c_str(); }
 
@@ -474,6 +485,7 @@ int32_t uxr_form_new(int32_t w, int32_t h) {
 }
 void uxr_form_free(int32_t id) {
     Form* f = form(id); if (!f) return;
+    ux_events_free(id);
     ux_model_free(id);
     if (f->ctx) Rml::RemoveContext(f->ctx->GetName());
     forms[id - 1].reset();
@@ -486,11 +498,12 @@ void uxr_form_size(int32_t id, int32_t w, int32_t h) {
 }
 int32_t uxr_form_load_rml(int32_t id, const char* rml, const char* base_url) {
     Form* f = form(id); if (!f) { last_error = "no such form"; return 0; }
-    if (f->doc) { f->doc->Close(); f->doc = nullptr; f->ctx->Update(); }
+    if (f->doc) { ux_events_detach(id); f->doc->Close(); f->doc = nullptr; f->ctx->Update(); }
     last_error.clear();
     ux_model_build(id, f->ctx, rml);
     f->doc = f->ctx->LoadDocumentFromMemory(rml, base_url && *base_url ? base_url : "form.rml");
     if (!f->doc) { if (last_error.empty()) last_error = "the form did not load"; return 0; }
+    ux_events_attach(id, f->doc);
     f->doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
     f->force = true;
     return 1;
@@ -500,7 +513,9 @@ void uxr_form_update(int32_t id) {
     if (fonts_changed) { fonts_changed = false; Rml::ReleaseFontResources(); }
     if (images_changed) { images_changed = false; Rml::ReleaseTextures(); for (auto& g : forms) if (g) g->force = true; }
     ux_model_sync(id);
+    in_update = true;
     f->ctx->Update();
+    in_update = false;
 }
 int32_t uxr_form_render(int32_t id, intptr_t dst, int32_t dw, int32_t dh, int32_t force) {
     Form* f = form(id); if (!f) return 0;
@@ -554,7 +569,7 @@ void uxr_form_mouse(int32_t id, int32_t x, int32_t y, int32_t buttons, int32_t m
     for (int b = 0; b < 3; b++) {
         bool now = (buttons & bit[b]) != 0, was = (f->buttons & bit[b]) != 0;
         if (now && !was) f->ctx->ProcessMouseButtonDown(b, m);
-        if (!now && was) f->ctx->ProcessMouseButtonUp(b, m);
+        if (!now && was) { f->ctx->ProcessMouseButtonUp(b, m); if (b == 0) ux_events_mouse_up(id); }
     }
     f->buttons = buttons;
 }
@@ -591,7 +606,7 @@ int32_t uxr_form_focused(int32_t id) {
 }
 const char* uxr_cursor(void) { return cursor_name.c_str(); }
 void uxr_clipboard_in(const char* t) { clip_in = t ? t : ""; }
-const char* uxr_clipboard_out(void) { ret_str = clip_out; clip_out.clear(); return ret_str.c_str(); }
+const char* uxr_clipboard_out(void) { std::string c = clip_out; clip_out.clear(); return ret(c); }
 
 int32_t uxr_requests(void) { return (int32_t)requests.size(); }
 int32_t uxr_request_kind(int32_t i) { return i >= 1 && i <= (int)requests.size() ? requests[i - 1].kind : 0; }

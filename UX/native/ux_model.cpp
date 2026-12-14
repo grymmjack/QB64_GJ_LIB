@@ -44,12 +44,12 @@ struct Model {
     std::vector<std::string> order;                 // lower-case names, first seen first
     std::map<std::string, std::set<std::string>> spellings; // lower -> names as the form writes them
     std::deque<std::string> changed;                // lower-case names the form changed
+    std::map<std::string, Value> defaults;          // the form's first values (action="reset")
     Rml::DataModelHandle handle;
     bool bound = false;
 };
 
 static std::map<int, std::unique_ptr<Model>> models;
-static std::string ret_buf;
 
 static std::string lower(const std::string& s) {
     std::string r(s);
@@ -317,6 +317,8 @@ void ux_model_build(int id, Rml::Context* ctx, const char* rml) {
         if (it != init.end()) {
             if (v.kind == V_NONE) { v.kind = it->second.kind; v.num = it->second.num; v.str = it->second.str; }
             v.flag = it->second.flag;
+            Value d; d.kind = it->second.kind; d.num = it->second.num; d.str = it->second.str;
+            m->defaults[k] = d;
         }
         m->spellings[k].insert(nm);
         c.BindFunc(nm,
@@ -343,6 +345,29 @@ void ux_model_sync(int id) {
 
 void ux_model_free(int id) { models.erase(id); }
 
+// a value as text, for an event
+std::string ux_model_value_text(int id, const std::string& name, bool* found) {
+    Model* m = model_of(id, false);
+    *found = false;
+    if (!m) return "";
+    auto it = m->values.find(lower(name));
+    if (it == m->values.end()) return "";
+    *found = true;
+    return it->second.kind == V_STR ? it->second.str : num_text(it->second.num);
+}
+
+// action="reset": the form's first values come back (pushed at the next update)
+void ux_model_reset(int id) {
+    Model* m = model_of(id, false);
+    if (!m) return;
+    for (auto& d : m->defaults) {
+        Value& v = m->values[d.first];
+        if (v.kind == d.second.kind && v.num == d.second.num && v.str == d.second.str) continue;
+        v.kind = d.second.kind; v.num = d.second.num; v.str = d.second.str; v.dirty = true;
+        if (std::find(m->changed.begin(), m->changed.end(), d.first) == m->changed.end()) m->changed.push_back(d.first);
+    }
+}
+
 } // namespace ux
 
 using namespace ux;
@@ -357,8 +382,7 @@ const char* uxr_value_name(int32_t id, int32_t i) {
     if (!m || i < 1 || i > (int32_t)m->order.size()) return "";
     const std::string& k = m->order[i - 1];
     auto sp = m->spellings.find(k);
-    ret_buf = (sp != m->spellings.end() && !sp->second.empty()) ? *sp->second.begin() : k;
-    return ret_buf.c_str();
+    return ret((sp != m->spellings.end() && !sp->second.empty()) ? *sp->second.begin() : k);
 }
 
 int32_t uxr_value_type(int32_t id, const char* name) {
@@ -378,12 +402,11 @@ double uxr_value_num(int32_t id, const char* name) {
 
 const char* uxr_value_str(int32_t id, const char* name) {
     Model* m = model_of(id, false);
-    ret_buf.clear();
     if (m && name) {
         auto it = m->values.find(lower(name));
-        if (it != m->values.end()) ret_buf = it->second.kind == V_STR ? it->second.str : num_text(it->second.num);
+        if (it != m->values.end()) return ret(it->second.kind == V_STR ? it->second.str : num_text(it->second.num));
     }
-    return ret_buf.c_str();
+    return ret("");
 }
 
 void uxr_value_set_num(int32_t id, const char* name, double v) {
@@ -409,13 +432,12 @@ void uxr_value_set_str(int32_t id, const char* name, const char* s) {
 
 const char* uxr_value_changed(int32_t id) {
     Model* m = model_of(id, false);
-    ret_buf.clear();
     if (m && !m->changed.empty()) {
         std::string k = m->changed.front(); m->changed.pop_front();
         auto sp = m->spellings.find(k);
-        ret_buf = (sp != m->spellings.end() && !sp->second.empty()) ? *sp->second.begin() : k;
+        return ret((sp != m->spellings.end() && !sp->second.empty()) ? *sp->second.begin() : k);
     }
-    return ret_buf.c_str();
+    return ret("");
 }
 
 } // extern "C"

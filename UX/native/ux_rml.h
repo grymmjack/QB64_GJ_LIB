@@ -68,6 +68,17 @@ void uxr_value_set_num(int32_t id, const char* name, double v);
 void uxr_value_set_str(int32_t id, const char* name, const char* s);
 const char* uxr_value_changed(int32_t id);              // the next name the form changed, "" = none (reading takes it)
 
+// events: 1 CHANGE (committed) 2 INPUT (live) 3 CLICK 4 SUBMIT 5 CANCEL 6 FOCUS 7 OPEN 8 CLOSE
+//         9 CANVAS 10 ACTION (any other action=; value = the action) 11 RESET
+int32_t uxr_events(int32_t id);                         // how many are waiting
+int32_t uxr_event_next(int32_t id);                     // take the next: its kind, 0 = none
+const char* uxr_event_target(int32_t id);               // the taken event's target (upper-case)
+const char* uxr_event_value(int32_t id);
+int32_t uxr_event_x(int32_t id);
+int32_t uxr_event_y(int32_t id);
+int32_t uxr_event_button(int32_t id);                   // 1 left 2 right 3 middle
+int32_t uxr_form_result(int32_t id);                    // 0 open, 1 submitted, 2 cancelled, 3 closed
+
 #ifdef __cplusplus
 }
 #endif

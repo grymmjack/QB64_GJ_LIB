@@ -49,11 +49,21 @@ DECLARE LIBRARY "native/ux_rml"
     SUB uxr_value_set_num (BYVAL id AS LONG, nm AS STRING, BYVAL v AS DOUBLE)
     SUB uxr_value_set_str (BYVAL id AS LONG, nm AS STRING, s AS STRING)
     FUNCTION uxr_value_changed$ (BYVAL id AS LONG)
+    FUNCTION uxr_events& (BYVAL id AS LONG)
+    FUNCTION uxr_event_next& (BYVAL id AS LONG)
+    FUNCTION uxr_event_target$ (BYVAL id AS LONG)
+    FUNCTION uxr_event_value$ (BYVAL id AS LONG)
+    FUNCTION uxr_event_x& (BYVAL id AS LONG)
+    FUNCTION uxr_event_y& (BYVAL id AS LONG)
+    FUNCTION uxr_event_button& (BYVAL id AS LONG)
+    FUNCTION uxr_form_result& (BYVAL id AS LONG)
 END DECLARE
 ' The archive itself, by absolute path: native/build.sh writes this file.
 '$INCLUDE:'native/ux_link.bi'
 
 CONST UX_REQ_FONT = 1
 CONST UX_REQ_IMAGE = 2
+CONST UX_EV_CHANGE = 1, UX_EV_INPUT = 2, UX_EV_CLICK = 3, UX_EV_SUBMIT = 4, UX_EV_CANCEL = 5, UX_EV_FOCUS = 6
+CONST UX_EV_OPEN = 7, UX_EV_CLOSE = 8, UX_EV_CANVAS = 9, UX_EV_ACTION = 10, UX_EV_RESET = 11
 
 DIM SHARED UX_LAST_ERROR AS STRING

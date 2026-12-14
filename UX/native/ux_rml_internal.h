@@ -11,6 +11,7 @@ void request(int kind, const std::string& name, const std::string& file, int siz
 void log(const std::string& s);
 const char* ret(const std::string& s);
 extern std::string last_error;
+extern bool in_update;                              // inside Context::Update (uxr_form_update)
 Rml::Context* form_context(int id);
 
 // the value store + data model (ux_model.cpp)
@@ -18,4 +19,10 @@ void ux_register_functions();                       // transform / event functio
 void ux_model_build(int id, Rml::Context* ctx, const char* rml); // before a document loads
 void ux_model_sync(int id);                         // push values the program set
 void ux_model_free(int id);
+
+// events (ux_events.cpp)
+void ux_events_attach(int id, Rml::ElementDocument* doc); // after a document loads
+void ux_events_detach(int id);                            // before it closes
+void ux_events_mouse_up(int id);                          // the left button let go
+void ux_events_free(int id);
 } // namespace ux
