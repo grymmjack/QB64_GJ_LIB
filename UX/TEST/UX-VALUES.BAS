@@ -4,6 +4,7 @@
 $CONSOLE:ONLY
 OPTION _EXPLICIT
 '$INCLUDE:'../UX.BI'
+ON ERROR GOTO uxTestErr ' an error ends the test; it never becomes a dialog
 
 DIM SHARED id AS LONG, img AS LONG, fails AS LONG
 DIM rml AS STRING, l AS STRING, ch AS STRING, i AS LONG
@@ -70,6 +71,10 @@ DO: l = uxr_log$: IF LEN(l) = 0 THEN EXIT DO
 LOOP
 PRINT: IF fails THEN PRINT fails; "FAILED" ELSE PRINT "ALL PASSED"
 SYSTEM fails
+
+uxTestErr:
+PRINT "ERROR"; ERR; "AT LINE"; _ERRORLINE; ": "; _ERRORMESSAGE$
+SYSTEM 98
 
 SUB check (what AS STRING, ok AS LONG, got AS STRING)
     IF ok THEN PRINT "PASS  "; what ELSE PRINT "FAIL  "; what; "   (got "; got; ")": fails = fails + 1

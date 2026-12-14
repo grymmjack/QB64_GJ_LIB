@@ -137,3 +137,323 @@ SUB UX_service
     NEXT
     uxr_requests_clear
 END SUB
+
+' ============================================================================ the UX_ API
+' A form is drawn into an image of its own and put on the destination by UX_frame; the
+' routines below work on the current form (UX_use). A standalone program:
+'   IF UX_load%("TOOL.html") = 0 THEN PRINT UX_LAST_ERROR: END
+'   DO
+'       UX_frame                         ' input + update + draw (only what changed)
+'       DO WHILE UX_poll%: SELECT CASE UX_EVENT.target ... : LOOP
+'       _DISPLAY: _LIMIT 60
+'   LOOP
+' A host with its own input loop uses UX_mouse / UX_wheel / UX_key and UX_draw% + UX_image&.
+
+FUNCTION UX_start%
+    IF UX_READY THEN UX_start% = -1: EXIT FUNCTION
+    IF uxr_init = 0 THEN UX_LAST_ERROR = uxr_last_error$: EXIT FUNCTION
+    UX_READY = -1: UX_start% = -1
+END FUNCTION
+
+' a new form w x h; its handle (0 = failed)
+FUNCTION UX_new% (w AS LONG, h AS LONG)
+    DIM id AS LONG, fw AS LONG, fh AS LONG
+    IF UX_start% = 0 THEN EXIT FUNCTION
+    fw = w: fh = h: IF fw < 1 THEN fw = 1
+    IF fh < 1 THEN fh = 1
+    id = uxr_form_new(fw, fh)
+    IF id = 0 THEN UX_LAST_ERROR = uxr_last_error$: EXIT FUNCTION
+    IF id > UBOUND(UX_FORMS) THEN REDIM _PRESERVE UX_FORMS(id) AS UX_FORM_OBJ
+    UX_FORMS(id).id = id
+    UX_FORMS(id).img = _NEWIMAGE(fw, fh, 32)
+    UX_FORMS(id).x = 0: UX_FORMS(id).y = 0
+    UX_FORMS(id).w = fw: UX_FORMS(id).h = fh
+    UX_FORMS(id).inside = 0: UX_FORMS(id).buttons = 0
+    UX_CUR = id
+    UX_new% = id
+END FUNCTION
+
+' the size a new form gets: the destination's
+SUB UX_dest_size (w AS LONG, h AS LONG)
+    w = 640: h = 480
+    IF _DEST <> 0 THEN
+        IF _WIDTH(_DEST) > 0 THEN w = _WIDTH(_DEST): h = _HEIGHT(_DEST)
+    END IF
+END SUB
+
+' load a form from a file (.html / .htm converted, .rml as is); its handle, 0 = failed
+FUNCTION UX_load% (src$)
+    DIM w AS LONG, h AS LONG, f AS LONG
+    UX_dest_size w, h
+    f = UX_new%(w, h)
+    IF f = 0 THEN EXIT FUNCTION
+    IF uxr_form_load_file(UX_FORMS(f).id, src$ + CHR$(0)) = 0 THEN
+        UX_LAST_ERROR = uxr_last_error$: UX_free: EXIT FUNCTION
+    END IF
+    UX_load% = f
+END FUNCTION
+
+' load a form from HTML text (relative files from the current folder)
+FUNCTION UX_load_string% (html$)
+    DIM w AS LONG, h AS LONG, f AS LONG
+    UX_dest_size w, h
+    f = UX_new%(w, h)
+    IF f = 0 THEN EXIT FUNCTION
+    IF uxr_form_load_html(UX_FORMS(f).id, html$ + CHR$(0), _CWD$ + CHR$(0)) = 0 THEN
+        UX_LAST_ERROR = uxr_last_error$: UX_free: EXIT FUNCTION
+    END IF
+    UX_load_string% = f
+END FUNCTION
+
+FUNCTION UX_alive% ' the current form exists
+    UX_alive% = UX_CUR >= 1 _ANDALSO UX_CUR <= UBOUND(UX_FORMS) _ANDALSO UX_FORMS(UX_CUR).id <> 0
+END FUNCTION
+
+SUB UX_use (f AS LONG)
+    UX_CUR = f
+END SUB
+
+FUNCTION UX_current%
+    UX_current% = UX_CUR
+END FUNCTION
+
+' what the conversion of the last form left out (one note per line)
+FUNCTION UX_report$
+    UX_report$ = uxr_convert_report$
+END FUNCTION
+
+SUB UX_place (x AS LONG, y AS LONG)
+    IF UX_alive% = 0 THEN EXIT SUB
+    UX_FORMS(UX_CUR).x = x: UX_FORMS(UX_CUR).y = y
+END SUB
+
+SUB UX_size (w AS LONG, h AS LONG)
+    DIM fw AS LONG, fh AS LONG
+    IF UX_alive% = 0 THEN EXIT SUB
+    fw = w: fh = h: IF fw < 1 THEN fw = 1
+    IF fh < 1 THEN fh = 1
+    IF fw = UX_FORMS(UX_CUR).w AND fh = UX_FORMS(UX_CUR).h THEN EXIT SUB
+    IF UX_FORMS(UX_CUR).img < -1 THEN _FREEIMAGE UX_FORMS(UX_CUR).img
+    UX_FORMS(UX_CUR).img = _NEWIMAGE(fw, fh, 32)
+    UX_FORMS(UX_CUR).w = fw: UX_FORMS(UX_CUR).h = fh
+    uxr_form_size UX_FORMS(UX_CUR).id, fw, fh
+END SUB
+
+FUNCTION UX_image&
+    IF UX_alive% THEN UX_image& = UX_FORMS(UX_CUR).img
+END FUNCTION
+
+SUB UX_free
+    IF UX_alive% = 0 THEN EXIT SUB
+    uxr_form_free UX_FORMS(UX_CUR).id
+    IF UX_FORMS(UX_CUR).img < -1 THEN _FREEIMAGE UX_FORMS(UX_CUR).img
+    UX_FORMS(UX_CUR).id = 0: UX_FORMS(UX_CUR).img = 0
+    UX_CUR = 0
+END SUB
+
+SUB UX_shutdown
+    DIM i AS LONG
+    FOR i = 1 TO UBOUND(UX_FORMS)
+        IF UX_FORMS(i).id THEN UX_CUR = i: UX_free
+    NEXT
+    IF UX_READY THEN uxr_shutdown
+    UX_READY = 0
+END SUB
+
+' ---------------------------------------------------------------------------- input
+FUNCTION UX_mods% ' QB64's modifier keys as the C side wants them (1 ctrl 2 shift 4 alt 8 meta)
+    DIM m AS INTEGER
+    IF _KEYDOWN(100305) OR _KEYDOWN(100306) THEN m = m OR 1
+    IF _KEYDOWN(100303) OR _KEYDOWN(100304) THEN m = m OR 2
+    IF _KEYDOWN(100307) OR _KEYDOWN(100308) THEN m = m OR 4
+    IF _KEYDOWN(100309) OR _KEYDOWN(100310) THEN m = m OR 8
+    UX_mods% = m
+END FUNCTION
+
+' the mouse in form px (buttons: 1 left 2 right 4 middle)
+SUB UX_mouse (x AS LONG, y AS LONG, buttons AS LONG)
+    DIM inside AS INTEGER
+    IF UX_alive% = 0 THEN EXIT SUB
+    inside = x >= 0 AND y >= 0 AND x < UX_FORMS(UX_CUR).w AND y < UX_FORMS(UX_CUR).h
+    IF inside OR buttons <> 0 OR UX_FORMS(UX_CUR).buttons <> 0 THEN
+        uxr_form_mouse UX_FORMS(UX_CUR).id, x, y, buttons, UX_mods%
+    ELSEIF UX_FORMS(UX_CUR).inside THEN
+        uxr_form_mouse_leave UX_FORMS(UX_CUR).id
+    END IF
+    UX_FORMS(UX_CUR).inside = inside
+    UX_FORMS(UX_CUR).buttons = buttons
+END SUB
+
+SUB UX_wheel (dy AS SINGLE)
+    IF UX_alive% = 0 THEN EXIT SUB
+    IF UX_FORMS(UX_CUR).inside THEN uxr_form_wheel UX_FORMS(UX_CUR).id, dy, UX_mods%
+END SUB
+
+' a _KEYHIT value; TRUE when a form field has the keyboard (the program should not
+' also act on the key)
+FUNCTION UX_key% (k AS LONG)
+    DIM c AS STRING, kk AS LONG, mods AS INTEGER
+    IF UX_alive% = 0 THEN EXIT FUNCTION
+    kk = k: mods = UX_mods%
+    IF (mods AND 1) <> 0 _ANDALSO (kk = 86 OR kk = 118 OR kk = 22) THEN uxr_clipboard_in _CLIPBOARD$ + CHR$(0) ' Ctrl+V
+    UX_key% = uxr_form_keyhit(UX_FORMS(UX_CUR).id, kk, mods) <> 0
+    c = uxr_clipboard_out$
+    IF LEN(c) THEN _CLIPBOARD$ = c
+END FUNCTION
+
+' a standalone program's input: the mouse and keys QB64 has, for the current form
+SUB UX_input
+    DIM wheel AS SINGLE, b AS LONG, k AS LONG, r AS INTEGER
+    IF UX_alive% = 0 THEN EXIT SUB
+    DO WHILE _MOUSEINPUT: wheel = wheel + _MOUSEWHEEL: LOOP
+    IF _MOUSEBUTTON(1) THEN b = b OR 1
+    IF _MOUSEBUTTON(2) THEN b = b OR 2
+    IF _MOUSEBUTTON(3) THEN b = b OR 4
+    UX_mouse _MOUSEX - UX_FORMS(UX_CUR).x, _MOUSEY - UX_FORMS(UX_CUR).y, b
+    IF wheel <> 0 THEN UX_wheel wheel
+    DO
+        k = _KEYHIT: IF k = 0 THEN EXIT DO
+        r = UX_key%(k)
+    LOOP
+    UX_cursor
+END SUB
+
+' the mouse pointer the form asks for (CSS cursor:), standalone programs only
+SUB UX_cursor
+    DIM c AS STRING, want AS STRING
+    IF UX_alive% = 0 THEN EXIT SUB
+    IF UX_FORMS(UX_CUR).inside = 0 THEN EXIT SUB
+    c = LCASE$(uxr_cursor$)
+    SELECT CASE c
+        CASE "text": want = "TEXT"
+        CASE "pointer": want = "LINK"
+        CASE "crosshair": want = "CROSSHAIR"
+        CASE "ew-resize", "col-resize", "e-resize", "w-resize": want = "HORIZONTAL"
+        CASE "ns-resize", "row-resize", "n-resize", "s-resize": want = "VERTICAL"
+        CASE ELSE: want = "DEFAULT"
+    END SELECT
+    IF want <> UX_CURSOR_SHOWN THEN _MOUSESHOW want: UX_CURSOR_SHOWN = want
+END SUB
+
+' ---------------------------------------------------------------------------- drawing
+' update the current form and draw it into its image; TRUE when the pixels changed
+FUNCTION UX_draw%
+    DIM m AS _MEM, r AS LONG, changed AS INTEGER, tries AS INTEGER
+    IF UX_alive% = 0 THEN EXIT FUNCTION
+    DO ' fonts / images it asks for are made at once, so the first frame is whole
+        m = _MEMIMAGE(UX_FORMS(UX_CUR).img)
+        r = uxr_form_render(UX_FORMS(UX_CUR).id, m.OFFSET, UX_FORMS(UX_CUR).w, UX_FORMS(UX_CUR).h, 0)
+        _MEMFREE m
+        IF r THEN changed = -1
+        IF uxr_requests = 0 THEN EXIT DO
+        UX_service
+        tries = tries + 1
+    LOOP WHILE tries < 3
+    UX_draw% = changed
+END FUNCTION
+
+' input + update + draw + put on the destination
+SUB UX_frame
+    DIM r AS INTEGER
+    IF UX_alive% = 0 THEN EXIT SUB
+    UX_input
+    r = UX_draw%
+    _PUTIMAGE (UX_FORMS(UX_CUR).x, UX_FORMS(UX_CUR).y), UX_FORMS(UX_CUR).img
+END SUB
+
+' ---------------------------------------------------------------------------- events
+' the next event of the current form into UX_EVENT; FALSE when none
+FUNCTION UX_poll%
+    DIM k AS LONG, id AS LONG
+    IF UX_alive% = 0 THEN EXIT FUNCTION
+    id = UX_FORMS(UX_CUR).id
+    k = uxr_event_next(id)
+    IF k = 0 THEN EXIT FUNCTION
+    UX_EVENT.kind = k
+    UX_EVENT.target = uxr_event_target$(id)
+    UX_EVENT.value = uxr_event_value$(id)
+    UX_EVENT.x = uxr_event_x(id): UX_EVENT.y = uxr_event_y(id)
+    UX_EVENT.button = uxr_event_button(id)
+    UX_poll% = -1
+END FUNCTION
+
+' a modal dialog: runs the form until SUBMIT / CANCEL / CLOSE (or the window closes);
+' UX_OK / UX_CANCEL / UX_CLOSED, 0 = it did not load. The form stays current, so its
+' values can be read afterwards; UX_free it when done.
+FUNCTION UX_run% (src$)
+    DIM f AS LONG, snap AS LONG, auto AS INTEGER, r AS LONG
+    f = UX_load%(src$)
+    IF f = 0 THEN EXIT FUNCTION
+    auto = _AUTODISPLAY
+    snap = _COPYIMAGE(_DEST)
+    DO
+        UX_frame
+        DO WHILE UX_poll%: LOOP
+        r = uxr_form_result(UX_FORMS(f).id)
+        IF _EXIT THEN r = UX_CLOSED
+        _DISPLAY
+        _LIMIT 60
+    LOOP UNTIL r <> 0
+    IF snap < -1 THEN _PUTIMAGE (0, 0), snap: _FREEIMAGE snap
+    IF auto THEN _AUTODISPLAY ELSE _DISPLAY
+    IF UX_CURSOR_SHOWN <> "" THEN _MOUSESHOW "DEFAULT": UX_CURSOR_SHOWN = ""
+    UX_run% = r
+END FUNCTION
+
+' 0 open, UX_OK / UX_CANCEL / UX_CLOSED once a button with that action was pressed
+FUNCTION UX_result%
+    IF UX_alive% THEN UX_result% = uxr_form_result(UX_FORMS(UX_CUR).id)
+END FUNCTION
+
+' ---------------------------------------------------------------------------- values
+FUNCTION UX_num# (n$)
+    IF UX_alive% THEN UX_num# = uxr_value_num(UX_FORMS(UX_CUR).id, n$ + CHR$(0))
+END FUNCTION
+
+FUNCTION UX_get$ (n$)
+    IF UX_alive% THEN UX_get$ = uxr_value_str$(UX_FORMS(UX_CUR).id, n$ + CHR$(0))
+END FUNCTION
+
+SUB UX_set (n$, v$)
+    IF UX_alive% THEN uxr_value_set_str UX_FORMS(UX_CUR).id, n$ + CHR$(0), v$ + CHR$(0)
+END SUB
+
+SUB UX_setn (n$, v#)
+    IF UX_alive% THEN uxr_value_set_num UX_FORMS(UX_CUR).id, n$ + CHR$(0), v#
+END SUB
+
+' the next value the form changed ("" = none)
+FUNCTION UX_changed$
+    IF UX_alive% THEN UX_changed$ = uxr_value_changed$(UX_FORMS(UX_CUR).id)
+END FUNCTION
+
+' every value as NAME=value lines (CHR$(10) between)
+FUNCTION UX_values$
+    DIM i AS LONG, n AS STRING, s AS STRING, id AS LONG
+    IF UX_alive% = 0 THEN EXIT FUNCTION
+    id = UX_FORMS(UX_CUR).id
+    FOR i = 1 TO uxr_values(id)
+        n = uxr_value_name$(id, i)
+        IF LEFT$(n, 2) <> "ux" THEN s = s + n + "=" + uxr_value_str$(id, n + CHR$(0)) + CHR$(10) ' (not UX's own: tabs, details)
+    NEXT
+    UX_values$ = s
+END FUNCTION
+
+' NAME=value lines (as UX_values$ gives them) set into the form
+SUB UX_set_values (s$)
+    DIM p AS LONG, e AS LONG, l AS STRING, q AS LONG
+    p = 1
+    DO WHILE p <= LEN(s$)
+        e = INSTR(p, s$, CHR$(10)): IF e = 0 THEN e = LEN(s$) + 1
+        l = MID$(s$, p, e - p)
+        IF RIGHT$(l, 1) = CHR$(13) THEN l = LEFT$(l, LEN(l) - 1)
+        q = INSTR(l, "=")
+        IF q > 1 THEN UX_set LEFT$(l, q - 1), MID$(l, q + 1)
+        p = e + 1
+    LOOP
+END SUB
+
+' the form's first values back
+SUB UX_reset
+    IF UX_alive% THEN uxr_form_reset UX_FORMS(UX_CUR).id
+END SUB

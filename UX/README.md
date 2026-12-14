@@ -26,6 +26,21 @@ positioned), CSS, controls, scrolling and data binding. UX adds the HTML convers
 BASIC-flavoured expressions, a default look, the QB64 API and host functions - nothing in
 it knows about the program that uses it.
 
+## API
+
+| Routine | Does |
+|---------|------|
+| `UX_load%(file$)`, `UX_load_string%(html$)` | Load a form (HTML is converted, `.rml` loads as is); the handle, 0 + `UX_LAST_ERROR` on failure. It becomes the current form |
+| `UX_use f`, `UX_current%`, `UX_free`, `UX_shutdown` | Pick / ask / free the current form; end UX |
+| `UX_place x, y`, `UX_size w, h`, `UX_image&` | Where `UX_frame` puts the form, its size, the image it is drawn into |
+| `UX_frame` | Input from QB64 (mouse, wheel, keys, clipboard, cursor shape) + draw + put on the destination |
+| `UX_mouse x, y, buttons`, `UX_wheel dy`, `UX_key%(k)`, `UX_draw%` | For a host with its own input loop: feed input in form pixels, draw (TRUE if anything changed) |
+| `UX_poll%` + `UX_EVENT` | The next event: `.kind` (`UX_EV_CHANGE` / `INPUT` / `CLICK` / `SUBMIT` / `CANCEL` / `FOCUS` / `CLOSE` / `ACTION` / `RESET`), `.target` (name= / id, upper case), `.value`, `.x` `.y` `.button` |
+| `UX_num#(n$)`, `UX_get$(n$)`, `UX_set n$, v$`, `UX_setn n$, v#` | Values by name (any case). Checkboxes are TRUE (-1) / 0 |
+| `UX_values$`, `UX_set_values s$`, `UX_changed$`, `UX_reset` | All values as `NAME=value` lines (save / restore a preset), the ones changed since the last ask, back to the form's own |
+| `UX_run%(file$)` | A modal dialog: `UX_OK` / `UX_CANCEL` / `UX_CLOSED` (0 = did not load); the form stays current so its values can be read, then `UX_free` |
+| `UX_result%` | 0 while open, else what `UX_run%` would return |
+
 ## Layout
 
 | Path | Contents |

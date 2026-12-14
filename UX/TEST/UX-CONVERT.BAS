@@ -5,6 +5,7 @@
 $CONSOLE:ONLY
 OPTION _EXPLICIT
 '$INCLUDE:'../UX.BI'
+ON ERROR GOTO uxTestErr ' an error ends the test; it never becomes a dialog
 
 DIM SHARED id AS LONG, img AS LONG, fails AS LONG
 DIM outDir AS STRING, f AS STRING, i AS LONG, n AS LONG, l AS STRING, s AS STRING, rep AS STRING
@@ -73,6 +74,10 @@ NEXT
 
 PRINT: IF fails THEN PRINT fails; "FAILED" ELSE PRINT "ALL PASSED"
 SYSTEM fails
+
+uxTestErr:
+PRINT "ERROR"; ERR; "AT LINE"; _ERRORLINE; ": "; _ERRORMESSAGE$
+SYSTEM 98
 
 SUB tr (basic AS STRING, want AS STRING)
     DIM got AS STRING

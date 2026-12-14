@@ -1,0 +1,106 @@
+' UX-API.BAS - the UX_ API: load, values both ways, events, idle frames, placement on the
+' destination, reset, free, a load that fails. Prints PASS / FAIL lines; the exit code is
+' the number of failures.
+$CONSOLE:ONLY
+OPTION _EXPLICIT
+'$INCLUDE:'../UX.BI'
+ON ERROR GOTO uxTestErr ' an error ends the test; it never becomes a dialog
+
+DIM SHARED fails AS LONG
+DIM dest AS LONG, f AS LONG, html AS STRING, s AS STRING, k AS LONG, c AS _UNSIGNED LONG
+dest = _NEWIMAGE(400, 300, 32)
+_DEST dest
+CLS , _RGB32(0, 0, 0)
+html = "<style>body { padding: 4px; } div { height: 20px; }</style>" + _
+       "<div><input id=spd type=range name=SPEED min=0 max=100 value=40></div>" + _
+       "<div><input id=wr type=checkbox name=WRAP></div>" + _
+       "<div id=o>{SPEED * 2}</div>" + _
+       "<div><button id=go>GO</button><button id=ok action=submit>OK</button></div>"
+f = UX_load_string%(html)
+check "UX_load_string% gives a form", f > 0 AND UX_current% = f, STR$(f) + " " + UX_LAST_ERROR
+check "UX_num#(SPEED) = 40, UX_get$ any case", UX_num#("SPEED") = 40 AND UX_get$("speed") = "40", UX_get$("SPEED")
+UX_size 300, 200
+check "the first frame draws", UX_draw%, ""
+check "an idle frame draws nothing", UX_draw% = 0, ""
+check "{SPEED * 2} = 80", uxr_form_rml$(UX_FORMS(f).id, "o" + CHR$(0)) = "80", uxr_form_rml$(UX_FORMS(f).id, "o" + CHR$(0))
+_SOURCE UX_image&
+c = POINT(1, 1)
+check "the form's background is drawn", c = _RGB32(&H1E, &H1F, &H24), HEX$(c)
+_SOURCE dest
+
+UX_setn "SPEED", 55
+k = UX_draw%
+check "UX_setn SPEED 55 -> {SPEED * 2} = 110", uxr_form_rml$(UX_FORMS(f).id, "o" + CHR$(0)) = "110", uxr_form_rml$(UX_FORMS(f).id, "o" + CHR$(0))
+
+click "wr"
+check "click the checkbox -> UX_poll% CHANGE WRAP -1", polled$ = "CHANGE WRAP -1", ""
+check "UX_changed$ = WRAP", UX_changed$ = "WRAP", ""
+s = UX_values$
+check "UX_values$ has SPEED=55 and WRAP=-1", INSTR(s, "SPEED=55" + CHR$(10)) > 0 AND INSTR(s, "WRAP=-1" + CHR$(10)) > 0, s
+UX_set_values "SPEED=7" + CHR$(10) + "WRAP=0" + CHR$(10)
+check "UX_set_values", UX_num#("SPEED") = 7 AND UX_num#("WRAP") = 0, UX_values$
+UX_reset
+check "UX_reset: SPEED 40 again", UX_num#("SPEED") = 40, UX_get$("SPEED")
+k = UX_draw%
+click "go"
+check "a plain button -> CLICK GO", polled$ = "CLICK GO", ""
+check "still open", UX_result% = 0, ""
+click "ok"
+s = polled$
+check "action=submit -> SUBMIT, UX_result% = UX_OK", s = "SUBMIT OK" AND UX_result% = UX_OK, s + STR$(UX_result%)
+
+UX_place 10, 20
+k = UX_draw%
+_PUTIMAGE (10, 20), UX_image&
+check "placed at 10, 20 on the destination", POINT(12, 22) = _RGB32(&H1E, &H1F, &H24) AND POINT(5, 5) = _RGB32(0, 0, 0), HEX$(POINT(12, 22))
+
+UX_free
+check "UX_free: no current form", UX_current% = 0 AND UX_num#("SPEED") = 0, ""
+f = UX_load%("no-such-form.html")
+check "UX_load% of a missing file: 0 + UX_LAST_ERROR", f = 0 AND LEN(UX_LAST_ERROR) > 0, UX_LAST_ERROR
+UX_shutdown
+
+_DEST _CONSOLE: PRINT: IF fails THEN PRINT fails; "FAILED" ELSE PRINT "ALL PASSED"
+SYSTEM fails
+
+uxTestErr:
+_DEST _CONSOLE: PRINT "ERROR"; ERR; "AT LINE"; _ERRORLINE; ": "; _ERRORMESSAGE$
+SYSTEM 98
+
+' every waiting event as "KIND TARGET VALUE" (the last one)
+FUNCTION polled$
+    DIM r AS STRING, n AS STRING
+    DO WHILE UX_poll%
+        IF UX_EVENT.kind = UX_EV_FOCUS THEN _CONTINUE
+        SELECT CASE UX_EVENT.kind
+            CASE UX_EV_CHANGE: n = "CHANGE"
+            CASE UX_EV_CLICK: n = "CLICK"
+            CASE UX_EV_SUBMIT: n = "SUBMIT"
+            CASE ELSE: n = "KIND" + STR$(UX_EVENT.kind)
+        END SELECT
+        r = n + " " + UX_EVENT.target
+        IF LEN(UX_EVENT.value) THEN r = r + " " + UX_EVENT.value
+    LOOP
+    polled$ = r
+END FUNCTION
+
+SUB check (what AS STRING, ok AS LONG, got AS STRING)
+    DIM d AS LONG
+    d = _DEST: _DEST _CONSOLE ' the test draws into an image; the report goes to the console
+    IF ok THEN PRINT "PASS  "; what ELSE PRINT "FAIL  "; what; "   (got "; got; ")": fails = fails + 1
+    _DEST d
+END SUB
+
+SUB click (eid AS STRING)
+    DIM cx AS LONG, cy AS LONG, id AS LONG, r AS INTEGER
+    id = UX_FORMS(UX_current%).id
+    cx = uxr_form_box(id, eid + CHR$(0), 0) + uxr_form_box(id, eid + CHR$(0), 2) \ 2
+    cy = uxr_form_box(id, eid + CHR$(0), 1) + uxr_form_box(id, eid + CHR$(0), 3) \ 2
+    UX_mouse cx, cy, 0
+    UX_mouse cx, cy, 1
+    UX_mouse cx, cy, 0
+    r = UX_draw%
+END SUB
+
+'$INCLUDE:'../UX.BM'
+'$INCLUDE:'../UX-HOST-DEFAULT.BM'

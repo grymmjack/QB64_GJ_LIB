@@ -508,6 +508,8 @@ void uxr_value_set_str(int32_t id, const char* name, const char* s) {
     x.dirty = true;
 }
 
+void uxr_form_reset(int32_t id) { ux_model_reset(id); }
+
 const char* uxr_value_changed(int32_t id) {
     Model* m = model_of(id, false);
     if (m && !m->changed.empty()) {

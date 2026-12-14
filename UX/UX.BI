@@ -55,6 +55,7 @@ DECLARE LIBRARY "native/ux_rml"
     SUB uxr_value_set_num (BYVAL id AS LONG, nm AS STRING, BYVAL v AS DOUBLE)
     SUB uxr_value_set_str (BYVAL id AS LONG, nm AS STRING, s AS STRING)
     FUNCTION uxr_value_changed$ (BYVAL id AS LONG)
+    SUB uxr_form_reset (BYVAL id AS LONG)
     FUNCTION uxr_events& (BYVAL id AS LONG)
     FUNCTION uxr_event_next& (BYVAL id AS LONG)
     FUNCTION uxr_event_target$ (BYVAL id AS LONG)
@@ -72,4 +73,33 @@ CONST UX_REQ_IMAGE = 2
 CONST UX_EV_CHANGE = 1, UX_EV_INPUT = 2, UX_EV_CLICK = 3, UX_EV_SUBMIT = 4, UX_EV_CANCEL = 5, UX_EV_FOCUS = 6
 CONST UX_EV_OPEN = 7, UX_EV_CLOSE = 8, UX_EV_CANVAS = 9, UX_EV_ACTION = 10, UX_EV_RESET = 11
 
+CONST UX_OK = 1, UX_CANCEL = 2, UX_CLOSED = 3 ' UX_run% (and uxr_form_result)
+
+' an event UX_poll% took (kind: UX_EV_*)
+TYPE UX_EVENT_OBJ
+    kind AS INTEGER
+    target AS STRING  ' the element's name=, else its id (upper-case)
+    value AS STRING   ' the value as text; ACTION: the action
+    x AS LONG         ' clicks: the mouse in form px
+    y AS LONG
+    button AS INTEGER ' 1 left 2 right 3 middle
+END TYPE
+
+' a form (the handle UX_ routines take is its slot here; 0 = none)
+TYPE UX_FORM_OBJ
+    id AS LONG        ' the C side's form (0 = a free slot)
+    img AS LONG       ' the form's pixels (32-bit, w x h)
+    x AS LONG         ' where UX_frame puts it on the destination
+    y AS LONG
+    w AS LONG
+    h AS LONG
+    inside AS INTEGER ' the mouse was over it last frame
+    buttons AS LONG   ' the buttons it was last given
+END TYPE
+
 DIM SHARED UX_LAST_ERROR AS STRING
+DIM SHARED UX_EVENT AS UX_EVENT_OBJ
+REDIM SHARED UX_FORMS(0) AS UX_FORM_OBJ
+DIM SHARED UX_CUR AS LONG          ' the form UX_ routines work on (UX_use)
+DIM SHARED UX_READY AS INTEGER
+DIM SHARED UX_CURSOR_SHOWN AS STRING

@@ -44,7 +44,7 @@ p { margin: 4px 0; }
 b, strong { font-weight: bold; }
 i, em { font-style: italic; }
 u { text-decoration: underline; }
-a { color: var(--ux-accent); text-decoration: underline; }
+a { color: var(--ux-accent); text-decoration: underline; cursor: pointer; }
 pre { white-space: pre; }
 code, kbd { background-color: var(--ux-field); padding: 0 3px; }
 kbd { border: 1px var(--ux-border); }
@@ -74,6 +74,7 @@ input.text, input.password, textarea, select { color: var(--ux-fg); background-c
 input.text:focus, input.password:focus, textarea:focus, select:focus { border-color: var(--ux-accent); }
 input.text:placeholder-shown, input.password:placeholder-shown, textarea:placeholder-shown { color: var(--ux-dim); }
 input.text selection, input.password selection, textarea selection { background-color: var(--ux-selection); color: var(--ux-fg); }
+input.text, input.password, textarea { cursor: text; }
 input.ux-number { width: 6em; }
 textarea { height: 64px; }
 
