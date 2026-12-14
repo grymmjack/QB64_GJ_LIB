@@ -31,6 +31,7 @@ it knows about the program that uses it.
 | Routine | Does |
 |---------|------|
 | `UX_load%(file$)`, `UX_load_string%(html$)` | Load a form (HTML is converted, `.rml` loads as is); the handle, 0 + `UX_LAST_ERROR` on failure. It becomes the current form |
+| `UX_from_source%(file$)` | The form a QB64 source declares (below) |
 | `UX_use f`, `UX_current%`, `UX_free`, `UX_shutdown` | Pick / ask / free the current form; end UX |
 | `UX_place x, y`, `UX_size w, h`, `UX_image&` | Where `UX_frame` puts the form, its size, the image it is drawn into |
 | `UX_frame` | Input from QB64 (mouse, wheel, keys, clipboard, cursor shape) + draw + put on the destination |
@@ -41,6 +42,25 @@ it knows about the program that uses it.
 | `UX_run%(file$)` | A modal dialog: `UX_OK` / `UX_CANCEL` / `UX_CLOSED` (0 = did not load); the form stays current so its values can be read, then `UX_free` |
 | `UX_result%` | 0 while open, else what `UX_run%` would return |
 | `UX_let n$, v$`, `UX_let_get$(n$, found%)` | The program's own variables, which the default host answers from |
+
+## A form in a QB64 source
+
+```basic
+'$UX:INPUT SECTION "MOTION"
+'$UX:INPUT SPEED   RANGE  1 100 40  "SPEED"
+'$UX:INPUT WRAP    CHECK  TRUE      "WRAP AROUND"
+'$UX:INPUT PALETTE SELECT FIRE|ICE
+'$UX:INPUT TINT    COLOR  #FF8800
+```
+
+Types: `RANGE min max value [step]`, `NUMBER min max value [step]`, `CHECK` / `SWITCH TRUE|FALSE`,
+`SELECT a|b|c [value]`, `RADIO a|b|c [value]`, `COLOR #RRGGBB`, `TEXT "value"`, `FILE [filter]`,
+`FOLDER`; `SECTION "TITLE"` starts a disclosure. The label is the last quoted word (else the
+name). The lines make a default form - a label column and a control column. A
+`'$UX:FORM` ... `'$UX:END FORM` block (HTML, each line after a `'`) replaces it and may use the
+inputs' names; inputs it leaves out stay values. A sidecar beside the source overrides both:
+`NAME.html`, NAME being the file name less its last extension, then less every extension
+(`PLASMA.x.bas` -> `PLASMA.x.html`, then `PLASMA.html`); `NAME.css` is added to whichever form is used.
 
 ## The host
 

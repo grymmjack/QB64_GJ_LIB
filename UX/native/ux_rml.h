@@ -66,6 +66,12 @@ const char* uxr_convert_report(void);
 const char* uxr_expr(const char* basic);                // a BASIC expression in RmlUi's form ("ERROR: ..." when wrong)
 const char* uxr_statements(const char* basic);          // "A = 1: B = 2" -> "A = 1; B = 2"
 
+// a form declared in a QB64 source (ux_source.cpp): a sidecar NAME.html, the '$UX:FORM block,
+// or the '$UX:INPUT lines as a default form - as HTML ("" = none: uxr_last_error says why)
+const char* uxr_source_form(const char* path);
+const char* uxr_source_text_form(const char* text, const char* title); // no sidecar lookup
+const char* uxr_source_report(void);                    // the '$UX: lines it did not understand
+
 // values: the form's data model "ux" - names from its bindings, case-insensitive
 int32_t uxr_values(int32_t id);                         // how many
 const char* uxr_value_name(int32_t id, int32_t i);      // 1 .. uxr_values, as the form writes it

@@ -34,7 +34,7 @@ const char* ux_default_sheet() {
     --ux-scrollbar: 10px;
 }
 * { box-sizing: border-box; }
-body { display: block; font-family: var(--ux-font); font-size: var(--ux-font-size); color: var(--ux-fg); background-color: var(--ux-bg); }
+body { display: block; width: 100%; height: 100%; box-sizing: border-box; overflow-y: auto; font-family: var(--ux-font); font-size: var(--ux-font-size); color: var(--ux-fg); background-color: var(--ux-bg); }
 div, p, form, header, footer, aside, main, section, nav, article, fieldset, legend, h1, h2, h3, h4, h5, h6,
 ul, ol, li, dl, dt, dd, pre, blockquote, hr, figure, figcaption, address { display: block; }
 span, b, strong, i, em, u, code, kbd, small, sub, sup, label, a { display: inline; }
@@ -79,11 +79,11 @@ input.ux-number { width: 6em; }
 textarea { height: 64px; }
 
 /* checkbox, radio, switch */
-input.checkbox, input.radio { width: 14px; height: 14px; border: 1px var(--ux-border); background-color: var(--ux-field); margin-right: 4px; }
+input.checkbox, input.radio { box-sizing: border-box; width: 14px; height: 14px; border: 1px var(--ux-border); background-color: var(--ux-field); margin-right: 4px; }
 input.radio { border-radius: 7px; }
 input.checkbox:hover, input.radio:hover { border-color: var(--ux-accent); }
 input.checkbox:checked { background-color: var(--ux-accent); border-color: var(--ux-accent); }
-input.radio:checked { background-color: var(--ux-accent); border: 4px var(--ux-field); } /* a dot: no glyph needed (QB64's VGA font has no check or circle) */
+input.radio:checked { background-color: var(--ux-fg); border: 4px var(--ux-accent); } /* a dot: no glyph needed (QB64's VGA font has no check or circle) */
 input.checkbox.ux-switch { width: 32px; height: 16px; decorator: text("■" var(--ux-dim) left center); padding: 0 1px; }
 input.checkbox.ux-switch:checked { background-color: var(--ux-accent); decorator: text("■" var(--ux-accent-fg) right center); }
 

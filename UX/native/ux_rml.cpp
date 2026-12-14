@@ -580,7 +580,7 @@ int32_t uxr_form_box(int32_t id, const char* eid, int32_t what) {
 }
 const char* uxr_form_rml(int32_t id, const char* eid) {
     Form* f = form(id); if (!f || !f->doc) return ret("");
-    Rml::Element* e = f->doc->GetElementById(eid ? eid : ""); if (!e) return ret("");
+    Rml::Element* e = (eid && *eid) ? f->doc->GetElementById(eid) : f->doc; if (!e) return ret(""); // "" = the document
     return ret(e->GetInnerRML());
 }
 

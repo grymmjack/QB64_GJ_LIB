@@ -187,6 +187,7 @@ FUNCTION UX_load% (src$)
     UX_dest_size w, h
     f = UX_new%(w, h)
     IF f = 0 THEN EXIT FUNCTION
+    UX_SOURCE_NOTES = ""
     IF UX_load_into%(f, src$, "", 0) = 0 THEN UX_free: EXIT FUNCTION
     UX_load% = f
 END FUNCTION
@@ -197,8 +198,33 @@ FUNCTION UX_load_string% (html$)
     UX_dest_size w, h
     f = UX_new%(w, h)
     IF f = 0 THEN EXIT FUNCTION
+    UX_SOURCE_NOTES = ""
     IF UX_load_into%(f, html$, _CWD$, -1) = 0 THEN UX_free: EXIT FUNCTION
     UX_load_string% = f
+END FUNCTION
+
+' load the form a QB64 source declares: a sidecar NAME.html (+ NAME.css) beside it, its
+' '$UX:FORM ... '$UX:END FORM block, or its '$UX:INPUT lines as a default form (a label
+' column and a control column). Its handle, 0 = none (UX_LAST_ERROR says why). Lines it
+' did not understand are in UX_report$ with the conversion's notes.
+FUNCTION UX_from_source% (file$)
+    DIM html AS STRING, w AS LONG, h AS LONG, f AS LONG, slash AS LONG, i AS LONG
+    html = uxr_source_form$(file$ + CHR$(0))
+    IF LEN(html) = 0 THEN UX_LAST_ERROR = uxr_last_error$: EXIT FUNCTION
+    UX_SOURCE_NOTES = uxr_source_report$
+    FOR i = LEN(file$) TO 1 STEP -1
+        IF MID$(file$, i, 1) = "/" OR MID$(file$, i, 1) = "\" THEN slash = i: EXIT FOR
+    NEXT
+    UX_dest_size w, h
+    f = UX_new%(w, h)
+    IF f = 0 THEN EXIT FUNCTION
+    IF slash THEN
+        i = UX_load_into%(f, html, LEFT$(file$, slash - 1), -1)
+    ELSE
+        i = UX_load_into%(f, html, _CWD$, -1)
+    END IF
+    IF i = 0 THEN UX_free: EXIT FUNCTION
+    UX_from_source% = f
 END FUNCTION
 
 ' load into form f (a file, or HTML text with the folder its files are in). What the load
@@ -329,7 +355,7 @@ END FUNCTION
 
 ' what the conversion of the last form left out (one note per line)
 FUNCTION UX_report$
-    UX_report$ = uxr_convert_report$
+    UX_report$ = UX_SOURCE_NOTES + uxr_convert_report$
 END FUNCTION
 
 SUB UX_place (x AS LONG, y AS LONG)

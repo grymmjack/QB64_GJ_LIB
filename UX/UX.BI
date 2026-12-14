@@ -47,6 +47,9 @@ DECLARE LIBRARY "native/ux_rml"
     SUB uxr_font_add (family AS STRING, BYVAL style AS LONG, BYVAL weight AS LONG, BYVAL size AS LONG, BYVAL atlas AS _OFFSET, BYVAL aw AS LONG, BYVAL ah AS LONG, glyphs AS STRING, BYVAL n AS LONG, BYVAL ascent AS LONG, BYVAL descent AS LONG, BYVAL line_spacing AS LONG, BYVAL x_height AS LONG, BYVAL ul_pos AS LONG, BYVAL ul_thick AS LONG)
     FUNCTION uxr_fonts& ()
     SUB uxr_image_add (nm AS STRING, BYVAL pixels AS _OFFSET, BYVAL w AS LONG, BYVAL h AS LONG)
+    FUNCTION uxr_source_form$ (path AS STRING)
+    FUNCTION uxr_source_text_form$ (text AS STRING, title AS STRING)
+    FUNCTION uxr_source_report$ ()
     FUNCTION uxr_values& (BYVAL id AS LONG)
     FUNCTION uxr_value_name$ (BYVAL id AS LONG, BYVAL i AS LONG)
     FUNCTION uxr_value_type& (BYVAL id AS LONG, nm AS STRING)
@@ -121,4 +124,5 @@ TYPE UX_LET_OBJ
     v AS STRING
 END TYPE
 REDIM SHARED UX_LETS(0) AS UX_LET_OBJ
+DIM SHARED UX_SOURCE_NOTES AS STRING ' UX_from_source%: the '$UX: lines it did not understand
 DIM SHARED UX_STATUS AS STRING ' the default host's status hint (the hovered status=, "" = none)
