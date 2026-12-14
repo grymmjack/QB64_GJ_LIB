@@ -1,0 +1,111 @@
+' UX-CONVERT.BAS - HTML -> RML: BASIC expressions translated, expressions evaluated in a
+' form, every sample in ../SAMPLES loaded with its values (run it from TEST). With an
+' argument, also draws each sample into a PNG in that folder.
+' Prints PASS / FAIL lines; the exit code is the number of failures.
+$CONSOLE:ONLY
+OPTION _EXPLICIT
+'$INCLUDE:'../UX.BI'
+
+DIM SHARED id AS LONG, img AS LONG, fails AS LONG
+DIM outDir AS STRING, f AS STRING, i AS LONG, n AS LONG, l AS STRING, s AS STRING, rep AS STRING
+DIM samples(1 TO 9) AS STRING
+outDir = COMMAND$(1)
+
+' -- translation
+tr "SPEED", "SPEED"
+tr "MODE = 'WAVE' AND NOT WRAP", "((MODE == 'WAVE') && !(WRAP))"
+tr "A <> B OR C >= 2", "((A != B) || (C >= 2))"
+tr "SPEED MOD 10", "mod(SPEED, 10)"
+tr "W / 2", "(W / 2)"
+tr "-X + 2 ^ 3", "((0 - X) + pow(2, 3))"
+tr "A \ 3 * 2", "idiv(A, (3 * 2))"
+tr "NAME$ & " + CHR$(34) + "!" + CHR$(34), "join(NAME, '!')"
+tr "IIF(A > 1, 'BIG', 'SMALL')", "((A > 1) ? 'BIG' : 'SMALL')"
+tr "MIN(A, B, 3)", "min(A, B, 3)"
+tr "UCASE$(T$)", "to_upper(T)"
+tr "TRUE", "-1"
+tr "&HFF", "255"
+tr ".5 * x", "(0.5 * x)"
+tr "1 +", "ERROR:"
+tr "FOO(1)", "ERROR:"
+check "statements: A = 1: B = A + 1", uxr_statements$("A = 1: B = A + 1" + CHR$(0)) = "A = 1; B = (A + 1)", uxr_statements$("A = 1: B = A + 1" + CHR$(0))
+
+' -- expressions evaluated by RmlUi through the transforms
+img = _NEWIMAGE(480, 360, 32)
+id = uxr_form_new(480, 360)
+IF uxr_form_load_html(id, "<body><input type=hidden name=A value=17><input type=hidden name=T value='hello'>" + _
+    "<div id=e1>{A MOD 5}</div><div id=e2>{A \ 5}</div><div id=e3>{2 ^ 10}</div><div id=e4>{UCASE$(T) & A}</div>" + _
+    "<div id=e5>{IIF(A > 10, 'BIG', 'SMALL')}</div><div id=e6>{MID$(T, 2, 3)}</div><div id=e7>{A / 2}</div>" + _
+    "<div id=e8 show-if='A = 17 AND NOT FALSE'>SHOWN</div><div id=e9>{HEX$(A * 15)}</div></body>" + CHR$(0), "" + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+frames 2
+ev "e1", "2": ev "e2", "3": ev "e3", "1024": ev "e4", "HELLO17": ev "e5", "BIG": ev "e6", "ell": ev "e7", "8.5": ev "e9", "FF"
+check "show-if='A = 17 AND NOT FALSE' shows", uxr_form_box(id, "e8" + CHR$(0), 4) = 1, ""
+uxr_value_set_num id, "A" + CHR$(0), 3: frames 1
+ev "e1", "3": ev "e5", "SMALL"
+check "A = 3: show-if hides", uxr_form_box(id, "e8" + CHR$(0), 4) = 0, ""
+
+' -- the samples
+samples(1) = "plasma": samples(2) = "effect-blur": samples(3) = "settings": samples(4) = "tool-app"
+samples(5) = "dialog-confirm": samples(6) = "gallery": samples(7) = "scroll-list": samples(8) = "layout-flex": samples(9) = "layout-text"
+FOR i = 1 TO 9
+    f = _STARTDIR$ + "/../SAMPLES/" + samples(i) + ".html"
+    uxr_form_free id
+    id = uxr_form_new(480, 360)
+    IF uxr_form_load_file(id, f + CHR$(0)) = 0 THEN
+        check samples(i) + " loads", 0, uxr_last_error$
+    ELSE
+        frames 3
+        rep = uxr_convert_report$
+        s = ""
+        FOR n = 1 TO uxr_values(id): s = s + " " + uxr_value_name$(id, n) + "=" + uxr_value_str$(id, uxr_value_name$(id, n) + CHR$(0)): NEXT
+        check samples(i) + " loads", -1, ""
+        PRINT "      VALUES"; s
+        DO WHILE LEN(rep): n = INSTR(rep, CHR$(10)): IF n = 0 THEN n = LEN(rep) + 1
+            PRINT "      NOTE "; LEFT$(rep, n - 1): rep = MID$(rep, n + 1)
+        LOOP
+        IF LEN(outDir) THEN save outDir + "/" + samples(i)
+    END IF
+    DO: l = uxr_log$: IF LEN(l) = 0 THEN EXIT DO
+        PRINT "      LOG "; l
+    LOOP
+NEXT
+
+PRINT: IF fails THEN PRINT fails; "FAILED" ELSE PRINT "ALL PASSED"
+SYSTEM fails
+
+SUB tr (basic AS STRING, want AS STRING)
+    DIM got AS STRING
+    got = uxr_expr$(basic + CHR$(0))
+    IF want = "ERROR:" THEN check "translate " + basic + " -> an error", LEFT$(got, 6) = "ERROR:", got ELSE check "translate " + basic, got = want, got
+END SUB
+
+SUB ev (eid AS STRING, want AS STRING)
+    DIM got AS STRING
+    got = uxr_form_rml$(id, eid + CHR$(0))
+    check "evaluates " + eid + " = " + want, got = want, got
+END SUB
+
+SUB check (what AS STRING, ok AS LONG, got AS STRING)
+    IF ok THEN PRINT "PASS  "; what ELSE PRINT "FAIL  "; what; "   (got "; got; ")": fails = fails + 1
+END SUB
+
+SUB frames (k AS LONG)
+    DIM j AS LONG, m AS _MEM, r AS LONG
+    FOR j = 1 TO k
+        m = _MEMIMAGE(img)
+        r = uxr_form_render(id, m.OFFSET, 480, 360, 0)
+        _MEMFREE m
+        UX_service
+    NEXT
+END SUB
+
+SUB save (fileBase AS STRING)
+    DIM m AS _MEM, r AS LONG
+    m = _MEMIMAGE(img)
+    r = uxr_form_render(id, m.OFFSET, 480, 360, -1)
+    _MEMFREE m
+    _SAVEIMAGE fileBase + ".png", img
+END SUB
+
+'$INCLUDE:'../UX.BM'
+'$INCLUDE:'../UX-HOST-DEFAULT.BM'

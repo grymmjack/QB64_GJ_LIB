@@ -57,6 +57,9 @@ static std::string lower(const std::string& s) {
     return r;
 }
 
+// a name from the program: sanitised the way the converter does, then case-folded
+static std::string key(const std::string& name) { return lower(ux_name(name)); }
+
 static Model* model_of(int id, bool make) {
     auto it = models.find(id);
     if (it != models.end()) return it->second.get();
@@ -68,7 +71,7 @@ static Model* model_of(int id, bool make) {
 }
 
 static Value& value_of(Model* m, const std::string& name) {
-    std::string k = lower(name);
+    std::string k = key(name);
     auto it = m->values.find(k);
     if (it == m->values.end()) { m->order.push_back(k); return m->values[k]; }
     return it->second;
@@ -272,6 +275,31 @@ static void scan(const std::string& rml, std::set<std::string>& names, std::map<
             }
         }
     }
+    // the converter's first values: ux-init="NAME=n:40;TITLE=s:Hi" (%XX escapes)
+    for (size_t at = rml.find('<'); at != std::string::npos; at = rml.find('<', at + 1)) {
+        Tag t; if (!read_tag(rml, at, t)) continue;
+        const std::string* ui = attr(t, "ux-init");
+        if (!ui) continue;
+        size_t p = 0;
+        while (p <= ui->size()) {
+            size_t e = ui->find(';', p); if (e == std::string::npos) e = ui->size();
+            std::string item = ui->substr(p, e - p);
+            size_t eq = item.find('=');
+            if (eq != std::string::npos && eq + 2 < item.size() + 1 && item.size() > eq + 2 && item[eq + 2] == ':') {
+                std::string nm = item.substr(0, eq), raw = item.substr(eq + 3), v;
+                for (size_t k = 0; k < raw.size(); k++) {
+                    if (raw[k] == '%' && k + 2 < raw.size()) { v += (char)std::strtol(raw.substr(k + 1, 2).c_str(), nullptr, 16); k += 2; }
+                    else v += raw[k];
+                }
+                bool num = item[eq + 1] == 'n';
+                bool flag = init.count(lower(nm)) && init[lower(nm)].flag;
+                init[lower(nm)] = {num ? V_NUM : V_STR, num ? val_of(v) : 0, num ? "" : v, flag};
+                names.insert(nm);
+            }
+            p = e + 1;
+        }
+        break;
+    }
     // {{ expressions }} in text
     for (size_t a = rml.find("{{"); a != std::string::npos; a = rml.find("{{", a + 2)) {
         size_t b = rml.find("}}", a + 2);
@@ -298,6 +326,55 @@ static void scan(const std::string& rml, std::set<std::string>& names, std::map<
     }
 }
 
+// ------------------------------------------------------------------ transforms
+// The functions translated BASIC expressions call (ux_convert.cpp): BASIC's meaning, so
+// MOD / \\ round to whole numbers first and text joins print numbers like STR$.
+static double num_of(const Rml::Variant& v) {
+    switch (v.GetType()) {
+    case Rml::Variant::STRING: return val_of(v.Get<Rml::String>());
+    case Rml::Variant::BOOL: return v.Get<bool>() ? -1 : 0;
+    case Rml::Variant::NONE: return 0;
+    default: return v.Get<double>();
+    }
+}
+static std::string text_of(const Rml::Variant& v) {
+    switch (v.GetType()) {
+    case Rml::Variant::STRING: return v.Get<Rml::String>();
+    case Rml::Variant::NONE: return "";
+    default: return num_text(num_of(v));
+    }
+}
+static double arg(const Rml::VariantList& a, size_t i) { return i < a.size() ? num_of(a[i]) : 0; }
+static std::string sarg(const Rml::VariantList& a, size_t i) { return i < a.size() ? text_of(a[i]) : ""; }
+
+static void transforms(Rml::DataModelConstructor& c) {
+    using VL = Rml::VariantList; using V = Rml::Variant;
+    c.RegisterTransformFunc("mod", [](const VL& a) -> V { double x = std::round(arg(a, 0)), y = std::round(arg(a, 1)); return V(y == 0 ? 0.0 : std::fmod(x, y)); });
+    c.RegisterTransformFunc("idiv", [](const VL& a) -> V { double x = std::round(arg(a, 0)), y = std::round(arg(a, 1)); return V(y == 0 ? 0.0 : std::trunc(x / y)); });
+    c.RegisterTransformFunc("pow", [](const VL& a) -> V { return V(std::pow(arg(a, 0), arg(a, 1))); });
+    c.RegisterTransformFunc("xor", [](const VL& a) -> V { return V((double)((long long)arg(a, 0) ^ (long long)arg(a, 1))); });
+    c.RegisterTransformFunc("join", [](const VL& a) -> V { return V(Rml::String(sarg(a, 0) + sarg(a, 1))); });
+    c.RegisterTransformFunc("str", [](const VL& a) -> V { return V(Rml::String(sarg(a, 0))); });
+    c.RegisterTransformFunc("val", [](const VL& a) -> V { return V(arg(a, 0)); });
+    c.RegisterTransformFunc("abs", [](const VL& a) -> V { return V(std::fabs(arg(a, 0))); });
+    c.RegisterTransformFunc("int", [](const VL& a) -> V { return V(std::floor(arg(a, 0))); });
+    c.RegisterTransformFunc("fix", [](const VL& a) -> V { return V(std::trunc(arg(a, 0))); });
+    c.RegisterTransformFunc("sgn", [](const VL& a) -> V { double x = arg(a, 0); return V(x > 0 ? 1.0 : x < 0 ? -1.0 : 0.0); });
+    c.RegisterTransformFunc("sqr", [](const VL& a) -> V { double x = arg(a, 0); return V(x < 0 ? 0.0 : std::sqrt(x)); });
+    c.RegisterTransformFunc("min", [](const VL& a) -> V { double r = arg(a, 0); for (size_t i = 1; i < a.size(); i++) r = std::min(r, arg(a, i)); return V(r); });
+    c.RegisterTransformFunc("max", [](const VL& a) -> V { double r = arg(a, 0); for (size_t i = 1; i < a.size(); i++) r = std::max(r, arg(a, i)); return V(r); });
+    c.RegisterTransformFunc("clamp", [](const VL& a) -> V { return V(std::min(std::max(arg(a, 0), arg(a, 1)), arg(a, 2))); });
+    c.RegisterTransformFunc("len", [](const VL& a) -> V { return V((double)sarg(a, 0).size()); });
+    c.RegisterTransformFunc("left", [](const VL& a) -> V { std::string s = sarg(a, 0); long n = (long)arg(a, 1); return V(Rml::String(n <= 0 ? "" : s.substr(0, (size_t)n))); });
+    c.RegisterTransformFunc("right", [](const VL& a) -> V { std::string s = sarg(a, 0); long n = (long)arg(a, 1); if (n <= 0) return V(Rml::String("")); return V(Rml::String((size_t)n >= s.size() ? s : s.substr(s.size() - (size_t)n))); });
+    c.RegisterTransformFunc("mid", [](const VL& a) -> V {
+        std::string s = sarg(a, 0); long st = (long)arg(a, 1) - 1; if (st < 0) st = 0;
+        if ((size_t)st >= s.size()) return V(Rml::String(""));
+        if (a.size() < 3) return V(Rml::String(s.substr((size_t)st)));
+        long n = (long)arg(a, 2); return V(Rml::String(n <= 0 ? "" : s.substr((size_t)st, (size_t)n))); });
+    c.RegisterTransformFunc("hex", [](const VL& a) -> V { char b[24]; std::snprintf(b, sizeof b, "%llX", (unsigned long long)(long long)arg(a, 0)); return V(Rml::String(b)); });
+}
+
 // ------------------------------------------------------------------ hooks
 void ux_register_functions() {}
 
@@ -307,9 +384,10 @@ void ux_model_build(int id, Rml::Context* ctx, const char* rml) {
     std::set<std::string> names;
     std::map<std::string, Initial> init;
     scan(rml ? rml : "", names, init);
-    if (names.empty()) return;
+    if (names.empty() && std::string(rml ? rml : "").find("data-model") == std::string::npos) return;
     Rml::DataModelConstructor c = ctx->CreateDataModel("ux");
     if (!c) { log("WARNING: the form's data model could not be made"); return; }
+    transforms(c);
     for (auto& nm : names) {
         std::string k = lower(nm);
         Value& v = value_of(m, nm);
@@ -350,7 +428,7 @@ std::string ux_model_value_text(int id, const std::string& name, bool* found) {
     Model* m = model_of(id, false);
     *found = false;
     if (!m) return "";
-    auto it = m->values.find(lower(name));
+    auto it = m->values.find(key(name));
     if (it == m->values.end()) return "";
     *found = true;
     return it->second.kind == V_STR ? it->second.str : num_text(it->second.num);
@@ -388,14 +466,14 @@ const char* uxr_value_name(int32_t id, int32_t i) {
 int32_t uxr_value_type(int32_t id, const char* name) {
     Model* m = model_of(id, false);
     if (!m || !name) return 0;
-    auto it = m->values.find(lower(name));
+    auto it = m->values.find(key(name));
     return it == m->values.end() ? 0 : it->second.kind;
 }
 
 double uxr_value_num(int32_t id, const char* name) {
     Model* m = model_of(id, false);
     if (!m || !name) return 0;
-    auto it = m->values.find(lower(name));
+    auto it = m->values.find(key(name));
     if (it == m->values.end()) return 0;
     return it->second.kind == V_STR ? val_of(it->second.str) : it->second.num;
 }
@@ -403,7 +481,7 @@ double uxr_value_num(int32_t id, const char* name) {
 const char* uxr_value_str(int32_t id, const char* name) {
     Model* m = model_of(id, false);
     if (m && name) {
-        auto it = m->values.find(lower(name));
+        auto it = m->values.find(key(name));
         if (it != m->values.end()) return ret(it->second.kind == V_STR ? it->second.str : num_text(it->second.num));
     }
     return ret("");

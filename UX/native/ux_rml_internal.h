@@ -14,6 +14,11 @@ extern std::string last_error;
 extern bool in_update;                              // inside Context::Update (uxr_form_update)
 Rml::Context* form_context(int id);
 
+// conversion (ux_convert.cpp), the default sheet (ux_sheet.cpp)
+std::string ux_name(const std::string& basic_name);  // a BASIC name -> an RmlUi variable name
+std::string convert_html(const std::string& html, const std::string& base_dir);
+const char* ux_default_sheet();
+
 // the value store + data model (ux_model.cpp)
 void ux_register_functions();                       // transform / event functions, once
 void ux_model_build(int id, Rml::Context* ctx, const char* rml); // before a document loads

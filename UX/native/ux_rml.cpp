@@ -11,6 +11,9 @@
 //   input             QB64 mouse state and _KEYHIT values -> RmlUi
 #include "ux_rml.h"
 #include "ux_link.h"
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 
 #include <RmlUi/Core.h>
 #include <RmlUi/Core/CallbackTexture.h>
@@ -507,6 +510,26 @@ int32_t uxr_form_load_rml(int32_t id, const char* rml, const char* base_url) {
     f->doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
     f->force = true;
     return 1;
+}
+int32_t uxr_form_load_html(int32_t id, const char* html, const char* base_dir) {
+    std::string dir = base_dir ? base_dir : "";
+    if (!dir.empty()) dir = std::filesystem::path(dir).lexically_normal().generic_string(); // RmlUi's JoinPath mishandles ".."
+    while (dir.size() > 1 && dir.back() == '/') dir.pop_back();
+    std::string rml = convert_html(html ? html : "", dir);
+    std::string url = (dir.empty() ? std::string(".") : dir) + "/form.rml"; // relative sources resolve from the form's folder
+    return uxr_form_load_rml(id, rml.c_str(), url.c_str());
+}
+int32_t uxr_form_load_file(int32_t id, const char* path) {
+    std::string p = path ? path : "";
+    std::ifstream f(p, std::ios::binary);
+    if (!f) { last_error = "cannot read " + p; return 0; }
+    std::stringstream ss; ss << f.rdbuf();
+    size_t slash = p.find_last_of("/\\");
+    std::string dir = slash == std::string::npos ? "." : p.substr(0, slash);
+    std::string ext = p.size() >= 4 ? p.substr(p.size() - 4) : "";
+    for (auto& c : ext) c = (char)std::tolower((unsigned char)c);
+    if (ext == ".rml") return uxr_form_load_rml(id, ss.str().c_str(), p.c_str());
+    return uxr_form_load_html(id, ss.str().c_str(), dir.c_str());
 }
 void uxr_form_update(int32_t id) {
     Form* f = form(id); if (!f) return;

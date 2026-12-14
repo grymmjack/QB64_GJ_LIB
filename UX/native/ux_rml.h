@@ -22,6 +22,8 @@ int32_t uxr_form_new(int32_t w, int32_t h);     // a form id (1 ..), 0 = failed
 void uxr_form_free(int32_t id);
 void uxr_form_size(int32_t id, int32_t w, int32_t h);
 int32_t uxr_form_load_rml(int32_t id, const char* rml, const char* base_url); // 1 = loaded
+int32_t uxr_form_load_html(int32_t id, const char* html, const char* base_dir); // converted first (see uxr_convert)
+int32_t uxr_form_load_file(int32_t id, const char* path);  // .rml as is, anything else as HTML
 int32_t uxr_form_render(int32_t id, intptr_t dst, int32_t dw, int32_t dh, int32_t force); // 1 = pixels changed
 void uxr_form_update(int32_t id);
 int32_t uxr_form_box(int32_t id, const char* element_id, int32_t what); // 0 x 1 y 2 w 3 h of an element (border box), 4 visible (1 / 0), -1 = none
@@ -57,6 +59,12 @@ void uxr_font_add(const char* family, int32_t style, int32_t weight, int32_t siz
 int32_t uxr_fonts(void);                        // faces loaded
 // an image for a source UX asked for (32-bit QB64 image memory, straight alpha)
 void uxr_image_add(const char* name, intptr_t pixels, int32_t w, int32_t h);
+
+// HTML -> RML (the last conversion's report: one line per thing outside the subset)
+const char* uxr_convert(const char* html, const char* base_dir);
+const char* uxr_convert_report(void);
+const char* uxr_expr(const char* basic);                // a BASIC expression in RmlUi's form ("ERROR: ..." when wrong)
+const char* uxr_statements(const char* basic);          // "A = 1: B = 2" -> "A = 1; B = 2"
 
 // values: the form's data model "ux" - names from its bindings, case-insensitive
 int32_t uxr_values(int32_t id);                         // how many

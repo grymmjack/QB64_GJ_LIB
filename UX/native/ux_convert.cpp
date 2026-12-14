@@ -1,0 +1,895 @@
+// ux_convert.cpp - HTML + CSS forms -> RmlUi's RML + RCSS, BASIC expressions -> RmlUi's.
+//
+// Forms are written as plain HTML (they open in a browser with BROWSER-KIT/ux.js); this
+// turns one into the markup RmlUi reads when it loads:
+//   parse      forgiving HTML5: any case, unquoted / single-quoted / bare attributes, void
+//              elements, optional end tags (p li option tr td th dt dd), entities, comments
+//   values     name= on a control -> a binding (data-value / data-checked) + its first value
+//              in the body's ux-init (hidden inputs are values only); <button toggle>,
+//              role="segmented", <tabs>, <details> get bindings of their own
+//   logic      show-if -> data-if, enable-if -> data-attrif-disabled, on-click / on-change
+//              statements -> data-event-*, {expr} in text -> {{ }}, in attributes -> data-attr-*
+//   structure  loose text beside elements wrapped in <span>, <output> -> <span>, <tabs> /
+//              <details> built from divs, <canvas> a sized placeholder, scripts dropped
+//   css        var(--x) substituted (RmlUi has no custom properties), border styles
+//              dropped (RmlUi draws solid borders only), linked sheets read and inlined
+// Everything it cannot carry over is reported (uxr_convert_report), never fatal.
+//
+// Expressions are BASIC-flavoured: = <> AND OR NOT XOR MOD \ ^ & (join), TRUE = -1,
+// 'text' or "text", functions ABS INT FIX SGN SQR MIN MAX CLAMP ROUND FMT LEN UCASE LCASE
+// LEFT RIGHT MID STR VAL HEX IIF / IF. RmlUi evaluates && || transforms and ?: left to
+// right at one level, so every translated operation is parenthesised.
+#include "ux_rml_internal.h"
+#include "ux_rml.h"
+#include <cctype>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <functional>
+#include <map>
+#include <memory>
+#include <set>
+#include <sstream>
+
+namespace ux {
+
+std::string num_text(double v);
+const char* ux_default_sheet();
+
+// ------------------------------------------------------------------ names
+// a BASIC name -> an RmlUi variable name: letters, digits, _ ; type sigils dropped
+std::string ux_name(const std::string& in) {
+    std::string r;
+    for (char c : in) {
+        if (std::isalnum((unsigned char)c) || c == '_') r += c;
+        else if (std::strchr("$%&!#~`", c)) continue;
+        else r += '_';
+    }
+    if (r.empty() || !std::isalpha((unsigned char)r[0])) r = "v" + r;
+    static const std::set<std::string> reserved = {"it", "it_index", "ev", "true", "false", "size", "literal"}; // RmlUi's
+    std::string l; for (char c : r) l += (char)std::tolower((unsigned char)c);
+    if (reserved.count(l)) r += "_";
+    return r;
+}
+
+static std::string lower(std::string s) { for (auto& c : s) c = (char)std::tolower((unsigned char)c); return s; }
+static std::string upper(std::string s) { for (auto& c : s) c = (char)std::toupper((unsigned char)c); return s; }
+static std::string trim(const std::string& s) {
+    size_t a = 0, b = s.size();
+    while (a < b && std::isspace((unsigned char)s[a])) a++;
+    while (b > a && std::isspace((unsigned char)s[b - 1])) b--;
+    return s.substr(a, b - a);
+}
+static bool is_number(const std::string& s) {
+    std::string t = trim(s);
+    if (t.empty()) return false;
+    char* end = nullptr; std::strtod(t.c_str(), &end);
+    return end && *end == 0;
+}
+
+// ------------------------------------------------------------------ expressions
+struct Expr {
+    std::string src; size_t i = 0; std::string err;
+    explicit Expr(const std::string& s) : src(s) {}
+
+    void ws() { while (i < src.size() && std::isspace((unsigned char)src[i])) i++; }
+    bool kw(const char* k) { // a keyword (whole word, any case)
+        ws(); size_t n = std::strlen(k);
+        if (i + n > src.size()) return false;
+        for (size_t j = 0; j < n; j++) if (std::toupper((unsigned char)src[i + j]) != k[j]) return false;
+        if (i + n < src.size() && (std::isalnum((unsigned char)src[i + n]) || src[i + n] == '_')) return false;
+        i += n; return true;
+    }
+    bool op(const char* o) {
+        ws(); size_t n = std::strlen(o);
+        if (src.compare(i, n, o) != 0) return false;
+        i += n; return true;
+    }
+    void fail(const std::string& m) { if (err.empty()) err = m + " at '" + src.substr(std::min(i, src.size())) + "'"; }
+
+    std::string expr() { return x_xor(); }
+    std::string x_xor() { std::string a = x_or(); while (err.empty() && kw("XOR")) { std::string b = x_or(); a = "xor(" + a + ", " + b + ")"; } return a; }
+    std::string x_or() { std::string a = x_and(); while (err.empty() && kw("OR")) { std::string b = x_and(); a = "(" + a + " || " + b + ")"; } return a; }
+    std::string x_and() { std::string a = x_not(); while (err.empty() && kw("AND")) { std::string b = x_not(); a = "(" + a + " && " + b + ")"; } return a; }
+    std::string x_not() { if (kw("NOT")) return "!(" + x_not() + ")"; return x_rel(); }
+    std::string x_rel() {
+        std::string a = x_add();
+        static const char* ops[][2] = {{"<>", "!="}, {"<=", "<="}, {">=", ">="}, {"=<", "<="}, {"=>", ">="}, {"==", "=="}, {"=", "=="}, {"<", "<"}, {">", ">"}};
+        for (auto& o : ops) if (op(o[0])) { std::string b = x_add(); return "(" + a + " " + o[1] + " " + b + ")"; }
+        return a;
+    }
+    std::string x_add() {
+        std::string a = x_mod();
+        for (;;) {
+            if (err.size()) return a;
+            if (op("+")) { std::string b = x_mod(); a = "(" + a + " + " + b + ")"; }
+            else if (op("&")) { std::string b = x_mod(); a = "join(" + a + ", " + b + ")"; }
+            else { ws(); if (i < src.size() && src[i] == '-') { i++; std::string b = x_mod(); a = "(" + a + " - " + b + ")"; } else return a; }
+        }
+    }
+    std::string x_mod() { std::string a = x_idiv(); while (err.empty() && kw("MOD")) { std::string b = x_idiv(); a = "mod(" + a + ", " + b + ")"; } return a; }
+    std::string x_idiv() { std::string a = x_mul(); while (err.empty() && op("\\")) { std::string b = x_mul(); a = "idiv(" + a + ", " + b + ")"; } return a; }
+    std::string x_mul() {
+        std::string a = x_unary();
+        for (;;) {
+            if (err.size()) return a;
+            if (op("*")) { std::string b = x_unary(); a = "(" + a + " * " + b + ")"; }
+            else if (op("/")) { std::string b = x_unary(); a = "(" + a + " / " + b + ")"; }
+            else return a;
+        }
+    }
+    std::string x_unary() {
+        ws();
+        if (i < src.size() && src[i] == '-') { i++; ws();
+            if (i < src.size() && std::isdigit((unsigned char)src[i])) { std::string n = number(); return "-" + n; }
+            return "(0 - " + x_unary() + ")"; }
+        if (i < src.size() && src[i] == '+') { i++; return x_unary(); }
+        return x_pow();
+    }
+    std::string x_pow() { std::string a = atom(); if (err.empty() && op("^")) { std::string b = x_unary(); a = "pow(" + a + ", " + b + ")"; } return a; }
+    std::string number() {
+        size_t s = i;
+        while (i < src.size() && (std::isdigit((unsigned char)src[i]) || src[i] == '.')) i++;
+        if (i < src.size() && (src[i] == 'e' || src[i] == 'E')) { i++; if (i < src.size() && (src[i] == '+' || src[i] == '-')) i++; while (i < src.size() && std::isdigit((unsigned char)src[i])) i++; }
+        std::string n = src.substr(s, i - s);
+        if (!n.empty() && n[0] == '.') n = "0" + n;
+        while (i < src.size() && std::strchr("!#%&", src[i])) i++; // BASIC literal suffixes
+        return n;
+    }
+    std::string atom() {
+        ws();
+        if (i >= src.size()) { fail("expected a value"); return "0"; }
+        char c = src[i];
+        if (c == '(') { i++; std::string a = expr(); if (!op(")")) fail("expected )"); return "(" + a + ")"; }
+        if (c == '\'' || c == '"') {
+            i++; std::string s;
+            while (i < src.size() && src[i] != c) s += src[i++];
+            if (i >= src.size()) { fail("a string without its closing quote"); return "''"; }
+            i++;
+            std::string q;
+            for (char ch : s) { if (ch == '\'' || ch == '\\') q += '\\'; q += ch; }
+            return "'" + q + "'";
+        }
+        if (std::isdigit((unsigned char)c) || c == '.') return number();
+        if (c == '&' && i + 1 < src.size() && (src[i + 1] == 'H' || src[i + 1] == 'h')) {
+            i += 2; size_t s = i;
+            while (i < src.size() && std::isxdigit((unsigned char)src[i])) i++;
+            return num_text((double)std::strtoll(src.substr(s, i - s).c_str(), nullptr, 16));
+        }
+        if (std::isalpha((unsigned char)c) || c == '_') {
+            size_t s = i;
+            while (i < src.size() && (std::isalnum((unsigned char)src[i]) || src[i] == '_')) i++;
+            while (i < src.size() && std::strchr("$%&!#", src[i]) && !(src[i] == '&' && i + 1 < src.size() && std::isspace((unsigned char)src[i + 1]))) i++;
+            std::string name = src.substr(s, i - s);
+            std::string u = upper(name);
+            while (!u.empty() && std::strchr("$%&!#", u.back())) u.pop_back();
+            ws();
+            if (i < src.size() && src[i] == '(') return call(u);
+            if (u == "TRUE") return "-1";
+            if (u == "FALSE") return "0";
+            return ux_name(name);
+        }
+        fail(std::string("unexpected '") + c + "'");
+        i++;
+        return "0";
+    }
+    std::string call(const std::string& fn) {
+        i++; // (
+        std::vector<std::string> args;
+        ws();
+        if (i < src.size() && src[i] == ')') i++;
+        else for (;;) {
+            args.push_back(expr());
+            if (err.size()) return "0";
+            if (op(",")) continue;
+            if (op(")")) break;
+            fail("expected , or )"); return "0";
+        }
+        auto join = [&](const char* name) {
+            std::string r = std::string(name) + "(";
+            for (size_t k = 0; k < args.size(); k++) r += (k ? ", " : "") + args[k];
+            return r + ")";
+        };
+        struct F { const char* basic; const char* rml; int lo, hi; };
+        static const F fs[] = {
+            {"ABS", "abs", 1, 1}, {"INT", "int", 1, 1}, {"FIX", "fix", 1, 1}, {"SGN", "sgn", 1, 1}, {"SQR", "sqr", 1, 1},
+            {"MIN", "min", 2, 9}, {"MAX", "max", 2, 9}, {"CLAMP", "clamp", 3, 3}, {"ROUND", "round", 1, 1},
+            {"FMT", "format", 2, 2}, {"FORMAT", "format", 2, 2}, {"LEN", "len", 1, 1}, {"UCASE", "to_upper", 1, 1},
+            {"LCASE", "to_lower", 1, 1}, {"LEFT", "left", 2, 2}, {"RIGHT", "right", 2, 2}, {"MID", "mid", 2, 3},
+            {"STR", "str", 1, 1}, {"VAL", "val", 1, 1}, {"HEX", "hex", 1, 1}};
+        if (fn == "IIF" || fn == "IF") {
+            if (args.size() != 3) { fail(fn + " takes 3 values"); return "0"; }
+            return "(" + args[0] + " ? " + args[1] + " : " + args[2] + ")";
+        }
+        for (auto& f : fs) if (fn == f.basic) {
+            if ((int)args.size() < f.lo || (int)args.size() > f.hi) { fail(fn + ": wrong number of values"); return "0"; }
+            if (fn == "FMT" || fn == "FORMAT") return "format(" + args[0] + ", " + args[1] + ", false)";
+            return join(f.rml);
+        }
+        fail("unknown function " + fn);
+        return "0";
+    }
+};
+
+std::string translate_expr(const std::string& basic, std::string& err) {
+    Expr e(basic);
+    std::string r = e.expr();
+    e.ws();
+    if (e.err.empty() && e.i < basic.size()) e.fail("unexpected text");
+    err = e.err;
+    return r;
+}
+
+// "A = 1: B = A + 1" -> "A = 1; B = (A + 1)"
+std::string translate_statements(const std::string& basic, std::string& err) {
+    std::vector<std::string> parts;
+    std::string cur; char q = 0;
+    for (char c : basic) {
+        if (q) { cur += c; if (c == q) q = 0; continue; }
+        if (c == '\'' || c == '"') { q = c; cur += c; continue; }
+        if (c == ':' || c == ';') { parts.push_back(cur); cur.clear(); continue; }
+        cur += c;
+    }
+    parts.push_back(cur);
+    std::string out;
+    err.clear();
+    for (auto& p : parts) {
+        std::string s = trim(p);
+        if (s.empty()) continue;
+        size_t eq = std::string::npos;
+        for (size_t k = 0; k < s.size(); k++) { if (s[k] == '=' ) { eq = k; break; } if (s[k] == '\'' || s[k] == '"') break; }
+        if (eq == std::string::npos || eq == 0) { err = "'" + s + "' is not NAME = value"; return ""; }
+        std::string name = trim(s.substr(0, eq));
+        if (!upper(name).compare(0, 4, "LET ")) name = trim(name.substr(4));
+        std::string e2;
+        std::string v = translate_expr(s.substr(eq + 1), e2);
+        if (e2.size()) { err = e2; return ""; }
+        if (!out.empty()) out += "; ";
+        out += ux_name(name) + " = " + v;
+    }
+    return out;
+}
+
+// ------------------------------------------------------------------ HTML tree
+struct Node {
+    bool text = false;
+    std::string tag, data;                                      // data: text, or raw content
+    std::vector<std::pair<std::string, std::string>> attrs;
+    std::set<std::string> bare;                                 // attributes written without a value
+    std::vector<std::unique_ptr<Node>> kids;
+    Node* parent = nullptr;
+    int line = 0;
+    const std::string* get(const char* n) const { for (auto& a : attrs) if (a.first == n) return &a.second; return nullptr; }
+    bool has(const char* n) const { return get(n) != nullptr; }
+    std::string val(const char* n, const std::string& d = "") const { auto p = get(n); return p ? *p : d; }
+    void drop(const char* n) { for (size_t k = 0; k < attrs.size(); k++) if (attrs[k].first == n) { attrs.erase(attrs.begin() + k); return; } }
+    void set(const char* n, const std::string& v) { for (auto& a : attrs) if (a.first == n) { a.second = v; return; } attrs.emplace_back(n, v); }
+};
+
+static std::string utf8(uint32_t cp) {
+    std::string r;
+    if (cp < 0x80) r += (char)cp;
+    else if (cp < 0x800) { r += (char)(0xC0 | (cp >> 6)); r += (char)(0x80 | (cp & 63)); }
+    else if (cp < 0x10000) { r += (char)(0xE0 | (cp >> 12)); r += (char)(0x80 | ((cp >> 6) & 63)); r += (char)(0x80 | (cp & 63)); }
+    else { r += (char)(0xF0 | (cp >> 18)); r += (char)(0x80 | ((cp >> 12) & 63)); r += (char)(0x80 | ((cp >> 6) & 63)); r += (char)(0x80 | (cp & 63)); }
+    return r;
+}
+
+static std::string entities(const std::string& s) {
+    if (s.find('&') == std::string::npos) return s;
+    static const std::map<std::string, uint32_t> named = {
+        {"amp", '&'}, {"lt", '<'}, {"gt", '>'}, {"quot", '"'}, {"apos", '\''}, {"nbsp", 160}, {"copy", 169},
+        {"reg", 174}, {"deg", 176}, {"plusmn", 177}, {"middot", 183}, {"times", 215}, {"divide", 247},
+        {"ndash", 8211}, {"mdash", 8212}, {"lsquo", 8216}, {"rsquo", 8217}, {"ldquo", 8220}, {"rdquo", 8221},
+        {"bull", 8226}, {"hellip", 8230}, {"larr", 8592}, {"uarr", 8593}, {"rarr", 8594}, {"darr", 8595},
+        {"harr", 8596}, {"check", 10003}, {"trade", 8482}, {"euro", 8364}};
+    std::string r;
+    for (size_t i = 0; i < s.size(); i++) {
+        if (s[i] == '&') {
+            size_t semi = s.find(';', i);
+            if (semi != std::string::npos && semi - i <= 10) {
+                std::string e = s.substr(i + 1, semi - i - 1);
+                if (!e.empty() && e[0] == '#') {
+                    uint32_t cp = (e.size() > 1 && (e[1] == 'x' || e[1] == 'X')) ? (uint32_t)std::strtoul(e.c_str() + 2, nullptr, 16) : (uint32_t)std::strtoul(e.c_str() + 1, nullptr, 10);
+                    if (cp) { r += utf8(cp); i = semi; continue; }
+                } else {
+                    auto it = named.find(e);
+                    if (it != named.end()) { r += utf8(it->second); i = semi; continue; }
+                }
+            }
+        }
+        r += s[i];
+    }
+    return r;
+}
+
+static bool is_void(const std::string& t) {
+    static const std::set<std::string> v = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"};
+    return v.count(t) > 0;
+}
+static bool closes_p(const std::string& t) {
+    static const std::set<std::string> v = {"address", "article", "aside", "blockquote", "details", "div", "dl", "fieldset", "footer", "form",
+        "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "main", "nav", "ol", "p", "pre", "section", "table", "ul", "tabs", "tab"};
+    return v.count(t) > 0;
+}
+
+struct Parser {
+    const std::string& s; size_t i = 0; int line = 1;
+    std::vector<std::string>* report;
+    explicit Parser(const std::string& src, std::vector<std::string>* rep) : s(src), report(rep) {}
+
+    void adv(size_t n) { for (size_t k = 0; k < n && i < s.size(); k++) { if (s[i] == '\n') line++; i++; } }
+    void note(int ln, const std::string& m) { report->push_back("line " + std::to_string(ln) + ": " + m); }
+
+    std::unique_ptr<Node> parse() {
+        auto root = std::make_unique<Node>();
+        root->tag = "#root";
+        std::vector<Node*> open{root.get()};
+        auto add = [&](std::unique_ptr<Node> n) { Node* p = open.back(); n->parent = p; Node* raw = n.get(); p->kids.push_back(std::move(n)); return raw; };
+        auto close_to = [&](const std::string& t) { // pop to t if it is open
+            for (size_t k = open.size(); k-- > 1;) if (open[k]->tag == t) { open.resize(k); return true; }
+            return false;
+        };
+        while (i < s.size()) {
+            if (s.compare(i, 4, "<!--") == 0) { size_t e = s.find("-->", i + 4); adv((e == std::string::npos ? s.size() : e + 3) - i); continue; }
+            if (s.compare(i, 2, "<!") == 0 || s.compare(i, 2, "<?") == 0) { size_t e = s.find('>', i); adv((e == std::string::npos ? s.size() : e + 1) - i); continue; }
+            if (s[i] == '<' && i + 1 < s.size() && s[i + 1] == '/') {
+                size_t e = s.find('>', i);
+                std::string t = lower(trim(s.substr(i + 2, (e == std::string::npos ? s.size() : e) - i - 2)));
+                int ln = line;
+                adv((e == std::string::npos ? s.size() : e + 1) - i);
+                if (!close_to(t) && !is_void(t) && t != "html" && t != "head" && t != "body") note(ln, "</" + t + "> closes nothing (ignored)");
+                continue;
+            }
+            if (s[i] == '<' && i + 1 < s.size() && std::isalpha((unsigned char)s[i + 1])) {
+                auto n = std::make_unique<Node>();
+                n->line = line;
+                size_t k = i + 1;
+                while (k < s.size() && (std::isalnum((unsigned char)s[k]) || s[k] == '-' || s[k] == '_' || s[k] == ':')) k++;
+                n->tag = lower(s.substr(i + 1, k - i - 1));
+                adv(k - i);
+                bool selfclose = false;
+                for (;;) { // attributes
+                    while (i < s.size() && std::isspace((unsigned char)s[i])) adv(1);
+                    if (i >= s.size()) break;
+                    if (s[i] == '>') { adv(1); break; }
+                    if (s[i] == '/' && i + 1 < s.size() && s[i + 1] == '>') { selfclose = true; adv(2); break; }
+                    size_t a = i;
+                    while (i < s.size() && !std::isspace((unsigned char)s[i]) && s[i] != '=' && s[i] != '>' && !(s[i] == '/' && i + 1 < s.size() && s[i + 1] == '>')) adv(1);
+                    std::string an = lower(s.substr(a, i - a));
+                    if (an.empty()) { adv(1); continue; }
+                    while (i < s.size() && std::isspace((unsigned char)s[i])) adv(1);
+                    if (i < s.size() && s[i] == '=') {
+                        adv(1);
+                        while (i < s.size() && std::isspace((unsigned char)s[i])) adv(1);
+                        std::string v;
+                        if (i < s.size() && (s[i] == '"' || s[i] == '\'')) {
+                            char q = s[i]; adv(1); size_t b = i;
+                            while (i < s.size() && s[i] != q) adv(1);
+                            v = s.substr(b, i - b); adv(1);
+                        } else {
+                            size_t b = i;
+                            while (i < s.size() && !std::isspace((unsigned char)s[i]) && s[i] != '>') adv(1);
+                            v = s.substr(b, i - b);
+                        }
+                        if (!n->has(an.c_str())) n->attrs.emplace_back(an, entities(v));
+                    } else if (!n->has(an.c_str())) { n->attrs.emplace_back(an, ""); n->bare.insert(an); }
+                }
+                const std::string t = n->tag;
+                // optional end tags
+                if (closes_p(t) && open.back()->tag == "p") open.pop_back();
+                if (t == "li") { for (size_t q = open.size(); q-- > 1;) { if (open[q]->tag == "li") { open.resize(q); break; } if (open[q]->tag == "ul" || open[q]->tag == "ol") break; } }
+                if (t == "option") { if (open.back()->tag == "option") open.pop_back(); }
+                if (t == "dt" || t == "dd") { if (open.back()->tag == "dt" || open.back()->tag == "dd") open.pop_back(); }
+                if (t == "tr") { for (size_t q = open.size(); q-- > 1;) { if (open[q]->tag == "tr") { open.resize(q); break; } if (open[q]->tag == "table") break; } }
+                if (t == "td" || t == "th") { for (size_t q = open.size(); q-- > 1;) { if (open[q]->tag == "td" || open[q]->tag == "th") { open.resize(q); break; } if (open[q]->tag == "tr" || open[q]->tag == "table") break; } }
+                if (t == "script" || t == "style" || t == "textarea" || t == "title") { // raw content
+                    std::string endtag = "</" + t;
+                    size_t e = i;
+                    for (;;) {
+                        e = s.find("</", e);
+                        if (e == std::string::npos || lower(s.substr(e, endtag.size())) == endtag) break;
+                        e += 2;
+                    }
+                    if (e == std::string::npos) e = s.size();
+                    n->data = s.substr(i, e - i);
+                    if (t == "textarea" || t == "title") n->data = entities(n->data);
+                    adv(e - i);
+                    size_t gt = s.find('>', i);
+                    adv((gt == std::string::npos ? s.size() : gt + 1) - i);
+                    add(std::move(n));
+                    continue;
+                }
+                Node* raw = add(std::move(n));
+                if (!is_void(t) && !selfclose) open.push_back(raw);
+                continue;
+            }
+            // text
+            size_t e = s.find('<', i + 1);
+            if (s[i] != '<') e = s.find('<', i);
+            if (e == std::string::npos) e = s.size();
+            auto n = std::make_unique<Node>();
+            n->text = true; n->line = line; n->data = entities(s.substr(i, e - i));
+            adv(e - i);
+            add(std::move(n));
+        }
+        return root;
+    }
+};
+
+// ------------------------------------------------------------------ CSS
+struct Css {
+    std::map<std::string, std::string> vars;
+    std::vector<std::string>* report;
+    std::string where;
+
+    static std::string strip_comments(const std::string& s) {
+        std::string r;
+        for (size_t i = 0; i < s.size(); i++) {
+            if (s.compare(i, 2, "/*") == 0) { size_t e = s.find("*/", i + 2); if (e == std::string::npos) break; i = e + 1; continue; }
+            r += s[i];
+        }
+        return r;
+    }
+    std::string subst(const std::string& v, int depth = 0) {
+        std::string r = v;
+        for (size_t p = r.find("var("); p != std::string::npos && depth < 20; p = r.find("var(", p)) {
+            int lvl = 0; size_t e = p + 4;
+            for (; e < r.size(); e++) { if (r[e] == '(') lvl++; else if (r[e] == ')') { if (lvl == 0) break; lvl--; } }
+            if (e >= r.size()) break;
+            std::string inside = r.substr(p + 4, e - p - 4);
+            size_t comma = inside.find(',');
+            std::string name = trim(inside.substr(0, comma)), fb = comma == std::string::npos ? "" : trim(inside.substr(comma + 1));
+            auto it = vars.find(name);
+            std::string rep = it != vars.end() ? it->second : fb;
+            if (it == vars.end() && fb.empty()) report->push_back(where + ": var(" + name + ") is not defined");
+            rep = subst(rep, depth + 1);
+            r.replace(p, e - p + 1, rep);
+            p += rep.size();
+        }
+        return r;
+    }
+    std::string decl(const std::string& prop, const std::string& value) {
+        std::string p = lower(trim(prop)), v = subst(trim(value));
+        if (p.rfind("border", 0) == 0 && p.find("radius") == std::string::npos && p.find("color") == std::string::npos && p.find("width") == std::string::npos) {
+            if (p.size() > 6 && p.find("style") != std::string::npos) return ""; // border-style: solid only
+            std::istringstream in(v); std::string w, out;
+            static const std::set<std::string> styles = {"solid", "dashed", "dotted", "double", "groove", "ridge", "inset", "outset", "hidden"};
+            while (in >> w) {
+                std::string lw = lower(w);
+                if (styles.count(lw)) { if (lw != "solid") report->push_back(where + ": " + p + ": " + lw + " borders are drawn solid"); continue; }
+                if (lw == "none") w = "0px";
+                out += (out.empty() ? "" : " ") + w;
+            }
+            v = out;
+        }
+        return p + ": " + v + ";";
+    }
+    std::string block(const std::string& body) { // declarations
+        std::string out; std::string cur; int lvl = 0;
+        auto flush = [&]() {
+            std::string d = trim(cur); cur.clear();
+            if (d.empty()) return;
+            size_t c = d.find(':');
+            if (c == std::string::npos) return;
+            std::string p = trim(d.substr(0, c));
+            if (p.rfind("--", 0) == 0) return; // custom properties were collected
+            std::string x = decl(p, d.substr(c + 1));
+            if (!x.empty()) out += (out.empty() ? "" : " ") + x;
+        };
+        for (char ch : body) {
+            if (ch == '(') lvl++; else if (ch == ')') lvl--;
+            if (ch == ';' && lvl == 0) flush(); else cur += ch;
+        }
+        flush();
+        return out;
+    }
+    void collect(const std::string& css) { // custom properties anywhere (last wins)
+        std::string s = strip_comments(css);
+        for (size_t p = s.find("--"); p != std::string::npos; p = s.find("--", p + 2)) {
+            if (p > 0 && !(std::isspace((unsigned char)s[p - 1]) || s[p - 1] == '{' || s[p - 1] == ';')) continue;
+            size_t c = s.find(':', p), e = s.find_first_of(";}", p);
+            if (c == std::string::npos || e == std::string::npos || c > e) continue;
+            vars[trim(s.substr(p, c - p))] = trim(s.substr(c + 1, e - c - 1));
+        }
+    }
+    std::string sheet(const std::string& css) {
+        std::string s = strip_comments(css), out;
+        size_t i = 0;
+        while (i < s.size()) {
+            size_t ob = s.find('{', i);
+            if (ob == std::string::npos) break;
+            std::string sel = trim(s.substr(i, ob - i));
+            int lvl = 1; size_t e = ob + 1;
+            for (; e < s.size() && lvl; e++) { if (s[e] == '{') lvl++; else if (s[e] == '}') lvl--; }
+            std::string body = s.substr(ob + 1, e - ob - 2);
+            i = e;
+            if (sel.rfind("@media", 0) == 0) { std::string inner = sheet(body); if (!inner.empty()) out += sel + " {\n" + inner + "}\n"; continue; }
+            if (sel.rfind("@keyframes", 0) == 0 || sel.rfind("@font-face", 0) == 0) { out += sel + " {" + body + "}\n"; continue; }
+            if (sel.rfind("@", 0) == 0) { report->push_back(where + ": " + sel.substr(0, sel.find(' ')) + " is not supported (dropped)"); continue; }
+            std::string decls = block(body);
+            if (decls.empty()) continue;
+            out += sel + " { " + decls + " }\n";
+        }
+        return out;
+    }
+};
+
+// ------------------------------------------------------------------ the conversion
+struct Converter {
+    std::vector<std::string> report;
+    std::vector<std::string> init;      // NAME=k:value entries
+    std::set<std::string> init_names;
+    std::string head_title, styles, base_dir;
+    int serial = 0;
+    Css css;
+
+    Converter() { css.report = &report; }
+
+    void note(const Node* n, const std::string& m) { report.push_back("line " + std::to_string(n ? n->line : 0) + ": " + m); }
+
+    static std::string esc_attr(const std::string& s) {
+        std::string r;
+        for (char c : s) { if (c == '&') r += "&amp;"; else if (c == '<') r += "&lt;"; else if (c == '"') r += "&quot;"; else r += c; }
+        return r;
+    }
+    static std::string esc_text(const std::string& s) {
+        std::string r;
+        for (char c : s) { if (c == '&') r += "&amp;"; else if (c == '<') r += "&lt;"; else if (c == '>') r += "&gt;"; else r += c; }
+        return r;
+    }
+    static std::string pct(const std::string& s) {
+        std::string r; char b[4];
+        for (unsigned char c : s) { if (c == '%' || c == ';' || c < 32) { std::snprintf(b, sizeof b, "%%%02X", c); r += b; } else r += (char)c; }
+        return r;
+    }
+    void value(const std::string& name, bool num, const std::string& v) {
+        std::string k = lower(name);
+        if (init_names.count(k)) return;
+        init_names.insert(k);
+        init.push_back(name + "=" + (num ? "n:" : "s:") + pct(num ? (is_number(v) ? trim(v) : "0") : v));
+    }
+    std::string lit(const std::string& v) {
+        if (is_number(v)) return trim(v);
+        std::string q; for (char ch : v) { if (ch == '\'' || ch == '\\') q += '\\'; q += ch; }
+        return "'" + q + "'";
+    }
+    std::string expr(const Node* n, const std::string& what, const std::string& src) {
+        std::string err, r = translate_expr(src, err);
+        if (!err.empty()) { note(n, what + "=\"" + src + "\": " + err); return ""; }
+        return r;
+    }
+    std::string text_of(const Node* n) {
+        if (n->text) return n->data;
+        std::string r; for (auto& k : n->kids) r += text_of(k.get());
+        return r;
+    }
+
+    // "{A} PX" -> an RmlUi expression giving the text; plain = no braces
+    std::string templ(const Node* n, const std::string& what, const std::string& s, bool& plain) {
+        plain = s.find('{') == std::string::npos;
+        if (plain) return "";
+        std::string out; size_t i = 0;
+        auto add = [&](const std::string& piece) { out = out.empty() ? piece : "(" + out + " + " + piece + ")"; };
+        while (i < s.size()) {
+            size_t a = s.find('{', i);
+            if (a == std::string::npos) { add(lit_str(s.substr(i))); break; }
+            if (a > i) add(lit_str(s.substr(i, a - i)));
+            size_t b = s.find('}', a);
+            if (b == std::string::npos) { add(lit_str(s.substr(a))); break; }
+            std::string e = expr(n, what, s.substr(a + 1, b - a - 1));
+            add(e.empty() ? "''" : (s.size() == b - a + 1 ? e : "str(" + e + ")"));
+            i = b + 1;
+        }
+        return out;
+    }
+    static std::string lit_str(const std::string& v) {
+        std::string q; for (char ch : v) { if (ch == '\'' || ch == '\\') q += '\\'; q += ch; }
+        return "'" + q + "'";
+    }
+
+    // text with {expr} -> text with {{ }}
+    std::string text(const Node* n, const std::string& s) {
+        std::string out; size_t i = 0;
+        while (i < s.size()) {
+            size_t a = s.find('{', i);
+            if (a == std::string::npos) { out += esc_text(s.substr(i)); break; }
+            out += esc_text(s.substr(i, a - i));
+            size_t b = s.find('}', a);
+            if (b == std::string::npos) { out += esc_text(s.substr(a)); break; }
+            std::string e = expr(n, "{...}", s.substr(a + 1, b - a - 1));
+            out += e.empty() ? esc_text(s.substr(a, b - a + 1)) : "{{ str(" + e + ") }}";
+            i = b + 1;
+        }
+        return out;
+    }
+
+    void head(Node* n) {
+        for (auto& k : n->kids) {
+            Node* c = k.get();
+            if (c->text) continue;
+            if (c->tag == "title") head_title = trim(c->data);
+            else if (c->tag == "style") styles += css.sheet(c->data);
+            else if (c->tag == "link") link(c);
+            else if (c->tag == "script") script(c);
+            else if (c->tag == "meta" || c->tag == "base") {}
+            else if (c->tag == "head") head(c);
+            else note(c, "<" + c->tag + "> in <head> is ignored");
+        }
+    }
+    void script(Node* c) {
+        std::string src = lower(c->val("src"));
+        if (src.size() >= 5 && src.compare(src.size() - 5, 5, "ux.js") == 0) return; // the browser kit
+        note(c, "<script> is ignored (forms use show-if / {expr} / action)");
+    }
+    void link(Node* c) {
+        if (lower(c->val("rel")) != "stylesheet") return;
+        std::string href = c->val("href"), lh = lower(href);
+        if (lh.size() >= 6 && lh.compare(lh.size() - 6, 6, "ux.css") == 0) return; // the default sheet stands in
+        std::string path = href;
+        if (!(path.size() && (path[0] == '/' || (path.size() > 2 && path[1] == ':'))) && !base_dir.empty()) path = base_dir + "/" + href;
+        std::ifstream f(path, std::ios::binary);
+        if (!f) { note(c, "stylesheet " + href + " not found"); return; }
+        std::stringstream ss; ss << f.rdbuf();
+        std::string old = css.where; css.where = href;
+        css.collect(ss.str());
+        styles += css.sheet(ss.str());
+        css.where = old;
+    }
+
+    std::string attrs_out(Node* n) {
+        std::string out;
+        for (auto& a : n->attrs) {
+            const std::string& k = a.first; const std::string& v = a.second;
+            if (k == "show-if") { std::string e = expr(n, k, v); if (!e.empty()) out += " data-if=\"" + esc_attr(e) + "\""; continue; }
+            if (k == "enable-if") { std::string e = expr(n, k, v); if (!e.empty()) out += " data-attrif-disabled=\"" + esc_attr("!(" + e + ")") + "\""; continue; }
+            if (k == "on-click" || k == "on-change") {
+                std::string err, st = translate_statements(v, err);
+                if (!err.empty()) { note(n, k + "=\"" + v + "\": " + err); continue; }
+                out += " data-event-" + k.substr(3) + "=\"" + esc_attr(st) + "\"";
+                continue;
+            }
+            if (k == "checked-if" || k == "value-if") { note(n, k + " is not supported yet"); continue; }
+            if (k == "hidden") { out += " style=\"display: none;\""; continue; }
+            if (k == "style") { std::string old = css.where; css.where = "style=\"" + v + "\""; out += " style=\"" + esc_attr(css.block(v)) + "\""; css.where = old; continue; }
+            if (k.rfind("data-", 0) == 0) { out += " " + k + "=\"" + esc_attr(v) + "\""; continue; }
+            bool plain;
+            std::string t = templ(n, k, v, plain);
+            if (!plain) { if (!t.empty()) out += " data-attr-" + k + "=\"" + esc_attr(t) + "\""; continue; }
+            out += " " + k + "=\"" + esc_attr(n->bare.count(k) ? k : v) + "\"";
+        }
+        return out;
+    }
+
+    void klass(Node* n, const std::string& c) { std::string k = trim(n->val("class") + " " + c); n->set("class", k); }
+
+    void element(Node* n, std::string& out) {
+        const std::string t = n->tag;
+        if (t == "script") { script(n); return; }
+        if (t == "style") { styles += css.sheet(n->data); return; }
+        if (t == "link") { link(n); return; }
+        if (t == "meta" || t == "title" || t == "head") { if (t == "head") head(n); else if (t == "title") head_title = trim(n->data); return; }
+        if (t == "html" || t == "body" || t == "#root") { children(n, out); return; }
+
+        std::string name = n->has("name") ? ux_name(n->val("name")) : "";
+        if (t == "input") {
+            std::string ty = lower(n->val("type", "text"));
+            if (ty == "hidden") { if (!name.empty()) value(name, is_number(n->val("value")), n->val("value")); return; }
+            if (!name.empty()) {
+                if (ty == "range") { value(name, true, n->val("value", n->has("min") && n->has("max") ? num_text((std::atof(n->val("min").c_str()) + std::atof(n->val("max").c_str())) / 2) : "50")); n->set("data-value", name); }
+                else if (ty == "checkbox") { value(name, true, n->has("checked") ? "-1" : "0"); n->set("data-checked", name); if (n->has("switch")) { n->drop("switch"); klass(n, "ux-switch"); } }
+                else if (ty == "radio") { if (n->has("checked")) value(name, false, n->val("value")); n->set("data-checked", name); }
+                else if (ty == "submit" || ty == "button" || ty == "reset") {}
+                else {
+                    bool num = ty == "number";
+                    if (ty != "text" && ty != "password") {
+                        if (ty == "number") klass(n, "ux-number");
+                        else note(n, "<input type=\"" + ty + "\"> is a text field for now");
+                        n->set("type", "text");
+                    }
+                    value(name, num, n->val("value"));
+                    n->set("data-value", name);
+                }
+                if (n->has("checked") && ty != "checkbox" && ty != "radio") n->drop("checked");
+            }
+            out += "<input" + attrs_out(n) + "/>";
+            return;
+        }
+        if (t == "select" && !name.empty()) {
+            std::string first, chosen; bool have = false;
+            std::function<void(Node*)> opts = [&](Node* p) {
+                for (auto& k : p->kids) {
+                    if (k->text) continue;
+                    if (k->tag == "option") {
+                        if (!k->has("value")) k->set("value", trim(text_of(k.get())));
+                        if (!have) { first = k->val("value"); have = true; }
+                        if (k->has("selected")) chosen = k->val("value");
+                    } else opts(k.get());
+                }
+            };
+            opts(n);
+            value(name, false, chosen.empty() ? first : chosen);
+            n->set("data-value", name);
+        }
+        if (t == "textarea") {
+            if (!name.empty()) { value(name, false, n->data); n->set("data-value", name); }
+            out += "<textarea" + attrs_out(n) + "></textarea>";
+            return;
+        }
+        if (t == "button" && n->has("toggle")) {
+            if (name.empty()) name = "uxB" + std::to_string(++serial);
+            value(name, true, (n->has("checked") || n->has("pressed")) ? "-1" : "0");
+            n->drop("toggle"); n->drop("pressed"); n->drop("checked");
+            n->set("data-event-click", name + " = !" + name);
+            n->set("data-class-checked", name);
+            klass(n, "ux-toggle");
+        }
+        if (lower(n->val("role")) == "segmented") {
+            if (name.empty()) name = "uxS" + std::to_string(++serial);
+            std::string first, chosen;
+            for (auto& k : n->kids) {
+                if (k->text || k->tag != "button") continue;
+                std::string v = k->has("value") ? k->val("value") : trim(text_of(k.get()));
+                if (first.empty()) first = v;
+                if (k->has("checked") || k->has("selected")) { chosen = v; k->drop("checked"); k->drop("selected"); }
+                k->set("data-event-click", name + " = " + lit(v));
+                k->set("data-class-checked", name + " == " + lit(v));
+            }
+            std::string v0 = chosen.empty() ? first : chosen;
+            value(name, is_number(v0), v0);
+            klass(n, "ux-segmented");
+        }
+        if (t == "output") { n->tag = "span"; klass(n, "ux-output"); }
+        if (t == "details") { details(n, out); return; }
+        if (t == "tabs") { tabs(n, name, out); return; }
+        if (t == "canvas") {
+            note(n, "<canvas> is a placeholder for now");
+            std::string st = "width: " + n->val("width", "300") + "px; height: " + n->val("height", "150") + "px;";
+            n->drop("width"); n->drop("height");
+            n->set("style", st + " " + n->val("style"));
+            n->tag = "div"; klass(n, "ux-canvas");
+        }
+        if (n->has("name") && t != "input" && t != "select" && t != "textarea" && t != "button" && t != "a") n->drop("name");
+        out += "<" + n->tag + attrs_out(n);
+        if (is_void(n->tag)) { out += "/>"; return; }
+        out += ">";
+        children(n, out);
+        out += "</" + n->tag + ">";
+    }
+
+    void details(Node* n, std::string& out) {
+        std::string v = "uxD" + std::to_string(++serial);
+        value(v, true, n->has("open") ? "-1" : "0");
+        n->drop("open");
+        klass(n, "ux-details");
+        n->tag = "div";
+        out += "<div" + attrs_out(n) + ">";
+        Node* summary = nullptr;
+        for (auto& k : n->kids) if (!k->text && k->tag == "summary") { summary = k.get(); break; }
+        out += "<div class=\"ux-summary\" data-class-open=\"" + v + "\" data-event-click=\"" + v + " = !" + v + "\">";
+        if (summary) children(summary, out); else out += "DETAILS";
+        out += "</div><div class=\"ux-details-body\" data-if=\"" + v + "\">";
+        for (auto& k : n->kids) if (k.get() != summary) node(k.get(), out, n);
+        out += "</div></div>";
+    }
+
+    void tabs(Node* n, std::string name, std::string& out) {
+        if (name.empty()) name = "uxT" + std::to_string(++serial);
+        std::vector<Node*> tabs;
+        for (auto& k : n->kids) if (!k->text && k->tag == "tab") tabs.push_back(k.get());
+        std::string first, chosen;
+        for (auto* tb : tabs) {
+            std::string v = tb->has("value") ? tb->val("value") : tb->val("label");
+            if (first.empty()) first = v;
+            if (tb->has("selected") || tb->has("checked")) chosen = v;
+        }
+        std::string v0 = chosen.empty() ? first : chosen;
+        value(name, is_number(v0), v0);
+        n->drop("name");
+        klass(n, "ux-tabs");
+        n->tag = "div";
+        out += "<div" + attrs_out(n) + "><div class=\"ux-tabbar\">";
+        for (auto* tb : tabs) {
+            std::string v = tb->has("value") ? tb->val("value") : tb->val("label");
+            out += "<div class=\"ux-tab\" data-class-active=\"" + esc_attr(name + " == " + lit(v)) + "\" data-event-click=\"" + esc_attr(name + " = " + lit(v)) + "\">" + esc_text(tb->val("label", v)) + "</div>";
+        }
+        out += "</div>";
+        for (auto* tb : tabs) {
+            std::string v = tb->has("value") ? tb->val("value") : tb->val("label");
+            tb->drop("label"); tb->drop("value"); tb->drop("selected"); tb->drop("checked");
+            klass(tb, "ux-tabpanel");
+            tb->tag = "div";
+            tb->set("data-if", name + " == " + lit(v));
+            out += "<div" + attrs_out(tb) + ">";
+            children(tb, out);
+            out += "</div>";
+        }
+        out += "</div>";
+    }
+
+    void node(Node* k, std::string& out, Node* parent) {
+        if (k->text) {
+            bool ws = trim(k->data).empty();
+            bool siblings = false;
+            for (auto& s : parent->kids) if (!s->text) { siblings = true; break; }
+            if (!ws && siblings && parent->tag != "#root") out += "<span>" + text(k, k->data) + "</span>";
+            else out += text(k, k->data);
+            return;
+        }
+        element(k, out);
+    }
+    void children(Node* n, std::string& out) { for (auto& k : n->kids) node(k.get(), out, n); }
+
+    std::string run(const std::string& html) {
+        Parser p(html, &report);
+        auto root = p.parse();
+        // the custom properties first: every sheet and style attribute uses them
+        css.collect(ux_default_sheet());
+        std::function<void(Node*)> pre = [&](Node* n) {
+            if (n->tag == "style") css.collect(n->data);
+            for (auto& k : n->kids) pre(k.get());
+        };
+        pre(root.get());
+        // where the body is (a fragment is all body)
+        std::function<Node*(Node*)> find = [&](Node* n) -> Node* {
+            if (n->tag == "body") return n;
+            for (auto& k : n->kids) if (!k->text) { if (Node* b = find(k.get())) return b; }
+            return nullptr;
+        };
+        std::function<Node*(Node*)> findh = [&](Node* n) -> Node* {
+            if (n->tag == "head") return n;
+            for (auto& k : n->kids) if (!k->text && k->tag != "body") { if (Node* b = findh(k.get())) return b; }
+            return nullptr;
+        };
+        Node* h = findh(root.get());
+        if (h) head(h);
+        Node* body = find(root.get());
+        std::string content;
+        if (body) children(body, content);
+        else for (auto& k : root->kids) if (k->tag != "head" && k->tag != "html") node(k.get(), content, root.get()); else if (k->tag == "html") { for (auto& c : k->kids) if (c->tag != "head") node(c.get(), content, k.get()); }
+        std::string body_attrs = body ? attrs_out(body) : "";
+        std::string init_s;
+        for (auto& e : init) init_s += (init_s.empty() ? "" : ";") + e;
+        std::string r = "<rml>\n<head>\n";
+        if (!head_title.empty()) r += "<title>" + esc_text(head_title) + "</title>\n";
+        css.where = "the default sheet";
+        r += "<style>\n" + css.sheet(ux_default_sheet()) + "</style>\n";
+        if (!styles.empty()) r += "<style>\n" + styles + "</style>\n";
+        r += "</head>\n<body data-model=\"ux\"" + body_attrs;
+        if (!init_s.empty()) r += " ux-init=\"" + esc_attr(init_s) + "\"";
+        r += ">\n" + content + "\n</body>\n</rml>\n";
+        return r;
+    }
+};
+
+static std::string last_report;
+
+std::string convert_html(const std::string& html, const std::string& base_dir) {
+    Converter c;
+    c.base_dir = base_dir;
+    std::string r = c.run(html);
+    last_report.clear();
+    for (auto& l : c.report) last_report += l + "\n";
+    return r;
+}
+
+} // namespace ux
+
+using namespace ux;
+
+extern "C" {
+
+const char* uxr_convert(const char* html, const char* base_dir) {
+    return ret(convert_html(html ? html : "", base_dir ? base_dir : ""));
+}
+const char* uxr_convert_report(void) { return ret(last_report); }
+const char* uxr_expr(const char* basic) {
+    std::string err, r = translate_expr(basic ? basic : "", err);
+    return ret(err.empty() ? r : "ERROR: " + err);
+}
+const char* uxr_statements(const char* basic) {
+    std::string err, r = translate_statements(basic ? basic : "", err);
+    return ret(err.empty() ? r : "ERROR: " + err);
+}
+
+} // extern "C"
