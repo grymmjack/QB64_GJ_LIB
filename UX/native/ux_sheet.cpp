@@ -1,43 +1,146 @@
-// ux_sheet.cpp - the default stylesheet every converted form starts with (RmlUi has no
-// user-agent sheet: without this even <p> is inline). UX-12 fills in every control's parts;
-// the --ux-* values are substituted by the converter (RmlUi has no custom properties).
+// ux_sheet.cpp - the default stylesheet every converted form starts with.
+//
+// RmlUi has no user-agent sheet (without one even <p> is inline), so this is HTML's
+// defaults plus every control's parts, matching BROWSER-KIT/ux.css part for part so a
+// form looks the same in the browser preview and in UX. A host maps its theme onto the
+// --ux-* values (the converter substitutes them: RmlUi has no custom properties).
+// RmlUi differences handled here: no ::before (the switch knob and the select arrow are
+// text decorators - CP437 glyphs, so QB64's own VGA font has them; a checked radio is a
+// thick border round an accent fill), no outline (focus
+// shows on the border), scrollbars need explicit parts, inputs carry their type as a
+// class (input.range).
 #include "ux_rml_internal.h"
 
 namespace ux {
 const char* ux_default_sheet() {
     return R"CSS(
 :root {
-    --ux-font: QB64 16; --ux-font-size: 16px;
-    --ux-fg: #d8d8d8; --ux-bg: #1e1f24; --ux-muted: #8a8c94; --ux-accent: #e08a2c;
-    --ux-field: #121317; --ux-border: #4a4c55; --ux-hover: #2c2e36; --ux-gap: 4px;
+    --ux-font: QB64 16;
+    --ux-font-size: 16px;
+    --ux-bg: #1e1f24;
+    --ux-fg: #d8d8d8;
+    --ux-dim: #8a8a8a;
+    --ux-field: #121317;
+    --ux-border: #4a4c55;
+    --ux-button: #33353d;
+    --ux-button-hover: #40434d;
+    --ux-accent: #e08a2c;
+    --ux-accent-fg: #000000;
+    --ux-danger: #c04040;
+    --ux-selection: #e08a2c66;
+    --ux-radius: 0px;
+    --ux-gap: 6px;
+    --ux-row-height: 20px;
+    --ux-scrollbar: 10px;
 }
-body { display: block; font-family: var(--ux-font); font-size: var(--ux-font-size); color: var(--ux-fg); background-color: var(--ux-bg); padding: 6px; }
-div, p, form, header, footer, aside, main, section, nav, article, fieldset, legend, h1, h2, h3, h4, h5, h6, ul, ol, li, dl, dt, dd, pre, blockquote, hr, tab, tabs { display: block; }
-p { margin: 0 0 var(--ux-gap) 0; }
-h1, h2, h3, h4, h5, h6 { margin: 6px 0 4px 0; color: var(--ux-accent); }
-b, strong { font-weight: bold; } i, em { font-style: italic; }
+* { box-sizing: border-box; }
+body { display: block; font-family: var(--ux-font); font-size: var(--ux-font-size); color: var(--ux-fg); background-color: var(--ux-bg); }
+div, p, form, header, footer, aside, main, section, nav, article, fieldset, legend, h1, h2, h3, h4, h5, h6,
+ul, ol, li, dl, dt, dd, pre, blockquote, hr, figure, figcaption, address { display: block; }
+span, b, strong, i, em, u, code, kbd, small, sub, sup, label, a { display: inline; }
+form { background-color: var(--ux-bg); }
+h1, h2, h3, h4, h5, h6 { margin: 8px 0 4px 0; font-weight: bold; }
+p { margin: 4px 0; }
+b, strong { font-weight: bold; }
+i, em { font-style: italic; }
+u { text-decoration: underline; }
+a { color: var(--ux-accent); text-decoration: underline; }
 pre { white-space: pre; }
-hr { height: 1px; background-color: var(--ux-border); margin: 4px 0; }
-input, select, button, textarea { display: inline-block; }
-input.text, input.password, textarea { background-color: var(--ux-field); border: 1px var(--ux-border); padding: 1px 3px; height: 18px; min-width: 60px; }
-input.checkbox, input.radio { width: 14px; height: 14px; border: 1px var(--ux-border); background-color: var(--ux-field); }
-input.checkbox:checked, input.radio:checked { background-color: var(--ux-accent); }
-input.range { height: 14px; min-width: 80px; }
+code, kbd { background-color: var(--ux-field); padding: 0 3px; }
+kbd { border: 1px var(--ux-border); }
+small { font-size: 0.85em; }
+hr { height: 1px; background-color: var(--ux-border); margin: 6px 0; }
+ul, ol { margin: 4px 0; padding-left: 16px; }
+img { display: inline-block; }
+table { display: table; }
+tr { display: table-row; }
+td, th { display: table-cell; padding: 1px 4px; }
+th { font-weight: bold; }
+
+/* buttons */
+button, input.submit, input.button, input.reset { display: inline-block; color: var(--ux-fg); background-color: var(--ux-button);
+    border: 1px var(--ux-border); border-radius: var(--ux-radius); padding: 1px 8px; min-height: var(--ux-row-height);
+    text-align: center; vertical-align: middle; }
+button:hover, input.submit:hover, input.button:hover { background-color: var(--ux-button-hover); }
+button:active, button.checked, input.submit:active, input.button:active { background-color: var(--ux-accent); color: var(--ux-accent-fg); }
+button:disabled, button[disabled], input:disabled { color: var(--ux-dim); background-color: var(--ux-button); }
+button.primary, button[action=submit], input.submit { border-color: var(--ux-accent); }
+button.danger { border-color: var(--ux-danger); }
+
+/* fields */
+input, select, textarea { display: inline-block; vertical-align: middle; }
+input.text, input.password, textarea, select { color: var(--ux-fg); background-color: var(--ux-field); border: 1px var(--ux-border);
+    border-radius: var(--ux-radius); padding: 1px 4px; min-height: var(--ux-row-height); width: 160px; }
+input.text:focus, input.password:focus, textarea:focus, select:focus { border-color: var(--ux-accent); }
+input.text:placeholder-shown, input.password:placeholder-shown, textarea:placeholder-shown { color: var(--ux-dim); }
+input.text selection, input.password selection, textarea selection { background-color: var(--ux-selection); color: var(--ux-fg); }
+input.ux-number { width: 6em; }
+textarea { height: 64px; }
+
+/* checkbox, radio, switch */
+input.checkbox, input.radio { width: 14px; height: 14px; border: 1px var(--ux-border); background-color: var(--ux-field); margin-right: 4px; }
+input.radio { border-radius: 7px; }
+input.checkbox:hover, input.radio:hover { border-color: var(--ux-accent); }
+input.checkbox:checked { background-color: var(--ux-accent); border-color: var(--ux-accent); }
+input.radio:checked { background-color: var(--ux-accent); border: 4px var(--ux-field); } /* a dot: no glyph needed (QB64's VGA font has no check or circle) */
+input.checkbox.ux-switch { width: 32px; height: 16px; decorator: text("■" var(--ux-dim) left center); padding: 0 1px; }
+input.checkbox.ux-switch:checked { background-color: var(--ux-accent); decorator: text("■" var(--ux-accent-fg) right center); }
+
+/* range */
+input.range { width: 160px; height: 14px; }
 input.range slidertrack { background-color: var(--ux-field); border: 1px var(--ux-border); }
 input.range sliderbar { width: 8px; background-color: var(--ux-accent); }
+input.range sliderbar:hover, input.range sliderbar:active { background-color: var(--ux-fg); }
 input.range sliderarrowdec, input.range sliderarrowinc { width: 0px; height: 0px; }
-button { padding: 1px 8px; border: 1px var(--ux-border); background-color: var(--ux-field); text-align: center; }
-button:hover { background-color: var(--ux-hover); }
-button.checked { background-color: var(--ux-accent); color: #000000; }
-select { background-color: var(--ux-field); border: 1px var(--ux-border); height: 18px; min-width: 60px; padding: 1px 3px; }
-select selectbox { background-color: var(--ux-field); border: 1px var(--ux-border); }
-select selectbox option:hover { background-color: var(--ux-hover); }
-.ux-tabbar { display: flex; margin-bottom: 4px; }
-.ux-tab { padding: 2px 8px; border: 1px var(--ux-border); margin-right: 2px; }
-.ux-tab.active { background-color: var(--ux-accent); color: #000000; }
-.ux-summary { color: var(--ux-accent); }
-.ux-details-body { padding-left: 8px; }
-.ux-canvas { display: block; border: 1px var(--ux-border); }
+
+/* select */
+select selectvalue { margin-right: 14px; }
+select selectarrow { width: 14px; decorator: text("▼" var(--ux-dim) center center); }
+select selectbox { background-color: var(--ux-field); border: 1px var(--ux-border); margin-top: 1px; }
+select selectbox option { padding: 1px 4px; }
+select selectbox option:hover, select selectbox option:checked { background-color: var(--ux-accent); color: var(--ux-accent-fg); }
+
+/* progress */
+progress { display: inline-block; width: 160px; height: 12px; background-color: var(--ux-field); border: 1px var(--ux-border); }
+progress fill { background-color: var(--ux-accent); }
+
+/* groups */
+fieldset { border: 1px var(--ux-border); margin: 6px 0; padding: 4px 8px; }
+legend { padding: 0 4px; color: var(--ux-dim); }
+.ux-details { margin: 4px 0; }
+.ux-summary { padding: 2px 0; }
+.ux-summary:hover { color: var(--ux-accent); }
+.ux-twisty { color: var(--ux-dim); }
+.ux-details-body { margin-left: 12px; }
+
+/* segmented + radio groups */
+.ux-segmented { display: inline-flex; }
+.ux-segmented > button { margin-left: -1px; }
+[role=radiogroup] { display: inline-flex; gap: var(--ux-gap); }
+label { display: inline-block; }
+
+/* tabs */
+.ux-tabs { display: flex; flex-direction: column; }
+.ux-tabbar { display: flex; border-bottom: 1px var(--ux-border); flex: 0 0 auto; margin-bottom: 4px; }
+.ux-tab { display: block; color: var(--ux-fg); background-color: var(--ux-button); border: 1px var(--ux-border); border-bottom-width: 0px;
+    padding: 1px 8px; margin-right: 2px; min-height: var(--ux-row-height); }
+.ux-tab:hover { background-color: var(--ux-button-hover); }
+.ux-tab.active { background-color: var(--ux-bg); border-color: var(--ux-accent); }
+.ux-tabpanel { display: block; flex: 1 1 auto; }
+
+/* canvas placeholder (the program draws into it) */
+.ux-canvas { display: block; background-color: var(--ux-field); border: 1px var(--ux-border); }
+
+/* scrollbars (overflow: auto / scroll) */
+scrollbarvertical { width: var(--ux-scrollbar); }
+scrollbarhorizontal { height: var(--ux-scrollbar); }
+scrollbarvertical slidertrack, scrollbarhorizontal slidertrack { background-color: var(--ux-field); }
+scrollbarvertical sliderbar, scrollbarhorizontal sliderbar { background-color: var(--ux-border); }
+scrollbarvertical sliderbar:hover, scrollbarhorizontal sliderbar:hover, scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active { background-color: var(--ux-accent); }
+scrollbarvertical sliderbar { min-height: 16px; }
+scrollbarhorizontal sliderbar { min-width: 16px; }
+scrollbarvertical sliderarrowdec, scrollbarvertical sliderarrowinc, scrollbarhorizontal sliderarrowdec, scrollbarhorizontal sliderarrowinc { width: 0px; height: 0px; }
+scrollbarcorner { background-color: var(--ux-field); }
 )CSS";
 }
 } // namespace ux

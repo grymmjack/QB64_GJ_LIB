@@ -51,6 +51,7 @@ FOR i = 1 TO 9
     f = _STARTDIR$ + "/../SAMPLES/" + samples(i) + ".html"
     uxr_form_free id
     id = uxr_form_new(480, 360)
+    uxr_value_set_num id, "W" + CHR$(0), 480 ' a host variable (plasma's max="{W / 2}")
     IF uxr_form_load_file(id, f + CHR$(0)) = 0 THEN
         check samples(i) + " loads", 0, uxr_last_error$
     ELSE

@@ -47,7 +47,9 @@ FUNCTION UX_font_add% (family$, fh AS LONG, sizePx AS INTEGER, weight AS INTEGER
     DIM cps AS STRING, n AS LONG, i AS LONG, cp AS LONG, h AS LONG, cellW AS LONG, cols AS LONG, rows AS LONG
     DIM atlas AS LONG, oldDest AS LONG, x AS LONG, y AS LONG, tbl AS STRING, cnt AS LONG
     DIM top AS LONG, bottom AS LONG, rc AS LONG, sum AS _UNSIGNED LONG, missSum AS _UNSIGNED LONG, missTop AS LONG
-    DIM baseLine AS LONG, xh AS LONG, w AS LONG, ls AS LONG, m AS _MEM
+    DIM baseLine AS LONG, xh AS LONG, w AS LONG, ls AS LONG, m AS _MEM, fake AS LONG
+    ' QB64's built-in fonts have no bold: draw each glyph twice, a pixel apart
+    fake = (weight >= 600) AND fh >= 8 AND fh <= 17
     cps = UX_font_codepoints$ + MKL$(&HE000&) ' the last one: a private-use codepoint, drawn as the font's missing glyph
     n = LEN(cps) \ 4
     h = _UFONTHEIGHT(fh)
@@ -55,6 +57,7 @@ FUNCTION UX_font_add% (family$, fh AS LONG, sizePx AS INTEGER, weight AS INTEGER
     DIM adv(1 TO n) AS LONG
     FOR i = 1 TO n
         adv(i) = _UPRINTWIDTH(MID$(cps, i * 4 - 3, 4), 32, fh)
+        IF fake AND adv(i) > 0 THEN adv(i) = adv(i) + 1
         IF adv(i) > cellW THEN cellW = adv(i)
     NEXT
     cellW = cellW + h \ 3 + 1 ' room for italic overhang
@@ -68,6 +71,7 @@ FUNCTION UX_font_add% (family$, fh AS LONG, sizePx AS INTEGER, weight AS INTEGER
     FOR i = 1 TO n
         x = ((i - 1) MOD cols) * cellW: y = ((i - 1) \ cols) * h
         _UPRINTSTRING (x, y), MID$(cps, i * 4 - 3, 4), cellW, 32, fh, atlas
+        IF fake THEN _UPRINTSTRING (x + 1, y), MID$(cps, i * 4 - 3, 4), cellW, 32, fh, atlas
     NEXT
     _DEST oldDest
 

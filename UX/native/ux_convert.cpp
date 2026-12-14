@@ -767,6 +767,7 @@ struct Converter {
         Node* summary = nullptr;
         for (auto& k : n->kids) if (!k->text && k->tag == "summary") { summary = k.get(); break; }
         out += "<div class=\"ux-summary\" data-class-open=\"" + v + "\" data-event-click=\"" + v + " = !" + v + "\">";
+        out += "<span class=\"ux-twisty\" data-if=\"!" + v + "\">\xE2\x96\xB6 </span><span class=\"ux-twisty\" data-if=\"" + v + "\">\xE2\x96\xBC </span>";
         if (summary) children(summary, out); else out += "DETAILS";
         out += "</div><div class=\"ux-details-body\" data-if=\"" + v + "\">";
         for (auto& k : n->kids) if (k.get() != summary) node(k.get(), out, n);
