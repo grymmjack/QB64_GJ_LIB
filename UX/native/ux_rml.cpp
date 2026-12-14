@@ -537,8 +537,13 @@ int32_t uxr_form_box(int32_t id, const char* eid, int32_t what) {
     Rml::Element* e = f->doc->GetElementById(eid ? eid : ""); if (!e) return -1;
     Rml::Vector2f p = e->GetAbsoluteOffset(Rml::BoxArea::Border);
     Rml::Vector2f s = e->GetBox().GetSize(Rml::BoxArea::Border);
-    switch (what) { case 0: return (int)p.x; case 1: return (int)p.y; case 2: return (int)s.x; case 3: return (int)s.y; }
+    switch (what) { case 0: return (int)p.x; case 1: return (int)p.y; case 2: return (int)s.x; case 3: return (int)s.y; case 4: return e->IsVisible(true) ? 1 : 0; }
     return -1;
+}
+const char* uxr_form_rml(int32_t id, const char* eid) {
+    Form* f = form(id); if (!f || !f->doc) return ret("");
+    Rml::Element* e = f->doc->GetElementById(eid ? eid : ""); if (!e) return ret("");
+    return ret(e->GetInnerRML());
 }
 
 void uxr_form_mouse(int32_t id, int32_t x, int32_t y, int32_t buttons, int32_t mods) {

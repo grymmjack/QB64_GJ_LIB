@@ -20,6 +20,7 @@ DECLARE LIBRARY "native/ux_rml"
     FUNCTION uxr_form_render& (BYVAL id AS LONG, BYVAL dst AS _OFFSET, BYVAL dw AS LONG, BYVAL dh AS LONG, BYVAL force AS LONG)
     SUB uxr_form_update (BYVAL id AS LONG)
     FUNCTION uxr_form_box& (BYVAL id AS LONG, element_id AS STRING, BYVAL what AS LONG)
+    FUNCTION uxr_form_rml$ (BYVAL id AS LONG, element_id AS STRING)
     SUB uxr_form_mouse (BYVAL id AS LONG, BYVAL x AS LONG, BYVAL y AS LONG, BYVAL buttons AS LONG, BYVAL mods AS LONG)
     SUB uxr_form_wheel (BYVAL id AS LONG, BYVAL dy AS SINGLE, BYVAL mods AS LONG)
     SUB uxr_form_mouse_leave (BYVAL id AS LONG)
@@ -40,6 +41,14 @@ DECLARE LIBRARY "native/ux_rml"
     SUB uxr_font_add (family AS STRING, BYVAL style AS LONG, BYVAL weight AS LONG, BYVAL size AS LONG, BYVAL atlas AS _OFFSET, BYVAL aw AS LONG, BYVAL ah AS LONG, glyphs AS STRING, BYVAL n AS LONG, BYVAL ascent AS LONG, BYVAL descent AS LONG, BYVAL line_spacing AS LONG, BYVAL x_height AS LONG, BYVAL ul_pos AS LONG, BYVAL ul_thick AS LONG)
     FUNCTION uxr_fonts& ()
     SUB uxr_image_add (nm AS STRING, BYVAL pixels AS _OFFSET, BYVAL w AS LONG, BYVAL h AS LONG)
+    FUNCTION uxr_values& (BYVAL id AS LONG)
+    FUNCTION uxr_value_name$ (BYVAL id AS LONG, BYVAL i AS LONG)
+    FUNCTION uxr_value_type& (BYVAL id AS LONG, nm AS STRING)
+    FUNCTION uxr_value_num# (BYVAL id AS LONG, nm AS STRING)
+    FUNCTION uxr_value_str$ (BYVAL id AS LONG, nm AS STRING)
+    SUB uxr_value_set_num (BYVAL id AS LONG, nm AS STRING, BYVAL v AS DOUBLE)
+    SUB uxr_value_set_str (BYVAL id AS LONG, nm AS STRING, s AS STRING)
+    FUNCTION uxr_value_changed$ (BYVAL id AS LONG)
 END DECLARE
 ' The archive itself, by absolute path: native/build.sh writes this file.
 '$INCLUDE:'native/ux_link.bi'

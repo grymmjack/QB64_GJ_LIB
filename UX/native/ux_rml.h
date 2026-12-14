@@ -24,7 +24,8 @@ void uxr_form_size(int32_t id, int32_t w, int32_t h);
 int32_t uxr_form_load_rml(int32_t id, const char* rml, const char* base_url); // 1 = loaded
 int32_t uxr_form_render(int32_t id, intptr_t dst, int32_t dw, int32_t dh, int32_t force); // 1 = pixels changed
 void uxr_form_update(int32_t id);
-int32_t uxr_form_box(int32_t id, const char* element_id, int32_t what); // 0 x 1 y 2 w 3 h of an element (border box), -1 = none
+int32_t uxr_form_box(int32_t id, const char* element_id, int32_t what); // 0 x 1 y 2 w 3 h of an element (border box), 4 visible (1 / 0), -1 = none
+const char* uxr_form_rml(int32_t id, const char* element_id);         // an element's content as RML ("" = none)
 
 // input (mods: 1 ctrl, 2 shift, 4 alt, 8 meta)
 void uxr_form_mouse(int32_t id, int32_t x, int32_t y, int32_t buttons, int32_t mods); // buttons: 1 left 2 right 4 middle
@@ -56,6 +57,16 @@ void uxr_font_add(const char* family, int32_t style, int32_t weight, int32_t siz
 int32_t uxr_fonts(void);                        // faces loaded
 // an image for a source UX asked for (32-bit QB64 image memory, straight alpha)
 void uxr_image_add(const char* name, intptr_t pixels, int32_t w, int32_t h);
+
+// values: the form's data model "ux" - names from its bindings, case-insensitive
+int32_t uxr_values(int32_t id);                         // how many
+const char* uxr_value_name(int32_t id, int32_t i);      // 1 .. uxr_values, as the form writes it
+int32_t uxr_value_type(int32_t id, const char* name);   // 0 none, 1 number, 2 text
+double uxr_value_num(int32_t id, const char* name);     // text is read like VAL
+const char* uxr_value_str(int32_t id, const char* name); // a number like STR$, no leading space
+void uxr_value_set_num(int32_t id, const char* name, double v);
+void uxr_value_set_str(int32_t id, const char* name, const char* s);
+const char* uxr_value_changed(int32_t id);              // the next name the form changed, "" = none (reading takes it)
 
 #ifdef __cplusplus
 }
