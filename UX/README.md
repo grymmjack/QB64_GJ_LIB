@@ -40,5 +40,7 @@ it knows about the program that uses it.
 
 ## Licences
 
-UX: MIT, like the rest of QB64_GJ_LIB. RmlUi: MIT (`native/rmlui/LICENSE.txt`).
+UX: MIT, like the rest of QB64_GJ_LIB. RmlUi 6.3: MIT (`native/rmlui/LICENSE.txt`; its debugger and
+containers carry their own MIT notices beside them). RmlUi is vendored from
+[grymmjack/RmlUi](https://github.com/grymmjack/RmlUi) by `native/vendor.sh` (pinned tag + sha256).
 The font engine's licence is listed here once it is chosen.
