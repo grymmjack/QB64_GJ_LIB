@@ -37,6 +37,8 @@ void uxr_form_mouse_leave(int32_t id);
 int32_t uxr_form_keyhit(int32_t id, int32_t k, int32_t mods); // a QB64 _KEYHIT value; 1 = a form field has the keyboard
 int32_t uxr_form_hovering(int32_t id);          // 1 = the mouse is over an element of the form
 int32_t uxr_form_focused(int32_t id);           // 1 = a form element has keyboard focus
+int32_t uxr_form_typing(int32_t id);            // 1 = a text field has it (text, number, password, search ... / textarea)
+void    uxr_form_blur(int32_t id);              // the focused element lets go of the keyboard (a change it held is reported)
 const char* uxr_cursor(void);                   // the cursor RmlUi asks for ("" = default)
 void uxr_clipboard_in(const char* text);        // the host's clipboard, before a paste
 const char* uxr_clipboard_out(void);            // text a copy / cut left ("" = none); reading clears it

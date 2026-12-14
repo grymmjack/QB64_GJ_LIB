@@ -652,6 +652,21 @@ int32_t uxr_form_focused(int32_t id) {
     const std::string& tag = e->GetTagName();
     return (tag == "input" || tag == "textarea" || tag == "select") ? 1 : 0;
 }
+int32_t uxr_form_typing(int32_t id) {
+    Form* f = form(id); if (!f) return 0;
+    Rml::Element* e = f->ctx->GetFocusElement();
+    if (!e || e == f->doc || e == f->ctx->GetRootElement()) return 0;
+    const std::string& tag = e->GetTagName();
+    if (tag == "textarea") return 1;
+    if (tag != "input") return 0;
+    std::string t = e->GetAttribute<Rml::String>("type", "text");
+    return (t == "text" || t == "number" || t == "password" || t == "search" || t == "email" || t == "url" || t == "tel") ? 1 : 0;
+}
+void uxr_form_blur(int32_t id) {
+    Form* f = form(id); if (!f) return;
+    Rml::Element* e = f->ctx->GetFocusElement();
+    if (e && e != f->doc && e != f->ctx->GetRootElement()) e->Blur();
+}
 const char* uxr_cursor(void) { return cursor_name.c_str(); }
 void uxr_clipboard_in(const char* t) { clip_in = t ? t : ""; }
 const char* uxr_clipboard_out(void) { std::string c = clip_out; clip_out.clear(); return ret(c); }

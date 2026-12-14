@@ -470,6 +470,18 @@ FUNCTION UX_key% (k AS LONG)
     IF LEN(c) THEN _CLIPBOARD$ = c
 END FUNCTION
 
+' TRUE while a text field of the current form is being edited (a host with hotkeys of its
+' own gives the keys to the form only then; a slider or a checkbox with focus does not)
+FUNCTION UX_typing%
+    IF UX_alive% THEN UX_typing% = uxr_form_typing(UX_FORMS(UX_CUR).id) <> 0
+END FUNCTION
+
+' the current form's focused element lets go of the keyboard (a host calls it when the
+' user clicks elsewhere); a value it was editing is reported as a CHANGE
+SUB UX_blur
+    IF UX_alive% THEN uxr_form_blur UX_FORMS(UX_CUR).id
+END SUB
+
 ' a standalone program's input: the mouse and keys QB64 has, for the current form
 SUB UX_input
     DIM wheel AS SINGLE, b AS LONG, k AS LONG, r AS INTEGER

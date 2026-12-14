@@ -14,6 +14,7 @@ CLS , _RGB32(0, 0, 0)
 html = "<style>body { padding: 4px; } div { height: 20px; }</style>" + _
        "<div><input id=spd type=range name=SPEED min=0 max=100 value=40></div>" + _
        "<div><input id=wr type=checkbox name=WRAP></div>" + _
+       "<div><input id=nm type=text name=TAG value=a></div>" + _
        "<div id=o>{SPEED * 2}</div>" + _
        "<div><button id=go>GO</button><button id=ok action=submit>OK</button></div>"
 f = UX_load_string%(html)
@@ -42,6 +43,13 @@ check "UX_set_values", UX_num#("SPEED") = 7 AND UX_num#("WRAP") = 0, UX_values$
 UX_reset
 check "UX_reset: SPEED 40 again", UX_num#("SPEED") = 40, UX_get$("SPEED")
 k = UX_draw%
+click "spd"
+check "a slider with focus is not typing", UX_typing% = 0, ""
+click "nm"
+check "a text field with focus is typing", UX_typing%, ""
+k = UX_key%(98): k = UX_key%(-98)
+UX_blur
+check "UX_blur: not typing, the edit is a CHANGE", UX_typing% = 0 AND INSTR(polled_all$, "|" + _TRIM$(STR$(UX_EV_CHANGE)) + " TAG ab") > 0, UX_get$("TAG")
 click "go"
 check "a plain button -> CLICK GO", polled$ = "CLICK GO", ""
 check "still open", UX_result% = 0, ""
@@ -82,6 +90,15 @@ FUNCTION polled$
         IF LEN(UX_EVENT.value) THEN r = r + " " + UX_EVENT.value
     LOOP
     polled$ = r
+END FUNCTION
+
+' every waiting event as "KIND TARGET VALUE", joined by "|"
+FUNCTION polled_all$
+    DIM r AS STRING
+    DO WHILE UX_poll%
+        r = r + "|" + _TRIM$(STR$(UX_EVENT.kind)) + " " + UX_EVENT.target + " " + UX_EVENT.value
+    LOOP
+    polled_all$ = r
 END FUNCTION
 
 SUB check (what AS STRING, ok AS LONG, got AS STRING)
