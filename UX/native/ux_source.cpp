@@ -59,9 +59,9 @@ static std::vector<std::string> words(const std::string& s) {
     }
     return r;
 }
-static bool quoted(const std::string& w) { return w.size() >= 1 && w[0] == '"'; }
+static bool is_quoted(const std::string& w) { return w.size() >= 1 && w[0] == '"'; }
 static std::string unq(const std::string& w) {
-    if (!quoted(w)) return w;
+    if (!is_quoted(w)) return w;
     std::string r = w.substr(1);
     if (!r.empty() && r.back() == '"') r.pop_back();
     return r;
@@ -108,7 +108,7 @@ std::string inputs_html(const std::vector<std::string>& inputs, const std::strin
         // the label: a quoted word left over after the type's own arguments
         size_t want = ty == "TEXT" ? 1 : 0;
         std::string label = name;
-        if (!a.empty() && quoted(a.back()) && a.size() > want) { label = unq(a.back()); a.pop_back(); }
+        if (!a.empty() && is_quoted(a.back()) && a.size() > want) { label = unq(a.back()); a.pop_back(); }
         auto arg = [&](size_t i, const std::string& d) { return i < a.size() ? unq(a[i]) : d; };
         std::string id = "ux-in-" + std::to_string(++n), ctl;
         std::string nm = " name=\"" + esc(name) + "\"";
@@ -161,7 +161,7 @@ static std::string inputs_hidden(const std::vector<std::string>& inputs) {
         auto arg = [&](size_t i) { return i < a.size() ? unq(a[i]) : std::string(); };
         if (ty == "RANGE" || ty == "NUMBER") v = a.size() > 2 ? arg(2) : arg(0);
         else if (ty == "CHECK" || ty == "SWITCH") v = truthy(arg(0)) ? "-1" : "0";
-        else if (ty == "SELECT" || ty == "RADIO") { auto o = split_bar(arg(0)); v = a.size() > 1 && !quoted(a[1]) ? arg(1) : (o.empty() ? "" : o[0]); }
+        else if (ty == "SELECT" || ty == "RADIO") { auto o = split_bar(arg(0)); v = a.size() > 1 && !is_quoted(a[1]) ? arg(1) : (o.empty() ? "" : o[0]); }
         else if (ty == "TEXT" || ty == "COLOR") v = arg(0);
         r += "<input type=\"hidden\" name=\"" + esc(w[0]) + "\" value=\"" + esc(v) + "\">\n";
     }
