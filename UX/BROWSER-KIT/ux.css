@@ -1,0 +1,97 @@
+/* ux.css - the UX default look as browser CSS, for designing forms in a browser.
+   The library has the same defaults (UX-SHEET); a host maps its theme onto the --ux-* variables.
+   Link it with <link rel="stylesheet" href="ux.css">: UX itself skips this file. */
+:root {
+  --ux-font: "Unscii", "DejaVu Sans Mono", monospace;
+  --ux-font-size: 16px;
+  --ux-bg: #1e1f24;          /* form background */
+  --ux-fg: #d8d8d8;          /* text */
+  --ux-dim: #8a8a8a;         /* disabled / hints */
+  --ux-field: #121317;       /* inputs */
+  --ux-border: #4a4c55;
+  --ux-button: #33353d;
+  --ux-button-hover: #40434d;
+  --ux-accent: #e08a2c;      /* slider fill, checks, focus, selection */
+  --ux-accent-fg: #000000;
+  --ux-danger: #c04040;
+  --ux-selection: #e08a2c66;
+  --ux-radius: 0px;
+  --ux-gap: 6px;
+  --ux-row-height: 20px;
+  --ux-checker-a: #888888;
+  --ux-checker-b: #cccccc;
+}
+html, body { background: var(--ux-bg); color: var(--ux-fg); font-family: var(--ux-font); font-size: var(--ux-font-size); }
+*, *::before, *::after { box-sizing: border-box; }
+form { background: var(--ux-bg); }
+h1 { font-size: 2em; } h2 { font-size: 1.25em; } h3 { font-size: 1.1em; } h4 { font-size: 1em; }
+h1, h2, h3, h4 { margin: 8px 0 4px 0; font-weight: bold; }
+p { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--ux-border); margin: 6px 0; }
+code, kbd { background: var(--ux-field); padding: 0 3px; }
+kbd { border: 1px solid var(--ux-border); }
+label { cursor: default; }
+:focus-visible { outline: 1px solid var(--ux-accent); outline-offset: 1px; }
+
+/* buttons */
+button { font: inherit; color: var(--ux-fg); background: var(--ux-button); border: 1px solid var(--ux-border);
+  border-radius: var(--ux-radius); padding: 1px 8px; min-height: var(--ux-row-height); }
+button:hover:not(:disabled) { background: var(--ux-button-hover); }
+button:active:not(:disabled), button.ux-pressed { background: var(--ux-accent); color: var(--ux-accent-fg); }
+button:disabled { color: var(--ux-dim); }
+button.primary, button[type=submit] { border-color: var(--ux-accent); }
+button.danger { border-color: var(--ux-danger); }
+
+/* fields */
+input[type=text], input[type=password], input[type=search], input[type=number], input[type=key], textarea, select {
+  font: inherit; color: var(--ux-fg); background: var(--ux-field); border: 1px solid var(--ux-border);
+  border-radius: var(--ux-radius); padding: 1px 4px; min-height: var(--ux-row-height); }
+input::placeholder, textarea::placeholder { color: var(--ux-dim); }
+input:disabled, textarea:disabled, select:disabled { color: var(--ux-dim); }
+input[type=number] { width: 6em; }
+input[type=key] { width: 8em; text-align: center; caret-color: transparent; }
+input[type=range], input[type=checkbox], input[type=radio], progress { accent-color: var(--ux-accent); }
+input[type=color] { width: 40px; height: var(--ux-row-height); padding: 0; border: 1px solid var(--ux-border); background: var(--ux-field); }
+::selection { background: var(--ux-selection); }
+
+/* switch: <input type="checkbox" switch> */
+input[type=checkbox][switch] { appearance: none; width: 32px; height: 16px; background: var(--ux-field);
+  border: 1px solid var(--ux-border); position: relative; vertical-align: middle; margin: 0; }
+input[type=checkbox][switch]::before { content: ""; position: absolute; left: 1px; top: 1px; width: 12px; height: 12px; background: var(--ux-dim); }
+input[type=checkbox][switch]:checked { background: var(--ux-accent); }
+input[type=checkbox][switch]:checked::before { left: 17px; background: var(--ux-accent-fg); }
+
+/* groups */
+fieldset { border: 1px solid var(--ux-border); margin: 6px 0; padding: 4px 8px; }
+legend { padding: 0 4px; }
+details { margin: 4px 0; }
+summary { cursor: default; padding: 2px 0; }
+details > :not(summary) { margin-left: 12px; }
+
+/* segmented + radio groups */
+[role=segmented] { display: inline-flex; }
+[role=segmented] > button { margin-left: -1px; }
+[role=segmented] > button.ux-pressed { background: var(--ux-accent); color: var(--ux-accent-fg); }
+[role=radiogroup] { display: inline-flex; gap: var(--ux-gap); }
+
+/* tabs: <tabs><tab label="..."> */
+tabs { display: flex; flex-direction: column; min-height: 0; }
+tabs > .ux-tabbar { display: flex; border-bottom: 1px solid var(--ux-border); flex: 0 0 auto; }
+tabs > .ux-tabbar > button { border-bottom: 0; margin-right: 2px; }
+tabs > .ux-tabbar > button.ux-pressed { background: var(--ux-bg); color: var(--ux-fg); border-color: var(--ux-accent); }
+tab { display: none; flex: 1 1 auto; }
+tab.ux-active { display: block; }
+
+/* canvas placeholder (the program draws into it) */
+canvas { background: repeating-conic-gradient(var(--ux-checker-a) 0 25%, var(--ux-checker-b) 0 50%) 0 0 / 16px 16px; image-rendering: pixelated; }
+img { image-rendering: pixelated; }
+
+/* hidden by show-if (takes no space) */
+.ux-hidden { display: none !important; }
+
+/* the kit's values panel */
+#ux-kit { position: fixed; right: 8px; top: 8px; width: 280px; max-height: calc(100vh - 16px); overflow: auto;
+  background: #000c; color: #9f9; font: 12px monospace; border: 1px solid #3a3; padding: 6px; z-index: 9999; white-space: pre-wrap; }
+#ux-kit b { color: #ff9; }
+#ux-kit .ux-kit-err { color: #f77; }
+#ux-kit button { font: 11px monospace; padding: 0 4px; min-height: 0; }
