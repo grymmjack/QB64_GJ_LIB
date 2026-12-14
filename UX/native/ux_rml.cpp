@@ -1,0 +1,647 @@
+// ux_rml.cpp - QB64_GJ_LIB/UX's C++ side: RmlUi drawn into QB64-PE 32-bit images.
+//
+//   render interface  triangles -> a premultiplied ARGB buffer per form (software), copied
+//                     out as straight alpha in QB64's pixel layout; a frame whose draw
+//                     commands match the last one is not redrawn (idle forms cost nothing)
+//   system interface  time, log, cursor, clipboard (through the BASIC side)
+//   font engine       glyph atlases the BASIC side renders with QB64-PE's own fonts, so
+//                     there is no second FreeType and any QB64 font works
+//   images            files through stb_image; other sources ("scheme:NAME") are requests
+//                     the BASIC side answers
+//   input             QB64 mouse state and _KEYHIT values -> RmlUi
+#include "ux_rml.h"
+#include "ux_link.h"
+
+#include <RmlUi/Core.h>
+#include <RmlUi/Core/CallbackTexture.h>
+#include <RmlUi/Core/FontEngineInterface.h>
+#include <RmlUi/Core/MeshUtilities.h>
+#include <RmlUi/Core/StringUtilities.h>
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstring>
+#include <deque>
+#include <memory>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+#define STB_IMAGE_STATIC
+#define STB_IMAGE_IMPLEMENTATION
+#define STBI_ONLY_PNG
+#define STBI_ONLY_JPEG
+#define STBI_ONLY_BMP
+#define STBI_ONLY_GIF
+#define STBI_ONLY_TGA
+#include "stb_image.h"
+
+#include "ux_rml_internal.h"
+
+namespace ux {
+
+// ======================================================================== shared state
+std::deque<std::string> log_lines;
+std::string last_error, ret_str, clip_in, clip_out, cursor_name;
+double fixed_time = -1;
+std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now();
+std::vector<Request> requests;
+bool fonts_changed = false, images_changed = false;
+
+void log(const std::string& s) {
+    log_lines.push_back(s);
+    if (log_lines.size() > 200) log_lines.pop_front();
+}
+const char* ret(const std::string& s) { ret_str = s; return ret_str.c_str(); }
+static std::string lower(std::string s) { for (auto& c : s) c = (char)tolower((unsigned char)c); return s; }
+static std::string trim(const std::string& s) {
+    size_t a = s.find_first_not_of(" \t\r\n\"'"), b = s.find_last_not_of(" \t\r\n\"'");
+    return a == std::string::npos ? "" : s.substr(a, b - a + 1);
+}
+
+void request(int kind, const std::string& name, const std::string& file, int size, int weight, int style) {
+    for (auto& r : requests)
+        if (r.kind == kind && r.name == name && r.size == size && r.weight == weight && r.style == style) return;
+    requests.push_back({kind, name, file, size, weight, style});
+}
+
+// ======================================================================== rendering
+struct Geo { std::vector<Rml::Vertex> v; std::vector<int> i; };
+struct Tex { int w = 0, h = 0; std::vector<uint8_t> rgba; }; // premultiplied RGBA
+
+// one recorded draw command; a frame is a list of them
+struct Cmd {
+    enum Kind : uint8_t { GEOM, SCISSOR_ON, SCISSOR_OFF, SCISSOR_RECT, TRANSFORM, MASK_ON, MASK_OFF, MASK_GEOM } kind;
+    uintptr_t geo = 0, tex = 0;
+    float tx = 0, ty = 0;
+    int r[4] = {0, 0, 0, 0}; // scissor rect / mask operation in r[0]
+    bool has_m = false;
+    float m[16] = {};
+    bool operator==(const Cmd& o) const {
+        return kind == o.kind && geo == o.geo && tex == o.tex && tx == o.tx && ty == o.ty && memcmp(r, o.r, sizeof r) == 0 &&
+            has_m == o.has_m && (!has_m || memcmp(m, o.m, sizeof m) == 0);
+    }
+};
+
+class Render : public Rml::RenderInterface {
+public:
+    std::unordered_map<uintptr_t, std::unique_ptr<Geo>> geos;
+    std::unordered_map<uintptr_t, std::unique_ptr<Tex>> texs;
+    uintptr_t next = 1;
+    std::vector<Cmd>* rec = nullptr; // where Render() calls are recorded
+
+    // raster target
+    uint32_t* px = nullptr; uint8_t* mask = nullptr; int w = 0, h = 0;
+    bool sc_on = false, mask_on = false, has_m = false;
+    int cx1 = 0, cy1 = 0, cx2 = 0, cy2 = 0;
+    Rml::Matrix4f M;
+
+    Rml::CompiledGeometryHandle CompileGeometry(Rml::Span<const Rml::Vertex> v, Rml::Span<const int> i) override {
+        auto g = std::make_unique<Geo>();
+        g->v.assign(v.begin(), v.end()); g->i.assign(i.begin(), i.end());
+        uintptr_t id = next++; geos[id] = std::move(g); return id;
+    }
+    void ReleaseGeometry(Rml::CompiledGeometryHandle h) override { geos.erase(h); }
+    void RenderGeometry(Rml::CompiledGeometryHandle h, Rml::Vector2f t, Rml::TextureHandle tex) override {
+        if (rec) { Cmd c{Cmd::GEOM}; c.geo = h; c.tex = tex; c.tx = t.x; c.ty = t.y; rec->push_back(c); }
+    }
+    Rml::TextureHandle LoadTexture(Rml::Vector2i& dim, const Rml::String& source) override;
+    Rml::TextureHandle GenerateTexture(Rml::Span<const Rml::byte> src, Rml::Vector2i dim) override {
+        auto t = std::make_unique<Tex>(); t->w = dim.x; t->h = dim.y; t->rgba.assign(src.begin(), src.end());
+        uintptr_t id = next++; texs[id] = std::move(t); return id;
+    }
+    void ReleaseTexture(Rml::TextureHandle h) override { texs.erase(h); }
+    void EnableScissorRegion(bool e) override { if (rec) rec->push_back(Cmd{e ? Cmd::SCISSOR_ON : Cmd::SCISSOR_OFF}); }
+    void SetScissorRegion(Rml::Rectanglei r) override {
+        if (rec) { Cmd c{Cmd::SCISSOR_RECT}; c.r[0] = r.Left(); c.r[1] = r.Top(); c.r[2] = r.Right(); c.r[3] = r.Bottom(); rec->push_back(c); }
+    }
+    void SetTransform(const Rml::Matrix4f* m) override {
+        if (!rec) return;
+        Cmd c{Cmd::TRANSFORM};
+        if (m) { c.has_m = true; memcpy(c.m, m->data(), sizeof c.m); }
+        rec->push_back(c);
+    }
+    void EnableClipMask(bool e) override { if (rec) rec->push_back(Cmd{e ? Cmd::MASK_ON : Cmd::MASK_OFF}); }
+    void RenderToClipMask(Rml::ClipMaskOperation op, Rml::CompiledGeometryHandle g, Rml::Vector2f t) override {
+        if (rec) { Cmd c{Cmd::MASK_GEOM}; c.geo = g; c.tx = t.x; c.ty = t.y; c.r[0] = (int)op; rec->push_back(c); }
+    }
+
+    // ---- rasterizing a recorded frame
+    void raster(const std::vector<Cmd>& cmds) {
+        sc_on = mask_on = has_m = false;
+        int sx1 = 0, sy1 = 0, sx2 = w, sy2 = h;
+        auto clip = [&] { if (sc_on) { cx1 = std::max(0, sx1); cy1 = std::max(0, sy1); cx2 = std::min(w, sx2); cy2 = std::min(h, sy2); }
+                          else { cx1 = 0; cy1 = 0; cx2 = w; cy2 = h; } };
+        clip();
+        for (const Cmd& c : cmds) {
+            switch (c.kind) {
+            case Cmd::GEOM: geom(c.geo, c.tx, c.ty, c.tex, -1); break;
+            case Cmd::SCISSOR_ON: sc_on = true; clip(); break;
+            case Cmd::SCISSOR_OFF: sc_on = false; clip(); break;
+            case Cmd::SCISSOR_RECT: sx1 = c.r[0]; sy1 = c.r[1]; sx2 = c.r[2]; sy2 = c.r[3]; clip(); break;
+            case Cmd::TRANSFORM: has_m = c.has_m; if (has_m) memcpy(M.data(), c.m, sizeof c.m); break;
+            case Cmd::MASK_ON: mask_on = true; break;
+            case Cmd::MASK_OFF: mask_on = false; break;
+            case Cmd::MASK_GEOM: {
+                auto op = (Rml::ClipMaskOperation)c.r[0];
+                bool save = mask_on; mask_on = false;
+                if (op == Rml::ClipMaskOperation::Set) { memset(mask, 0, (size_t)w * h); geom(c.geo, c.tx, c.ty, 0, 1); }
+                else if (op == Rml::ClipMaskOperation::SetInverse) { memset(mask, 1, (size_t)w * h); geom(c.geo, c.tx, c.ty, 0, 0); }
+                else { // Intersect: keep only where the geometry is
+                    for (int k = 0; k < w * h; k++) mask[k] = mask[k] ? 2 : 0;
+                    geom(c.geo, c.tx, c.ty, 0, 3);
+                    for (int k = 0; k < w * h; k++) mask[k] = mask[k] == 1 ? 1 : 0;
+                }
+                mask_on = save;
+            } break;
+            }
+        }
+    }
+
+    // mode -1: paint; 0 / 1: write the mask; 3: intersect (2 -> 1)
+    void geom(uintptr_t h, float tx, float ty, uintptr_t th, int mode) {
+        auto gi = geos.find(h); if (gi == geos.end()) return;
+        Tex* t = nullptr;
+        if (th) { auto ti = texs.find(th); if (ti != texs.end()) t = ti->second.get(); }
+        const Geo& g = *gi->second;
+        for (size_t k = 0; k + 2 < g.i.size(); k += 3) tri(g.v[g.i[k]], g.v[g.i[k + 1]], g.v[g.i[k + 2]], tx, ty, t, mode);
+    }
+    Rml::Vector2f xf(Rml::Vector2f p) const {
+        if (!has_m) return p;
+        Rml::Vector4f q = M * Rml::Vector4f(p.x, p.y, 0.f, 1.f);
+        return q.w != 0.f ? Rml::Vector2f(q.x / q.w, q.y / q.w) : Rml::Vector2f(q.x, q.y);
+    }
+    void tri(const Rml::Vertex& a, const Rml::Vertex& b, const Rml::Vertex& c, float tx, float ty, Tex* t, int mode) {
+        Rml::Vector2f A = xf({a.position.x + tx, a.position.y + ty}), B = xf({b.position.x + tx, b.position.y + ty}),
+                      C = xf({c.position.x + tx, c.position.y + ty});
+        float area = (B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x);
+        if (std::fabs(area) < 1e-6f) return;
+        int x0 = std::max(cx1, (int)std::floor(std::min({A.x, B.x, C.x})));
+        int x1 = std::min(cx2 - 1, (int)std::ceil(std::max({A.x, B.x, C.x})));
+        int y0 = std::max(cy1, (int)std::floor(std::min({A.y, B.y, C.y})));
+        int y1 = std::min(cy2 - 1, (int)std::ceil(std::max({A.y, B.y, C.y})));
+        if (x0 > x1 || y0 > y1) return;
+        const float inv = 1.f / area, e = -1e-5f;
+        // flat colour + no texture: the common case (boxes, borders)
+        bool flat = !t && a.colour == b.colour && b.colour == c.colour;
+        for (int y = y0; y <= y1; y++) {
+            float py = y + .5f;
+            for (int x = x0; x <= x1; x++) {
+                float pxf = x + .5f;
+                float w0 = ((B.x - pxf) * (C.y - py) - (B.y - py) * (C.x - pxf)) * inv;
+                float w1 = ((C.x - pxf) * (A.y - py) - (C.y - py) * (A.x - pxf)) * inv;
+                float w2 = 1.f - w0 - w1;
+                if (w0 < e || w1 < e || w2 < e) continue;
+                size_t o = (size_t)y * w + x;
+                if (mode >= 0) {
+                    if (mode == 3) { if (mask[o] == 2) mask[o] = 1; }
+                    else mask[o] = (uint8_t)mode;
+                    continue;
+                }
+                if (mask_on && !mask[o]) continue;
+                int r, g, bl, al;
+                if (flat) { r = a.colour.red; g = a.colour.green; bl = a.colour.blue; al = a.colour.alpha; }
+                else {
+                    float fr = w0 * a.colour.red + w1 * b.colour.red + w2 * c.colour.red;
+                    float fg = w0 * a.colour.green + w1 * b.colour.green + w2 * c.colour.green;
+                    float fb = w0 * a.colour.blue + w1 * b.colour.blue + w2 * c.colour.blue;
+                    float fa = w0 * a.colour.alpha + w1 * b.colour.alpha + w2 * c.colour.alpha;
+                    if (t && t->w > 0 && t->h > 0) {
+                        float u = w0 * a.tex_coord.x + w1 * b.tex_coord.x + w2 * c.tex_coord.x;
+                        float v = w0 * a.tex_coord.y + w1 * b.tex_coord.y + w2 * c.tex_coord.y;
+                        int ix = std::clamp((int)std::floor(u * t->w), 0, t->w - 1), iy = std::clamp((int)std::floor(v * t->h), 0, t->h - 1);
+                        const uint8_t* p = &t->rgba[((size_t)iy * t->w + ix) * 4];
+                        fr = fr * p[0] / 255.f; fg = fg * p[1] / 255.f; fb = fb * p[2] / 255.f; fa = fa * p[3] / 255.f;
+                    }
+                    r = (int)(fr + .5f); g = (int)(fg + .5f); bl = (int)(fb + .5f); al = (int)(fa + .5f);
+                }
+                if (al <= 0) continue;
+                uint32_t& d = px[o];
+                if (al >= 255) { d = 0xFF000000u | (std::min(r, 255) << 16) | (std::min(g, 255) << 8) | std::min(bl, 255); continue; }
+                int ia = 255 - al;
+                int dr = (d >> 16) & 255, dg = (d >> 8) & 255, db = d & 255, da = d >> 24;
+                dr = r + (dr * ia + 127) / 255; dg = g + (dg * ia + 127) / 255; db = bl + (db * ia + 127) / 255; da = al + (da * ia + 127) / 255;
+                d = ((uint32_t)std::min(da, 255) << 24) | (std::min(dr, 255) << 16) | (std::min(dg, 255) << 8) | std::min(db, 255);
+            }
+        }
+    }
+};
+
+// ======================================================================== images
+struct HostImage { int w, h; std::vector<uint8_t> rgba; };
+std::unordered_map<std::string, HostImage> host_images;
+
+static bool has_scheme(const std::string& s) {
+    size_t c = s.find(':');
+    if (c == std::string::npos || c < 2) return false; // "C:" is a drive letter
+    for (size_t i = 0; i < c; i++) if (!isalnum((unsigned char)s[i]) && s[i] != '-' && s[i] != '_') return false;
+    return true;
+}
+
+Rml::TextureHandle Render::LoadTexture(Rml::Vector2i& dim, const Rml::String& source) {
+    std::vector<uint8_t> rgba; int iw = 0, ih = 0;
+    auto hi = host_images.find(source);
+    if (hi != host_images.end()) { iw = hi->second.w; ih = hi->second.h; rgba = hi->second.rgba; }
+    else if (has_scheme(source)) { request(2, source, "", 0, 0, 0); dim = {0, 0}; return 0; }
+    else {
+        int n = 0;
+        stbi_uc* p = stbi_load(source.c_str(), &iw, &ih, &n, 4);
+        if (!p) { log("image: cannot load " + source); dim = {0, 0}; return 0; }
+        rgba.assign(p, p + (size_t)iw * ih * 4); stbi_image_free(p);
+        for (size_t k = 0; k < rgba.size(); k += 4) { // premultiply
+            int a = rgba[k + 3];
+            rgba[k] = (uint8_t)((rgba[k] * a + 127) / 255); rgba[k + 1] = (uint8_t)((rgba[k + 1] * a + 127) / 255);
+            rgba[k + 2] = (uint8_t)((rgba[k + 2] * a + 127) / 255);
+        }
+    }
+    auto t = std::make_unique<Tex>(); t->w = iw; t->h = ih; t->rgba = std::move(rgba);
+    dim = {iw, ih};
+    uintptr_t id = next++; texs[id] = std::move(t); return id;
+}
+
+// ======================================================================== system
+class System : public Rml::SystemInterface {
+public:
+    double GetElapsedTime() override {
+        if (fixed_time >= 0) return fixed_time;
+        return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    }
+    bool LogMessage(Rml::Log::Type type, const Rml::String& m) override {
+        // A face asked of the host this frame is not missing yet: the host answers the
+        // request and the next update lays the text out with it.
+        if (type == Rml::Log::LT_WARNING && m.rfind("No font face defined", 0) == 0)
+            for (auto& q : requests) if (q.kind == 1) return true;
+        const char* k = type == Rml::Log::LT_ERROR ? "ERROR" : type == Rml::Log::LT_WARNING ? "WARNING" : type == Rml::Log::LT_ASSERT ? "ASSERT" : "INFO";
+        log(std::string(k) + ": " + m);
+        if (type == Rml::Log::LT_ERROR || type == Rml::Log::LT_ASSERT) last_error = m;
+        return true;
+    }
+    void SetMouseCursor(const Rml::String& name) override { cursor_name = name; }
+    void SetClipboardText(const Rml::String& t) override { clip_out = t; }
+    void GetClipboardText(Rml::String& t) override { t = clip_in; }
+    void JoinPath(Rml::String& out, const Rml::String& doc, const Rml::String& path) override {
+        if (has_scheme(path) || path.empty() || path[0] == '/' || path[0] == '\\' || (path.size() > 1 && path[1] == ':')) { out = path; return; }
+        Rml::SystemInterface::JoinPath(out, doc, path);
+    }
+};
+
+// ======================================================================== fonts
+struct Glyph { int x, y, w, h, adv; };
+struct Face {
+    std::string family; // lower case
+    int style, weight, size, version = 1;
+    Rml::FontMetrics metrics{};
+    std::unordered_map<char32_t, Glyph> glyphs;
+    int aw = 0, ah = 0;
+    std::vector<Rml::byte> rgba; // premultiplied white
+    std::unique_ptr<Rml::CallbackTextureSource> tex;
+};
+
+class Fonts : public Rml::FontEngineInterface {
+public:
+    std::vector<std::unique_ptr<Face>> faces;
+    std::unordered_map<std::string, std::string> files; // family (lower) -> @font-face file
+
+    void make_texture(Face* f) {
+        f->tex = std::make_unique<Rml::CallbackTextureSource>([f](const Rml::CallbackTextureInterface& ti) -> bool {
+            return ti.GenerateTexture(f->rgba, Rml::Vector2i(f->aw, f->ah));
+        });
+    }
+    void Initialize() override {}
+    void Shutdown() override { faces.clear(); }
+    bool LoadFontFace(const Rml::String& file, int, bool, Rml::Style::FontWeight) override {
+        std::string fam = file; size_t s = fam.find_last_of("/\\"); if (s != std::string::npos) fam = fam.substr(s + 1);
+        size_t d = fam.find_last_of('.'); if (d != std::string::npos) fam = fam.substr(0, d);
+        files[lower(fam)] = file; return true;
+    }
+    bool LoadFontFace(const Rml::String& file, int, const Rml::String& family, Rml::Style::FontStyle, Rml::Style::FontWeight, bool) override {
+        files[lower(family)] = file; return true;
+    }
+    bool LoadFontFace(Rml::Span<const Rml::byte>, int, const Rml::String& family, Rml::Style::FontStyle, Rml::Style::FontWeight, bool) override {
+        log("font: '" + family + "' from memory is drawn with the default face"); return true;
+    }
+    Face* find(const std::string& fam, int style, int weight, int size) {
+        for (auto& f : faces) if (f->family == fam && f->style == style && f->weight == weight && f->size == size) return f.get();
+        return nullptr;
+    }
+    Rml::FontFaceHandle handle_of(Face* f) {
+        for (size_t i = 0; i < faces.size(); i++) if (faces[i].get() == f) return (Rml::FontFaceHandle)(i + 1);
+        return 0;
+    }
+    Rml::FontFaceHandle GetFontFaceHandle(const Rml::String& family, Rml::Style::FontStyle fs, Rml::Style::FontWeight fw, int size) override {
+        int style = fs == Rml::Style::FontStyle::Italic ? 1 : 0, weight = (int)fw >= 600 ? 700 : 400;
+        std::vector<std::string> names;
+        size_t p = 0; std::string fam = family;
+        while (true) { size_t c = fam.find(',', p); std::string n = lower(trim(fam.substr(p, c == std::string::npos ? std::string::npos : c - p)));
+                       if (!n.empty()) names.push_back(n); if (c == std::string::npos) break; p = c + 1; }
+        for (auto& n : names) if (Face* f = find(n, style, weight, size)) return handle_of(f);
+        // not loaded: ask the host for the first family, draw meanwhile with the nearest face
+        if (!names.empty()) { auto fi = files.find(names[0]); request(1, names[0], fi == files.end() ? "" : fi->second, size, weight, style); }
+        Face* best = nullptr; int bd = 1 << 30;
+        for (auto& n : names) for (auto& f : faces) if (f->family == n) {
+            int d = std::abs(f->size - size) * 4 + (f->style != style) * 2 + (f->weight != weight);
+            if (d < bd) { bd = d; best = f.get(); } }
+        if (!best) for (auto& f : faces) { int d = std::abs(f->size - size) * 4; if (d < bd) { bd = d; best = f.get(); } }
+        return best ? handle_of(best) : 0;
+    }
+    Face* face(Rml::FontFaceHandle h) { return h >= 1 && h <= faces.size() ? faces[h - 1].get() : nullptr; }
+    Rml::FontEffectsHandle PrepareFontEffects(Rml::FontFaceHandle, const Rml::FontEffectList&) override { return 0; }
+    const Rml::FontMetrics& GetFontMetrics(Rml::FontFaceHandle h) override {
+        static Rml::FontMetrics none{};
+        Face* f = face(h); return f ? f->metrics : none;
+    }
+    const Glyph* glyph(Face* f, char32_t c) {
+        auto it = f->glyphs.find(c); if (it != f->glyphs.end()) return &it->second;
+        it = f->glyphs.find(U'?'); return it != f->glyphs.end() ? &it->second : nullptr;
+    }
+    int GetStringWidth(Rml::FontFaceHandle h, Rml::StringView s, const Rml::TextShapingContext& ctx, Rml::Character) override {
+        Face* f = face(h); if (!f) return 0;
+        float w = 0;
+        for (auto it = Rml::StringIteratorU8(s); it; ++it) { const Glyph* g = glyph(f, (char32_t)*it); if (g) w += g->adv + ctx.letter_spacing; }
+        return (int)std::lround(w);
+    }
+    int GenerateString(Rml::RenderManager& rm, Rml::FontFaceHandle h, Rml::FontEffectsHandle, Rml::StringView s, Rml::Vector2f pos,
+                       Rml::ColourbPremultiplied colour, float opacity, const Rml::TextShapingContext& ctx, Rml::TexturedMeshList& out) override {
+        Face* f = face(h); if (!f) return 0;
+        if (!f->tex) make_texture(f);
+        out.resize(1);
+        out[0].texture = f->tex->GetTexture(rm);
+        Rml::Mesh& mesh = out[0].mesh;
+        Rml::ColourbPremultiplied c = colour;
+        if (opacity < 1.f) { c.red = (Rml::byte)(c.red * opacity); c.green = (Rml::byte)(c.green * opacity); c.blue = (Rml::byte)(c.blue * opacity); c.alpha = (Rml::byte)(c.alpha * opacity); }
+        float x = pos.x;
+        float top = pos.y - f->metrics.ascent;
+        for (auto it = Rml::StringIteratorU8(s); it; ++it) {
+            const Glyph* g = glyph(f, (char32_t)*it); if (!g) continue;
+            if (g->w > 0 && g->h > 0)
+                Rml::MeshUtilities::GenerateQuad(mesh, Rml::Vector2f(x, top).Round(), Rml::Vector2f((float)g->w, (float)g->h), c,
+                    Rml::Vector2f((float)g->x / f->aw, (float)g->y / f->ah), Rml::Vector2f((float)(g->x + g->w) / f->aw, (float)(g->y + g->h) / f->ah));
+            x += g->adv + ctx.letter_spacing;
+        }
+        return (int)std::lround(x - pos.x);
+    }
+    int GetVersion(Rml::FontFaceHandle h) override { Face* f = face(h); return f ? f->version : 0; }
+    void ReleaseFontResources() override {}
+};
+
+// ======================================================================== forms
+struct Form {
+    Rml::Context* ctx = nullptr;
+    Rml::ElementDocument* doc = nullptr;
+    int w = 0, h = 0, buttons = 0;
+    std::vector<uint32_t> px;
+    std::vector<uint8_t> mask;
+    std::vector<Cmd> last, cur;
+    bool force = true;
+};
+
+Render* R = nullptr;
+System* S = nullptr;
+Fonts* F = nullptr;
+bool ready = false;
+std::vector<std::unique_ptr<Form>> forms;
+int ctx_serial = 0;
+
+Form* form(int id) { return id >= 1 && id <= (int)forms.size() ? forms[id - 1].get() : nullptr; }
+Rml::Context* form_context(int id) { Form* f = form(id); return f ? f->ctx : nullptr; }
+
+// QB64 _KEYHIT -> RmlUi key
+static Rml::Input::KeyIdentifier key_of(int k, bool ctrl) {
+    using namespace Rml::Input;
+    switch (k) {
+    case 8: return KI_BACK; case 9: return KI_TAB; case 13: return KI_RETURN; case 27: return KI_ESCAPE; case 32: return KI_SPACE;
+    case 18432: return KI_UP; case 20480: return KI_DOWN; case 19200: return KI_LEFT; case 19712: return KI_RIGHT;
+    case 18176: return KI_HOME; case 20224: return KI_END; case 18688: return KI_PRIOR; case 20736: return KI_NEXT;
+    case 20992: return KI_INSERT; case 21248: return KI_DELETE; case 34048: return KI_F11; case 34304: return KI_F12;
+    case '-': return KI_OEM_MINUS; case '=': case '+': return KI_OEM_PLUS; case ',': return KI_OEM_COMMA; case '.': return KI_OEM_PERIOD;
+    case '/': return KI_OEM_2; case ';': return KI_OEM_1; case '[': return KI_OEM_4; case ']': return KI_OEM_6; case '\\': return KI_OEM_5;
+    case '\'': return KI_OEM_7; case '`': return KI_OEM_3;
+    }
+    if (k >= 15104 && k <= 17408 && (k - 15104) % 256 == 0) return (KeyIdentifier)(KI_F1 + (k - 15104) / 256);
+    if (k >= 'a' && k <= 'z') return (KeyIdentifier)(KI_A + (k - 'a'));
+    if (k >= 'A' && k <= 'Z') return (KeyIdentifier)(KI_A + (k - 'A'));
+    if (k >= '0' && k <= '9') return (KeyIdentifier)(KI_0 + (k - '0'));
+    if (ctrl && k >= 1 && k <= 26) return (KeyIdentifier)(KI_A + (k - 1));
+    return KI_UNKNOWN;
+}
+static int mods_of(int m) {
+    int r = 0;
+    if (m & 1) r |= Rml::Input::KM_CTRL; if (m & 2) r |= Rml::Input::KM_SHIFT; if (m & 4) r |= Rml::Input::KM_ALT; if (m & 8) r |= Rml::Input::KM_META;
+    return r;
+}
+
+} // namespace ux
+
+using namespace ux;
+
+// ======================================================================== C API
+extern "C" {
+
+int32_t uxr_init(void) {
+    if (ready) return 1;
+    R = new Render(); S = new System(); F = new Fonts();
+    Rml::SetRenderInterface(R); Rml::SetSystemInterface(S); Rml::SetFontEngineInterface(F);
+    if (!Rml::Initialise()) { last_error = "RmlUi did not start"; return 0; }
+    ux_register_functions();
+    ready = true; return 1;
+}
+void uxr_shutdown(void) {
+    if (!ready) return;
+    for (auto& f : forms) if (f && f->ctx) Rml::RemoveContext(f->ctx->GetName());
+    forms.clear();
+    Rml::Shutdown();
+    delete F; delete S; delete R; F = nullptr; S = nullptr; R = nullptr; ready = false;
+}
+const char* uxr_version(void) { return "UX 0.1 / RmlUi 6.3"; }
+int32_t uxr_link_anchor(void) { return 1; }  // see ux_link.h
+void uxr_set_time(double s) { fixed_time = s; }
+const char* uxr_log(void) {
+    if (log_lines.empty()) return "";
+    ret_str = log_lines.front(); log_lines.pop_front(); return ret_str.c_str();
+}
+const char* uxr_last_error(void) { return last_error.c_str(); }
+
+int32_t uxr_form_new(int32_t w, int32_t h) {
+    if (!ready && !uxr_init()) return 0;
+    auto f = std::make_unique<Form>();
+    f->w = std::max(1, w); f->h = std::max(1, h);
+    f->ctx = Rml::CreateContext("ux" + std::to_string(++ctx_serial), Rml::Vector2i(f->w, f->h));
+    if (!f->ctx) { last_error = "cannot make a context"; return 0; }
+    f->px.assign((size_t)f->w * f->h, 0); f->mask.assign((size_t)f->w * f->h, 0);
+    for (size_t i = 0; i < forms.size(); i++) if (!forms[i]) { forms[i] = std::move(f); return (int32_t)i + 1; }
+    forms.push_back(std::move(f)); return (int32_t)forms.size();
+}
+void uxr_form_free(int32_t id) {
+    Form* f = form(id); if (!f) return;
+    ux_model_free(id);
+    if (f->ctx) Rml::RemoveContext(f->ctx->GetName());
+    forms[id - 1].reset();
+}
+void uxr_form_size(int32_t id, int32_t w, int32_t h) {
+    Form* f = form(id); if (!f) return;
+    f->w = std::max(1, w); f->h = std::max(1, h);
+    f->ctx->SetDimensions(Rml::Vector2i(f->w, f->h));
+    f->px.assign((size_t)f->w * f->h, 0); f->mask.assign((size_t)f->w * f->h, 0); f->force = true;
+}
+int32_t uxr_form_load_rml(int32_t id, const char* rml, const char* base_url) {
+    Form* f = form(id); if (!f) { last_error = "no such form"; return 0; }
+    if (f->doc) { f->doc->Close(); f->doc = nullptr; f->ctx->Update(); }
+    last_error.clear();
+    ux_model_build(id, f->ctx, rml);
+    f->doc = f->ctx->LoadDocumentFromMemory(rml, base_url && *base_url ? base_url : "form.rml");
+    if (!f->doc) { if (last_error.empty()) last_error = "the form did not load"; return 0; }
+    f->doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    f->force = true;
+    return 1;
+}
+void uxr_form_update(int32_t id) {
+    Form* f = form(id); if (!f) return;
+    if (fonts_changed) { fonts_changed = false; Rml::ReleaseFontResources(); }
+    if (images_changed) { images_changed = false; Rml::ReleaseTextures(); for (auto& g : forms) if (g) g->force = true; }
+    ux_model_sync(id);
+    f->ctx->Update();
+}
+int32_t uxr_form_render(int32_t id, intptr_t dst, int32_t dw, int32_t dh, int32_t force) {
+    Form* f = form(id); if (!f) return 0;
+    uxr_form_update(id);
+    f->cur.clear();
+    R->rec = &f->cur;
+    f->ctx->Render();
+    R->rec = nullptr;
+    if (!force && !f->force && f->cur == f->last) return 0;
+    std::fill(f->px.begin(), f->px.end(), 0u);
+    R->px = f->px.data(); R->mask = f->mask.data(); R->w = f->w; R->h = f->h;
+    R->raster(f->cur);
+    R->px = nullptr; R->mask = nullptr;
+    if (dst) { // to QB64's layout: 0xAARRGGBB, straight alpha
+        uint32_t* out = (uint32_t*)dst;
+        int cw = std::min(dw, f->w), ch = std::min(dh, f->h);
+        for (int y = 0; y < ch; y++) {
+            const uint32_t* s = &f->px[(size_t)y * f->w];
+            uint32_t* d = &out[(size_t)y * dw];
+            for (int x = 0; x < cw; x++) {
+                uint32_t p = s[x]; uint32_t a = p >> 24;
+                if (a == 255 || a == 0) { d[x] = p; continue; }
+                uint32_t r = ((p >> 16) & 255) * 255 / a, g = ((p >> 8) & 255) * 255 / a, b = (p & 255) * 255 / a;
+                d[x] = (a << 24) | (std::min(r, 255u) << 16) | (std::min(g, 255u) << 8) | std::min(b, 255u);
+            }
+        }
+    }
+    f->last.swap(f->cur);
+    f->force = false;
+    return 1;
+}
+int32_t uxr_form_box(int32_t id, const char* eid, int32_t what) {
+    Form* f = form(id); if (!f || !f->doc) return -1;
+    Rml::Element* e = f->doc->GetElementById(eid ? eid : ""); if (!e) return -1;
+    Rml::Vector2f p = e->GetAbsoluteOffset(Rml::BoxArea::Border);
+    Rml::Vector2f s = e->GetBox().GetSize(Rml::BoxArea::Border);
+    switch (what) { case 0: return (int)p.x; case 1: return (int)p.y; case 2: return (int)s.x; case 3: return (int)s.y; }
+    return -1;
+}
+
+void uxr_form_mouse(int32_t id, int32_t x, int32_t y, int32_t buttons, int32_t mods) {
+    Form* f = form(id); if (!f) return;
+    int m = mods_of(mods);
+    f->ctx->ProcessMouseMove(x, y, m);
+    static const int bit[3] = {1, 2, 4};
+    for (int b = 0; b < 3; b++) {
+        bool now = (buttons & bit[b]) != 0, was = (f->buttons & bit[b]) != 0;
+        if (now && !was) f->ctx->ProcessMouseButtonDown(b, m);
+        if (!now && was) f->ctx->ProcessMouseButtonUp(b, m);
+    }
+    f->buttons = buttons;
+}
+void uxr_form_wheel(int32_t id, float dy, int32_t mods) {
+    Form* f = form(id); if (f) f->ctx->ProcessMouseWheel(Rml::Vector2f(0.f, dy), mods_of(mods));
+}
+void uxr_form_mouse_leave(int32_t id) { Form* f = form(id); if (f) f->ctx->ProcessMouseLeave(); }
+int32_t uxr_form_keyhit(int32_t id, int32_t k, int32_t mods) {
+    Form* f = form(id); if (!f || k == 0) return uxr_form_focused(id);
+    bool down = k > 0; int kk = down ? k : -k;
+    if (kk >= 100000) return uxr_form_focused(id); // modifier keys: the mods argument carries them
+    int m = mods_of(mods);
+    Rml::Input::KeyIdentifier ki = key_of(kk, (mods & 1) != 0);
+    if (down) {
+        if (ki != Rml::Input::KI_UNKNOWN) f->ctx->ProcessKeyDown(ki, m);
+        bool extended = kk >= 256 && kk <= 65535 && (kk & 255) == 0; // QB64's special-key codes
+        bool text = kk >= 32 && kk != 127 && !(kk >= 128 && kk < 160) && !extended && kk < 0x110000;
+        if (text && !(mods & (1 | 4))) f->ctx->ProcessTextInput((Rml::Character)kk);
+        if (kk == 13 && !(mods & (1 | 4))) f->ctx->ProcessTextInput((Rml::Character)'\n');
+    } else if (ki != Rml::Input::KI_UNKNOWN) f->ctx->ProcessKeyUp(ki, m);
+    return uxr_form_focused(id);
+}
+int32_t uxr_form_hovering(int32_t id) {
+    Form* f = form(id); if (!f) return 0;
+    Rml::Element* e = f->ctx->GetHoverElement();
+    return e && e != f->ctx->GetRootElement() ? 1 : 0;
+}
+int32_t uxr_form_focused(int32_t id) {
+    Form* f = form(id); if (!f) return 0;
+    Rml::Element* e = f->ctx->GetFocusElement();
+    if (!e || e == f->doc || e == f->ctx->GetRootElement()) return 0;
+    const std::string& tag = e->GetTagName();
+    return (tag == "input" || tag == "textarea" || tag == "select") ? 1 : 0;
+}
+const char* uxr_cursor(void) { return cursor_name.c_str(); }
+void uxr_clipboard_in(const char* t) { clip_in = t ? t : ""; }
+const char* uxr_clipboard_out(void) { ret_str = clip_out; clip_out.clear(); return ret_str.c_str(); }
+
+int32_t uxr_requests(void) { return (int32_t)requests.size(); }
+int32_t uxr_request_kind(int32_t i) { return i >= 1 && i <= (int)requests.size() ? requests[i - 1].kind : 0; }
+const char* uxr_request_name(int32_t i) { return ret(i >= 1 && i <= (int)requests.size() ? requests[i - 1].name : ""); }
+const char* uxr_request_file(int32_t i) { return ret(i >= 1 && i <= (int)requests.size() ? requests[i - 1].file : ""); }
+int32_t uxr_request_size(int32_t i) { return i >= 1 && i <= (int)requests.size() ? requests[i - 1].size : 0; }
+int32_t uxr_request_weight(int32_t i) { return i >= 1 && i <= (int)requests.size() ? requests[i - 1].weight : 0; }
+int32_t uxr_request_style(int32_t i) { return i >= 1 && i <= (int)requests.size() ? requests[i - 1].style : 0; }
+void uxr_requests_clear(void) { requests.clear(); }
+
+void uxr_font_add(const char* family, int32_t style, int32_t weight, int32_t size, intptr_t atlas, int32_t aw, int32_t ah,
+                  const char* glyphs, int32_t n, int32_t ascent, int32_t descent, int32_t line_spacing, int32_t x_height,
+                  int32_t ul_pos, int32_t ul_thick) {
+    if (!ready && !uxr_init()) return;
+    std::string fam = lower(trim(family ? family : ""));
+    int wgt = weight >= 600 ? 700 : 400, st = style ? 1 : 0;
+    Face* f = F->find(fam, st, wgt, size);
+    if (!f) { F->faces.push_back(std::make_unique<Face>()); f = F->faces.back().get(); f->family = fam; f->style = st; f->weight = wgt; f->size = size; }
+    else f->version++;
+    f->aw = aw; f->ah = ah;
+    f->rgba.assign((size_t)aw * ah * 4, 0);
+    const uint32_t* src = (const uint32_t*)atlas;
+    for (size_t k = 0; k < (size_t)aw * ah; k++) {
+        uint8_t cov = (uint8_t)((src[k] >> 16) & 255); // red = coverage (white glyphs on black)
+        f->rgba[k * 4] = f->rgba[k * 4 + 1] = f->rgba[k * 4 + 2] = f->rgba[k * 4 + 3] = cov;
+    }
+    f->glyphs.clear();
+    for (int i = 0; i < n; i++) {
+        const unsigned char* r = (const unsigned char*)glyphs + (size_t)i * 14;
+        int32_t cp; int16_t v[5];
+        memcpy(&cp, r, 4); memcpy(v, r + 4, 10);
+        f->glyphs[(char32_t)cp] = Glyph{v[0], v[1], v[2], v[3], v[4]};
+    }
+    Rml::FontMetrics& m = f->metrics;
+    m.size = size; m.ascent = (float)ascent; m.descent = (float)descent; m.line_spacing = (float)line_spacing;
+    m.x_height = (float)x_height; m.underline_position = (float)ul_pos; m.underline_thickness = (float)std::max(1, ul_thick);
+    m.has_ellipsis = f->glyphs.count(U'…') > 0;
+    F->make_texture(f);
+    fonts_changed = true;
+    for (auto& g : forms) if (g) g->force = true;
+}
+int32_t uxr_fonts(void) { return F ? (int32_t)F->faces.size() : 0; }
+
+void uxr_image_add(const char* name, intptr_t pixels, int32_t w, int32_t h) {
+    HostImage im{w, h, std::vector<uint8_t>((size_t)w * h * 4)};
+    const uint32_t* s = (const uint32_t*)pixels;
+    for (size_t k = 0; k < (size_t)w * h; k++) {
+        uint32_t p = s[k]; uint32_t a = p >> 24;
+        im.rgba[k * 4] = (uint8_t)((((p >> 16) & 255) * a + 127) / 255);
+        im.rgba[k * 4 + 1] = (uint8_t)((((p >> 8) & 255) * a + 127) / 255);
+        im.rgba[k * 4 + 2] = (uint8_t)(((p & 255) * a + 127) / 255);
+        im.rgba[k * 4 + 3] = (uint8_t)a;
+    }
+    host_images[name ? name : ""] = std::move(im);
+    images_changed = true;
+}
+
+} // extern "C"

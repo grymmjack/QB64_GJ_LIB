@@ -1,0 +1,135 @@
+''
+' QB64_GJ_LIB/UX - the QB64 side (see UX.BI).
+'
+$INCLUDEONCE
+
+' ---------------------------------------------------------------- fonts
+' The C side draws text from glyph atlases this side renders with QB64-PE's own fonts,
+' so every font QB64 can use works (built-in 8 / 14 / 16, _LOADFONT TTF / OTF / FON).
+
+' The codepoints an atlas holds: ASCII, Latin-1 and the symbols forms use.
+FUNCTION UX_font_codepoints$ ()
+    DIM s AS STRING, i AS LONG
+    FOR i = 32 TO 126: s = s + MKL$(i): NEXT
+    FOR i = 160 TO 255: s = s + MKL$(i): NEXT
+    ' dashes, quotes, bullet, ellipsis, arrows, check, triangles, blocks
+    FOR i = 8211 TO 8212: s = s + MKL$(i): NEXT
+    FOR i = 8216 TO 8221: s = s + MKL$(i): NEXT
+    s = s + MKL$(8226) + MKL$(8230) + MKL$(8249) + MKL$(8250) + MKL$(8364) + MKL$(8482)
+    FOR i = 8592 TO 8597: s = s + MKL$(i): NEXT
+    s = s + MKL$(10003) + MKL$(10007) + MKL$(9632) + MKL$(9633) + MKL$(9650) + MKL$(9654) + MKL$(9660) + MKL$(9664) + MKL$(9679) + MKL$(9675)
+    UX_font_codepoints$ = s
+END FUNCTION
+
+' The ink of one cell of a 32-bit image: top / bottom rows, right column (-1 = none)
+' and a checksum (to spot a font's "missing glyph" box).
+SUB UX_font_ink (img AS LONG, x0 AS LONG, y0 AS LONG, cw AS LONG, ch AS LONG, top AS LONG, bottom AS LONG, rightCol AS LONG, sum AS _UNSIGNED LONG)
+    DIM m AS _MEM, x AS LONG, y AS LONG, v AS _UNSIGNED LONG, iw AS LONG
+    m = _MEMIMAGE(img): iw = _WIDTH(img)
+    top = -1: bottom = -1: rightCol = -1: sum = 0
+    FOR y = 0 TO ch - 1
+        FOR x = 0 TO cw - 1
+            v = _MEMGET(m, m.OFFSET + ((y0 + y) * iw + x0 + x) * 4, _UNSIGNED LONG) AND &HFFFFFF~&
+            IF v THEN
+                IF top < 0 THEN top = y
+                bottom = y
+                IF x > rightCol THEN rightCol = x
+                sum = (sum * 31 + v + y * 7 + x) AND &HFFFFFFF~&
+            END IF
+        NEXT
+    NEXT
+    _MEMFREE m
+END SUB
+
+' Render font handle fh& into an atlas and give it to the C side as family$ at sizePx%.
+' Returns the glyph count (0 = the font drew nothing).
+FUNCTION UX_font_add% (family$, fh AS LONG, sizePx AS INTEGER, weight AS INTEGER, italic AS INTEGER)
+    DIM cps AS STRING, n AS LONG, i AS LONG, cp AS LONG, h AS LONG, cellW AS LONG, cols AS LONG, rows AS LONG
+    DIM atlas AS LONG, oldDest AS LONG, x AS LONG, y AS LONG, tbl AS STRING, cnt AS LONG
+    DIM top AS LONG, bottom AS LONG, rc AS LONG, sum AS _UNSIGNED LONG, missSum AS _UNSIGNED LONG, missTop AS LONG
+    DIM baseLine AS LONG, xh AS LONG, w AS LONG, ls AS LONG, m AS _MEM
+    cps = UX_font_codepoints$ + MKL$(&HE000&) ' the last one: a private-use codepoint, drawn as the font's missing glyph
+    n = LEN(cps) \ 4
+    h = _UFONTHEIGHT(fh)
+    IF h <= 0 THEN EXIT FUNCTION
+    DIM adv(1 TO n) AS LONG
+    FOR i = 1 TO n
+        adv(i) = _UPRINTWIDTH(MID$(cps, i * 4 - 3, 4), 32, fh)
+        IF adv(i) > cellW THEN cellW = adv(i)
+    NEXT
+    cellW = cellW + h \ 3 + 1 ' room for italic overhang
+    cols = 32: rows = (n + cols - 1) \ cols
+    atlas = _NEWIMAGE(cols * cellW, rows * h, 32)
+    oldDest = _DEST
+    _DEST atlas
+    CLS , _RGB32(0, 0, 0)
+    COLOR _RGB32(255, 255, 255), _RGB32(0, 0, 0)
+    _PRINTMODE _KEEPBACKGROUND
+    FOR i = 1 TO n
+        x = ((i - 1) MOD cols) * cellW: y = ((i - 1) \ cols) * h
+        _UPRINTSTRING (x, y), MID$(cps, i * 4 - 3, 4), cellW, 32, fh, atlas
+    NEXT
+    _DEST oldDest
+
+    ' the missing-glyph box, to leave out codepoints the font does not have
+    UX_font_ink atlas, ((n - 1) MOD cols) * cellW, ((n - 1) \ cols) * h, cellW, h, missTop, bottom, rc, missSum
+    ' baseline: under the H; x height: the top of the x
+    baseLine = h * 3 \ 4: xh = h \ 2
+    FOR i = 1 TO n - 1
+        cp = CVL(MID$(cps, i * 4 - 3, 4))
+        IF cp = 72 OR cp = 120 THEN
+            UX_font_ink atlas, ((i - 1) MOD cols) * cellW, ((i - 1) \ cols) * h, cellW, h, top, bottom, rc, sum
+            IF cp = 72 AND bottom >= 0 THEN baseLine = bottom + 1
+            IF cp = 120 AND top >= 0 THEN xh = -top ' finished below, once the baseline is known
+        END IF
+    NEXT
+    IF xh <= 0 THEN xh = baseLine + xh ELSE xh = baseLine \ 2
+
+    FOR i = 1 TO n - 1
+        cp = CVL(MID$(cps, i * 4 - 3, 4))
+        x = ((i - 1) MOD cols) * cellW: y = ((i - 1) \ cols) * h
+        UX_font_ink atlas, x, y, cellW, h, top, bottom, rc, sum
+        IF top >= 0 AND missTop >= 0 AND sum = missSum THEN _CONTINUE ' the font's missing-glyph box
+        IF top < 0 AND cp <> 32 AND cp <> 160 THEN _CONTINUE ' drew nothing
+        IF adv(i) <= 0 THEN _CONTINUE
+        w = rc + 1: IF w < adv(i) THEN w = adv(i)
+        tbl = tbl + MKL$(cp) + MKI$(x) + MKI$(y) + MKI$(w) + MKI$(h) + MKI$(adv(i))
+        cnt = cnt + 1
+    NEXT
+    IF cnt = 0 THEN _FREEIMAGE atlas: EXIT FUNCTION
+    ls = _ULINESPACING(fh): IF ls < h THEN ls = h
+    m = _MEMIMAGE(atlas)
+    uxr_font_add family$ + CHR$(0), italic, weight, sizePx, m.OFFSET, _WIDTH(atlas), _HEIGHT(atlas), tbl, cnt, baseLine, h - baseLine, ls, xh, 1, 1 - (sizePx >= 24)
+    _MEMFREE m
+    _FREEIMAGE atlas
+    UX_font_add% = cnt
+END FUNCTION
+
+' ---------------------------------------------------------------- host requests
+' Fonts and images the C side asked for: answered through the host functions.
+SUB UX_service
+    DIM i AS LONG, n AS LONG, fh AS LONG, nm AS STRING, img AS LONG, m AS _MEM, sz AS INTEGER
+    n = uxr_requests
+    IF n = 0 THEN EXIT SUB
+    FOR i = 1 TO n
+        nm = uxr_request_name$(i)
+        SELECT CASE uxr_request_kind(i)
+            CASE UX_REQ_FONT
+                sz = uxr_request_size(i)
+                fh = UX_host_font&(nm, uxr_request_file$(i), sz, uxr_request_weight(i), uxr_request_style(i))
+                IF fh = 0 THEN fh = 16 ' QB64's built-in 8x16
+                IF UX_font_add%(nm, fh, sz, uxr_request_weight(i), uxr_request_style(i)) = 0 THEN
+                    IF UX_font_add%(nm, 16, sz, uxr_request_weight(i), uxr_request_style(i)) = 0 THEN UX_LAST_ERROR = "NO FONT FOR " + nm
+                END IF
+            CASE UX_REQ_IMAGE
+                img = UX_host_image&(nm)
+                IF img < -1 THEN
+                    m = _MEMIMAGE(img)
+                    uxr_image_add nm + CHR$(0), m.OFFSET, _WIDTH(img), _HEIGHT(img)
+                    _MEMFREE m
+                    _FREEIMAGE img
+                END IF
+        END SELECT
+    NEXT
+    uxr_requests_clear
+END SUB

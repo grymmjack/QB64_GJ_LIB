@@ -1,0 +1,31 @@
+''
+' QB64_GJ_LIB/UX - host functions for a standalone program.
+' A program that has its own (fonts, images, pickers ...) defines these itself instead.
+'
+$INCLUDEONCE
+
+' A QB64 font handle for a CSS font: "QB64 8" / "QB64 14" / "QB64 16" are the built-in
+' fonts, an @font-face file is _LOADFONTed at the size asked for. 0 = UX's default.
+FUNCTION UX_host_font& (family$, file$, sizePx AS INTEGER, weight AS INTEGER, italic AS INTEGER)
+    DIM f AS STRING, fh AS LONG
+    f = UCASE$(_TRIM$(family$))
+    SELECT CASE f
+        CASE "QB64 8", "QB64-8": UX_host_font& = 8: EXIT FUNCTION
+        CASE "QB64 14", "QB64-14": UX_host_font& = 14: EXIT FUNCTION
+        CASE "QB64 16", "QB64-16", "QB64", "MONOSPACE": UX_host_font& = 16: EXIT FUNCTION
+    END SELECT
+    IF LEN(file$) THEN
+        IF _FILEEXISTS(file$) THEN
+            fh = _LOADFONT(file$, sizePx)
+            IF fh > 0 THEN UX_host_font& = fh
+        END IF
+    END IF
+    IF weight AND italic THEN f = "" ' (a host may pick bold / italic faces here)
+END FUNCTION
+
+' An image for a source UX cannot load itself ("scheme:NAME"): a QB64 image the caller
+' frees, or -1 for none.
+FUNCTION UX_host_image& (src$)
+    UX_host_image& = -1
+    IF LEN(src$) = 0 THEN EXIT FUNCTION
+END FUNCTION

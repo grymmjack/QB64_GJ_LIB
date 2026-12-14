@@ -1,0 +1,50 @@
+''
+' QB64_GJ_LIB/UX - declarative forms (HTML + CSS) for QB64-PE, on RmlUi.
+'
+' Include this file at the top and UX.BM at the bottom of a program, plus a host:
+' UX-HOST-DEFAULT.BM (or your own UX_host_* functions, see the README).
+'
+$INCLUDEONCE
+
+DECLARE LIBRARY "native/ux_rml"
+    FUNCTION uxr_init& ()
+    SUB uxr_shutdown ()
+    FUNCTION uxr_version$ ()
+    SUB uxr_set_time (BYVAL seconds AS DOUBLE)
+    FUNCTION uxr_log$ ()
+    FUNCTION uxr_last_error$ ()
+    FUNCTION uxr_form_new& (BYVAL w AS LONG, BYVAL h AS LONG)
+    SUB uxr_form_free (BYVAL id AS LONG)
+    SUB uxr_form_size (BYVAL id AS LONG, BYVAL w AS LONG, BYVAL h AS LONG)
+    FUNCTION uxr_form_load_rml& (BYVAL id AS LONG, rml AS STRING, base_url AS STRING)
+    FUNCTION uxr_form_render& (BYVAL id AS LONG, BYVAL dst AS _OFFSET, BYVAL dw AS LONG, BYVAL dh AS LONG, BYVAL force AS LONG)
+    SUB uxr_form_update (BYVAL id AS LONG)
+    FUNCTION uxr_form_box& (BYVAL id AS LONG, element_id AS STRING, BYVAL what AS LONG)
+    SUB uxr_form_mouse (BYVAL id AS LONG, BYVAL x AS LONG, BYVAL y AS LONG, BYVAL buttons AS LONG, BYVAL mods AS LONG)
+    SUB uxr_form_wheel (BYVAL id AS LONG, BYVAL dy AS SINGLE, BYVAL mods AS LONG)
+    SUB uxr_form_mouse_leave (BYVAL id AS LONG)
+    FUNCTION uxr_form_keyhit& (BYVAL id AS LONG, BYVAL k AS LONG, BYVAL mods AS LONG)
+    FUNCTION uxr_form_hovering& (BYVAL id AS LONG)
+    FUNCTION uxr_form_focused& (BYVAL id AS LONG)
+    FUNCTION uxr_cursor$ ()
+    SUB uxr_clipboard_in (text AS STRING)
+    FUNCTION uxr_clipboard_out$ ()
+    FUNCTION uxr_requests& ()
+    FUNCTION uxr_request_kind& (BYVAL i AS LONG)
+    FUNCTION uxr_request_name$ (BYVAL i AS LONG)
+    FUNCTION uxr_request_file$ (BYVAL i AS LONG)
+    FUNCTION uxr_request_size& (BYVAL i AS LONG)
+    FUNCTION uxr_request_weight& (BYVAL i AS LONG)
+    FUNCTION uxr_request_style& (BYVAL i AS LONG)
+    SUB uxr_requests_clear ()
+    SUB uxr_font_add (family AS STRING, BYVAL style AS LONG, BYVAL weight AS LONG, BYVAL size AS LONG, BYVAL atlas AS _OFFSET, BYVAL aw AS LONG, BYVAL ah AS LONG, glyphs AS STRING, BYVAL n AS LONG, BYVAL ascent AS LONG, BYVAL descent AS LONG, BYVAL line_spacing AS LONG, BYVAL x_height AS LONG, BYVAL ul_pos AS LONG, BYVAL ul_thick AS LONG)
+    FUNCTION uxr_fonts& ()
+    SUB uxr_image_add (nm AS STRING, BYVAL pixels AS _OFFSET, BYVAL w AS LONG, BYVAL h AS LONG)
+END DECLARE
+' The archive itself, by absolute path: native/build.sh writes this file.
+'$INCLUDE:'native/ux_link.bi'
+
+CONST UX_REQ_FONT = 1
+CONST UX_REQ_IMAGE = 2
+
+DIM SHARED UX_LAST_ERROR AS STRING

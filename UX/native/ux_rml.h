@@ -1,0 +1,62 @@
+// ux_rml.h - the C side of QB64_GJ_LIB/UX, as QB64-PE's DECLARE LIBRARY "ux_rml" sees it.
+// Prototypes only: the code (RmlUi + ux_rml.cpp) is in libux_rml.a, built by build.sh.
+// Strings in are NUL-terminated (the BASIC side appends CHR$(0)); strings out are valid
+// until the next call that returns a string. Pointers are intptr_t (_OFFSET).
+#pragma once
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// library
+int32_t uxr_init(void);                         // 1 = ready (safe to call again)
+void uxr_shutdown(void);
+const char* uxr_version(void);
+void uxr_set_time(double seconds);              // < 0 = the real clock (default); else a fixed time (tests)
+const char* uxr_log(void);                      // the oldest unread log line, "" when none
+const char* uxr_last_error(void);
+
+// forms
+int32_t uxr_form_new(int32_t w, int32_t h);     // a form id (1 ..), 0 = failed
+void uxr_form_free(int32_t id);
+void uxr_form_size(int32_t id, int32_t w, int32_t h);
+int32_t uxr_form_load_rml(int32_t id, const char* rml, const char* base_url); // 1 = loaded
+int32_t uxr_form_render(int32_t id, intptr_t dst, int32_t dw, int32_t dh, int32_t force); // 1 = pixels changed
+void uxr_form_update(int32_t id);
+int32_t uxr_form_box(int32_t id, const char* element_id, int32_t what); // 0 x 1 y 2 w 3 h of an element (border box), -1 = none
+
+// input (mods: 1 ctrl, 2 shift, 4 alt, 8 meta)
+void uxr_form_mouse(int32_t id, int32_t x, int32_t y, int32_t buttons, int32_t mods); // buttons: 1 left 2 right 4 middle
+void uxr_form_wheel(int32_t id, float dy, int32_t mods);
+void uxr_form_mouse_leave(int32_t id);
+int32_t uxr_form_keyhit(int32_t id, int32_t k, int32_t mods); // a QB64 _KEYHIT value; 1 = a form field has the keyboard
+int32_t uxr_form_hovering(int32_t id);          // 1 = the mouse is over an element of the form
+int32_t uxr_form_focused(int32_t id);           // 1 = a form element has keyboard focus
+const char* uxr_cursor(void);                   // the cursor RmlUi asks for ("" = default)
+void uxr_clipboard_in(const char* text);        // the host's clipboard, before a paste
+const char* uxr_clipboard_out(void);            // text a copy / cut left ("" = none); reading clears it
+
+// host requests: fonts and images UX cannot make itself
+int32_t uxr_requests(void);                     // how many are waiting
+int32_t uxr_request_kind(int32_t i);            // 1 font, 2 image
+const char* uxr_request_name(int32_t i);        // font family / image source
+const char* uxr_request_file(int32_t i);        // a font's @font-face file ("" = none)
+int32_t uxr_request_size(int32_t i);            // font px
+int32_t uxr_request_weight(int32_t i);          // 400 normal, 700 bold
+int32_t uxr_request_style(int32_t i);           // 0 normal, 1 italic
+void uxr_requests_clear(void);
+
+// a font as a glyph atlas the BASIC side rendered (32-bit image: white glyphs, coverage in red)
+// glyphs: n records of 14 bytes: codepoint (LONG), x, y, w, h, advance (INTEGER)
+void uxr_font_add(const char* family, int32_t style, int32_t weight, int32_t size,
+                  intptr_t atlas, int32_t aw, int32_t ah, const char* glyphs, int32_t n,
+                  int32_t ascent, int32_t descent, int32_t line_spacing, int32_t x_height,
+                  int32_t underline_pos, int32_t underline_thick);
+int32_t uxr_fonts(void);                        // faces loaded
+// an image for a source UX asked for (32-bit QB64 image memory, straight alpha)
+void uxr_image_add(const char* name, intptr_t pixels, int32_t w, int32_t h);
+
+#ifdef __cplusplus
+}
+#endif

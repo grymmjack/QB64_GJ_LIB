@@ -32,7 +32,7 @@ it knows about the program that uses it.
 |------|----------|
 | `UX.BI` / `UX.BM` | The QB64 API (`UX_`) |
 | `UX-HOST-DEFAULT.BM` | Host functions for a standalone program |
-| `native/` | The C++ side: `vendor.sh` (RmlUi at a pinned release), `build.sh` (`libux_rml.a`), the wrapper `ux_rml.*` |
+| `native/` | The C++ side: `vendor.sh` (RmlUi at a pinned release), `build.sh` (the archive `libux_link.a` + `ux_link.bi`, which names it by absolute path - run it once per checkout), the wrapper `ux_rml.*` |
 | `docs/SUPPORT.md` | What HTML / CSS is supported, converted, drawn by UX or not supported |
 | `SAMPLES/` | Sample forms (each opens in a browser) |
 | `BROWSER-KIT/` | `ux.css` + `ux.js` for designing forms in a browser |

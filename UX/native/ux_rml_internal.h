@@ -1,0 +1,21 @@
+// ux_rml_internal.h - shared between the parts of the C++ side (not for QB64)
+#pragma once
+#include <RmlUi/Core.h>
+#include <string>
+#include <vector>
+
+namespace ux {
+struct Request { int kind; std::string name, file; int size, weight, style; };
+extern std::vector<Request> requests;
+void request(int kind, const std::string& name, const std::string& file, int size, int weight, int style);
+void log(const std::string& s);
+const char* ret(const std::string& s);
+extern std::string last_error;
+Rml::Context* form_context(int id);
+
+// the value store + data model (ux_model.cpp)
+void ux_register_functions();                       // transform / event functions, once
+void ux_model_build(int id, Rml::Context* ctx, const char* rml); // before a document loads
+void ux_model_sync(int id);                         // push values the program set
+void ux_model_free(int id);
+} // namespace ux
