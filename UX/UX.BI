@@ -62,6 +62,7 @@ DECLARE LIBRARY "native/ux_rml"
     FUNCTION uxr_value_changed$ (BYVAL id AS LONG)
     FUNCTION uxr_value_host& (BYVAL id AS LONG, nm AS STRING)
     FUNCTION uxr_value_host_name$ (BYVAL id AS LONG, nm AS STRING)
+    FUNCTION uxr_form_prepare& (BYVAL id AS LONG, path AS STRING, html AS STRING, base_dir AS STRING)
     FUNCTION uxr_host_asks& ()
     FUNCTION uxr_host_ask_kind& (BYVAL i AS LONG)
     FUNCTION uxr_host_ask_name$ (BYVAL i AS LONG)

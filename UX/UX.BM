@@ -256,23 +256,27 @@ FUNCTION UX_check_fix$ (html$)
     UX_check_fix$ = uxr_check_fix$(html$ + CHR$(0))
 END FUNCTION
 
-' load into form f (a file, or HTML text with the folder its files are in). What the load
-' met and could not resolve goes to the host, then it loads again with the answers; the
-' values bound to host-value= are read from the host last.
+' load into form f (a file, or HTML text with the folder its files are in). A dry run first
+' lists what the form leaves unresolved, the host answers it, then the form loads once (a
+' second load would let the first one's half-bound values - a slider clamped by a max that
+' needed the host - stick). The values bound to host-value= are read from the host last.
 FUNCTION UX_load_into% (f AS LONG, src$, dir$, isText AS INTEGER)
-    DIM pass AS INTEGER, ok AS LONG
-    FOR pass = 1 TO 2
-        uxr_host_asks_clear
-        IF isText THEN
-            ok = uxr_form_load_html(UX_FORMS(f).id, src$ + CHR$(0), dir$ + CHR$(0))
-        ELSE
-            ok = uxr_form_load_file(UX_FORMS(f).id, src$ + CHR$(0))
-        END IF
-        IF ok = 0 THEN UX_LAST_ERROR = uxr_last_error$: EXIT FUNCTION
-        IF uxr_host_asks = 0 THEN EXIT FOR
-        UX_host_answer_asks
-    NEXT
+    DIM ok AS LONG, n AS LONG
     uxr_host_asks_clear
+    IF isText THEN
+        n = uxr_form_prepare(UX_FORMS(f).id, "" + CHR$(0), src$ + CHR$(0), dir$ + CHR$(0))
+    ELSE
+        n = uxr_form_prepare(UX_FORMS(f).id, src$ + CHR$(0), "" + CHR$(0), "" + CHR$(0))
+    END IF
+    IF n THEN UX_host_answer_asks
+    uxr_host_asks_clear
+    IF isText THEN
+        ok = uxr_form_load_html(UX_FORMS(f).id, src$ + CHR$(0), dir$ + CHR$(0))
+    ELSE
+        ok = uxr_form_load_file(UX_FORMS(f).id, src$ + CHR$(0))
+    END IF
+    uxr_host_asks_clear
+    IF ok = 0 THEN UX_LAST_ERROR = uxr_last_error$: EXIT FUNCTION
     UX_host_read_values f
     UX_load_into% = -1
 END FUNCTION
@@ -601,6 +605,18 @@ END SUB
 ' the next value the form changed ("" = none)
 FUNCTION UX_changed$
     IF UX_alive% THEN UX_changed$ = uxr_value_changed$(UX_FORMS(UX_CUR).id)
+END FUNCTION
+
+' the current form's element (an id, else a CSS selector): what 0 x 1 y 2 w 3 h (form px,
+' border box) 4 visible (1 / 0); -1 = no such element
+FUNCTION UX_box& (sel$, what AS LONG)
+    UX_box& = -1
+    IF UX_alive% THEN UX_box& = uxr_form_box(UX_FORMS(UX_CUR).id, sel$ + CHR$(0), what)
+END FUNCTION
+
+' the current form's element (an id, else a CSS selector) as RML: its text, for a check
+FUNCTION UX_text$ (sel$)
+    IF UX_alive% THEN UX_text$ = uxr_form_rml$(UX_FORMS(UX_CUR).id, sel$ + CHR$(0))
 END FUNCTION
 
 ' every value as NAME=value lines (CHR$(10) between)

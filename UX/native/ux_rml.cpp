@@ -519,6 +519,24 @@ int32_t uxr_form_load_html(int32_t id, const char* html, const char* base_dir) {
     std::string url = (dir.empty() ? std::string(".") : dir) + "/form.rml"; // relative sources resolve from the form's folder
     return uxr_form_load_rml(id, rml.c_str(), url.c_str());
 }
+// a dry run before a load: what the form would ask the host (uxr_host_asks), no document made.
+// path: a file (.rml / .html), or "" with html + base_dir
+int32_t uxr_form_prepare(int32_t id, const char* path, const char* html, const char* base_dir) {
+    std::string p = path ? path : "", text = html ? html : "", dir = base_dir ? base_dir : "", rml;
+    if (!p.empty()) {
+        std::ifstream f(p, std::ios::binary);
+        if (!f) return uxr_host_asks();
+        std::stringstream ss; ss << f.rdbuf(); text = ss.str();
+        size_t slash = p.find_last_of("/\\");
+        dir = slash == std::string::npos ? "." : p.substr(0, slash);
+        std::string ext = p.size() >= 4 ? p.substr(p.size() - 4) : "";
+        for (auto& c : ext) c = (char)std::tolower((unsigned char)c);
+        if (ext == ".rml") rml = text;
+    }
+    if (rml.empty()) rml = convert_html(text, dir);
+    ux_model_asks(id, rml.c_str());
+    return uxr_host_asks();
+}
 int32_t uxr_form_load_file(int32_t id, const char* path) {
     std::string p = path ? path : "";
     std::ifstream f(p, std::ios::binary);
@@ -570,9 +588,15 @@ int32_t uxr_form_render(int32_t id, intptr_t dst, int32_t dw, int32_t dh, int32_
     f->force = false;
     return 1;
 }
+// an element by id, else the first a CSS selector matches ("" = the document)
+static Rml::Element* find_el(Form* f, const char* eid) {
+    if (!eid || !*eid) return f->doc;
+    if (Rml::Element* e = f->doc->GetElementById(eid)) return e;
+    return f->doc->QuerySelector(eid);
+}
 int32_t uxr_form_box(int32_t id, const char* eid, int32_t what) {
     Form* f = form(id); if (!f || !f->doc) return -1;
-    Rml::Element* e = f->doc->GetElementById(eid ? eid : ""); if (!e) return -1;
+    Rml::Element* e = find_el(f, eid); if (!e) return -1;
     Rml::Vector2f p = e->GetAbsoluteOffset(Rml::BoxArea::Border);
     Rml::Vector2f s = e->GetBox().GetSize(Rml::BoxArea::Border);
     switch (what) { case 0: return (int)p.x; case 1: return (int)p.y; case 2: return (int)s.x; case 3: return (int)s.y; case 4: return e->IsVisible(true) ? 1 : 0; }
@@ -580,7 +604,7 @@ int32_t uxr_form_box(int32_t id, const char* eid, int32_t what) {
 }
 const char* uxr_form_rml(int32_t id, const char* eid) {
     Form* f = form(id); if (!f || !f->doc) return ret("");
-    Rml::Element* e = (eid && *eid) ? f->doc->GetElementById(eid) : f->doc; if (!e) return ret(""); // "" = the document
+    Rml::Element* e = find_el(f, eid); if (!e) return ret("");
     return ret(e->GetInnerRML());
 }
 

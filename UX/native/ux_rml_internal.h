@@ -22,6 +22,7 @@ const char* ux_default_sheet();
 // the value store + data model (ux_model.cpp)
 void ux_register_functions();                       // transform / event functions, once
 void ux_model_build(int id, Rml::Context* ctx, const char* rml); // before a document loads
+void ux_model_asks(int id, const char* rml);       // before a load: what the host is asked
 void ux_model_sync(int id);                         // push values the program set
 void ux_model_free(int id);
 

@@ -440,6 +440,21 @@ void ux_model_build(int id, Rml::Context* ctx, const char* rml) {
     m->bound = true;
 }
 
+// before a load: ask the host for the names this form leaves without a value (no document made)
+void ux_model_asks(int id, const char* rml) {
+    std::set<std::string> names;
+    std::map<std::string, Initial> init;
+    std::map<std::string, std::string> hosts;
+    scan(rml ? rml : "", names, init, hosts);
+    Model* m = model_of(id, false);
+    for (auto& nm : names) {
+        std::string k = lower(nm), hv;
+        if (init.count(k) || hosts.count(k)) continue;
+        if (m) { auto it = m->values.find(k); if (it != m->values.end() && it->second.kind != V_NONE && it->second.host != 1) continue; }
+        host_lookup(1, nm, hv);
+    }
+}
+
 void ux_model_sync(int id) {
     Model* m = model_of(id, false);
     if (!m || !m->bound) return;

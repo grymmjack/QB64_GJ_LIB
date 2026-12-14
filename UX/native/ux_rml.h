@@ -26,6 +26,7 @@ int32_t uxr_form_load_html(int32_t id, const char* html, const char* base_dir); 
 int32_t uxr_form_load_file(int32_t id, const char* path);  // .rml as is, anything else as HTML
 int32_t uxr_form_render(int32_t id, intptr_t dst, int32_t dw, int32_t dh, int32_t force); // 1 = pixels changed
 void uxr_form_update(int32_t id);
+// element_id: an id, else a CSS selector (the first match), "" = the document
 int32_t uxr_form_box(int32_t id, const char* element_id, int32_t what); // 0 x 1 y 2 w 3 h of an element (border box), 4 visible (1 / 0), -1 = none
 const char* uxr_form_rml(int32_t id, const char* element_id);         // an element's content as RML ("" = none)
 
@@ -93,6 +94,7 @@ const char* uxr_value_host_name(int32_t id, const char* name); // its host-value
 // the host (ux_host.cpp): names a load met and could not resolve - 1 VAR (var(--NAME), a --ux-*
 // the host may override, an expression name) 2 COLOR. Answer each, then load again; answers
 // are kept until forgotten ("" = all, after the host's theme changed)
+int32_t uxr_form_prepare(int32_t id, const char* path, const char* html, const char* base_dir); // a dry run: how many asks
 int32_t uxr_host_asks(void);
 int32_t uxr_host_ask_kind(int32_t i);                   // 1 .. uxr_host_asks
 const char* uxr_host_ask_name(int32_t i);

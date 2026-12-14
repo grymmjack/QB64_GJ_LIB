@@ -1,0 +1,125 @@
+<rml>
+<head>
+<title>FLEX LAYOUT</title>
+<style>
+* { box-sizing: border-box; }
+body { display: block; width: 100%; height: 100%; box-sizing: border-box; overflow-y: auto; font-family: QB64 16; font-size: 16px; color: #d8d8d8; background-color: #1e1f24; }
+div, p, form, header, footer, aside, main, section, nav, article, fieldset, legend, h1, h2, h3, h4, h5, h6,
+ul, ol, li, dl, dt, dd, pre, blockquote, hr, figure, figcaption, address { display: block; }
+span, b, strong, i, em, u, code, kbd, small, sub, sup, label, a { display: inline; }
+form { background-color: #1e1f24; }
+h1, h2, h3, h4, h5, h6 { margin: 8px 0 4px 0; font-weight: bold; }
+p { margin: 4px 0; }
+b, strong { font-weight: bold; }
+i, em { font-style: italic; }
+u { text-decoration: underline; }
+a { color: #e08a2c; text-decoration: underline; cursor: pointer; }
+pre { white-space: pre; }
+code, kbd { background-color: #121317; padding: 0 3px; }
+kbd { border: 1px #4a4c55; }
+small { font-size: 0.85em; }
+hr { height: 1px; background-color: #4a4c55; margin: 6px 0; }
+ul, ol { margin: 4px 0; padding-left: 16px; }
+img { display: inline-block; }
+table { display: table; }
+tr { display: table-row; }
+td, th { display: table-cell; padding: 1px 4px; }
+th { font-weight: bold; }
+button, input.submit, input.button, input.reset { display: inline-block; color: #d8d8d8; background-color: #33353d; border: 1px #4a4c55; border-radius: 0px; padding: 1px 8px; min-height: 20px; text-align: center; vertical-align: middle; }
+button:hover, input.submit:hover, input.button:hover { background-color: #40434d; }
+button:active, button.checked, input.submit:active, input.button:active { background-color: #e08a2c; color: #000000; }
+button:disabled, button[disabled], input:disabled { color: #8a8a8a; background-color: #33353d; }
+button.primary, button[action=submit], input.submit { border-color: #e08a2c; }
+button.danger { border-color: #c04040; }
+input, select, textarea { display: inline-block; vertical-align: middle; }
+input.text, input.password, textarea, select { color: #d8d8d8; background-color: #121317; border: 1px #4a4c55; border-radius: 0px; padding: 1px 4px; min-height: 20px; width: 160px; }
+input.text:focus, input.password:focus, textarea:focus, select:focus { border-color: #e08a2c; }
+input.text:placeholder-shown, input.password:placeholder-shown, textarea:placeholder-shown { color: #8a8a8a; }
+input.text selection, input.password selection, textarea selection { background-color: #e08a2c66; color: #d8d8d8; }
+input.text, input.password, textarea { cursor: text; }
+input.ux-number { width: 6em; }
+textarea { height: 64px; }
+input.checkbox, input.radio { box-sizing: border-box; width: 14px; height: 14px; border: 1px #4a4c55; background-color: #121317; margin-right: 4px; }
+input.radio { border-radius: 7px; }
+input.checkbox:hover, input.radio:hover { border-color: #e08a2c; }
+input.checkbox:checked { background-color: #e08a2c; border-color: #e08a2c; }
+input.radio:checked { background-color: #d8d8d8; border: 4px #e08a2c; }
+input.checkbox.ux-switch { width: 32px; height: 16px; decorator: text("■" #8a8a8a left center); padding: 0 1px; }
+input.checkbox.ux-switch:checked { background-color: #e08a2c; decorator: text("■" #000000 right center); }
+input.range { width: 160px; height: 14px; }
+input.range slidertrack { background-color: #121317; border: 1px #4a4c55; }
+input.range sliderbar { width: 8px; background-color: #e08a2c; }
+input.range sliderbar:hover, input.range sliderbar:active { background-color: #d8d8d8; }
+input.range sliderarrowdec, input.range sliderarrowinc { width: 0px; height: 0px; }
+select selectvalue { margin-right: 14px; }
+select selectarrow { width: 14px; decorator: text("▼" #8a8a8a center center); }
+select selectbox { background-color: #121317; border: 1px #4a4c55; margin-top: 1px; }
+select selectbox option { padding: 1px 4px; }
+select selectbox option:hover, select selectbox option:checked { background-color: #e08a2c; color: #000000; }
+progress { display: inline-block; width: 160px; height: 12px; background-color: #121317; border: 1px #4a4c55; }
+progress fill { background-color: #e08a2c; }
+fieldset { border: 1px #4a4c55; margin: 6px 0; padding: 4px 8px; }
+legend { padding: 0 4px; color: #8a8a8a; }
+.ux-details { margin: 4px 0; }
+.ux-summary { padding: 2px 0; }
+.ux-summary:hover { color: #e08a2c; }
+.ux-twisty { color: #8a8a8a; }
+.ux-details-body { margin-left: 12px; }
+.ux-segmented { display: inline-flex; }
+.ux-segmented > button { margin-left: -1px; }
+[role=radiogroup] { display: inline-flex; gap: 6px; }
+label { display: inline-block; }
+.ux-tabs { display: flex; flex-direction: column; }
+.ux-tabbar { display: flex; border-bottom: 1px #4a4c55; flex: 0 0 auto; margin-bottom: 4px; }
+.ux-tab { display: block; color: #d8d8d8; background-color: #33353d; border: 1px #4a4c55; border-bottom-width: 0px; padding: 1px 8px; margin-right: 2px; min-height: 20px; }
+.ux-tab:hover { background-color: #40434d; }
+.ux-tab.active { background-color: #1e1f24; border-color: #e08a2c; }
+.ux-tabpanel { display: block; flex: 1 1 auto; }
+.ux-canvas { display: block; background-color: #121317; border: 1px #4a4c55; }
+scrollbarvertical { width: 10px; }
+scrollbarhorizontal { height: 10px; }
+scrollbarvertical slidertrack, scrollbarhorizontal slidertrack { background-color: #121317; }
+scrollbarvertical sliderbar, scrollbarhorizontal sliderbar { background-color: #4a4c55; }
+scrollbarvertical sliderbar:hover, scrollbarhorizontal sliderbar:hover, scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active { background-color: #e08a2c; }
+scrollbarvertical sliderbar { min-height: 16px; }
+scrollbarhorizontal sliderbar { min-width: 16px; }
+scrollbarvertical sliderarrowdec, scrollbarvertical sliderarrowinc, scrollbarhorizontal sliderarrowdec, scrollbarhorizontal sliderarrowinc { width: 0px; height: 0px; }
+scrollbarcorner { background-color: #121317; }
+</style>
+<style>
+form { width: 400px; padding: 8px; }
+.t { display: flex; gap: 4px; margin: 6px 0; padding: 4px; border: 1px #555; }
+.t > div { background-color: #3a5a8a; color: #fff; padding: 2px 4px; }
+.grow > div:nth-child(2) { flex: 1 1 auto; }
+.ratio > div:nth-child(1) { flex: 1 1 0; }
+.ratio > div:nth-child(2) { flex: 2 1 0; }
+.ratio > div:nth-child(3) { flex: 3 1 0; }
+.wrap { flex-wrap: wrap; }
+.wrap > div { flex: 0 0 90px; }
+.center { justify-content: center; align-items: center; height: 40px; }
+.between { justify-content: space-between; }
+.col { flex-direction: column; align-items: flex-start; }
+.minmax > div { flex: 1 1 auto; }
+.minmax > div:nth-child(1) { min-width: 120px; }
+.minmax > div:nth-child(2) { max-width: 60px; }
+.rel { position: relative; height: 50px; border: 1px #555; margin: 6px 0; }
+.rel > .abs { position: absolute; right: 4px; bottom: 4px; background-color: #8a3a3a; color: #fff; padding: 2px 4px; }
+.rel > .off { position: relative; left: 10px; top: 6px; background-color: #3a8a3a; color: #fff; padding: 2px 4px; display: inline-block; }
+</style>
+</head>
+<body data-model="ux">
+
+
+<form id="FLEX" title="FLEX LAYOUT">
+  <div class="t grow"><div>FIXED</div><div>GROWS</div><div>FIXED</div></div>
+  <div class="t ratio"><div>1</div><div>2</div><div>3</div></div>
+  <div class="t wrap"><div>A</div><div>B</div><div>C</div><div>D</div><div>E</div><div>F</div></div>
+  <div class="t center"><div>CENTERED</div></div>
+  <div class="t between"><div>LEFT</div><div>MIDDLE</div><div>RIGHT</div></div>
+  <div class="t col"><div>ONE</div><div>TWO, LONGER</div><div>THREE</div></div>
+  <div class="t minmax"><div>MIN 120</div><div>MAX 60</div><div>REST</div></div>
+  <div class="rel"><span class="off">RELATIVE +10 +6</span><div class="abs">ABSOLUTE BOTTOM RIGHT</div></div>
+</form>
+
+</body>
+</rml>
