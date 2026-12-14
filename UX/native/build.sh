@@ -78,5 +78,6 @@ cat > "$linkbi.tmp" <<EOF
 DECLARE LIBRARY "$absdir/ux_link"
     FUNCTION uxr_link_anchor& ()
 END DECLARE
+CONST UX_HOME = "${absdir%/native}" ' the UX folder (tools find BROWSER-KIT/ from it)
 EOF
 if ! cmp -s "$linkbi.tmp" "$linkbi" 2>/dev/null; then mv "$linkbi.tmp" "$linkbi"; else rm -f "$linkbi.tmp"; fi

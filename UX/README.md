@@ -62,6 +62,19 @@ inputs' names; inputs it leaves out stay values. A sidecar beside the source ove
 `NAME.html`, NAME being the file name less its last extension, then less every extension
 (`PLASMA.x.bas` -> `PLASMA.x.html`, then `PLASMA.html`); `NAME.css` is added to whichever form is used.
 
+## Tools (`TOOLS/`)
+
+Build after `native/build.sh`: `qb64pe -x -o ux-check UX-CHECK.BAS`, `qb64pe -x -o ux-gen UX-GEN.BAS`.
+
+- **`ux-check [--fix] FORM.html`** - what UX does not support in a form, line by line (also its
+  linked style sheets). CSS goes through RmlUi's own property parser, so the report names exactly
+  what the engine would drop, with what to use instead. `--fix` writes `FORM.ux.html` (never over
+  the original) with the safe rewrites, each marked by a comment: so far `display: grid` -> flex rows.
+  Exit 0 = nothing to report. In code: `UX_check$(file$)`, `UX_check_fix$(html$)`.
+- **`ux-gen --html SOURCE.bas [--kit DIR] > NAME.html`** - a source's `'$UX:INPUT` lines (or its
+  `'$UX:FORM` block) as an HTML page with the browser kit linked: open it in a browser, restyle it,
+  keep it beside the source as its sidecar.
+
 ## The host
 
 QB64 has no function pointers, so UX calls functions the program defines. A standalone
@@ -94,6 +107,7 @@ palette, eyedropper) come with those widgets.
 | `docs/SUPPORT.md` | What HTML / CSS is supported, converted, drawn by UX or not supported |
 | `SAMPLES/` | Sample forms (each opens in a browser) |
 | `BROWSER-KIT/` | `ux.css` + `ux.js` for designing forms in a browser |
+| `TOOLS/` | `ux-check`, `ux-gen` (below) |
 | `TEST/` | Headless tests (`$CONSOLE:ONLY`, exit code = failures): run from `TEST/` |
 
 ## Licences

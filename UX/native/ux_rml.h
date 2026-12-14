@@ -66,6 +66,11 @@ const char* uxr_convert_report(void);
 const char* uxr_expr(const char* basic);                // a BASIC expression in RmlUi's form ("ERROR: ..." when wrong)
 const char* uxr_statements(const char* basic);          // "A = 1: B = 2" -> "A = 1; B = 2"
 
+// ux-check (ux_check.cpp): what UX does not support in an HTML form, "line N: ..." lines
+// ("" = nothing; RmlUi's own property parser decides, so uxr_init first), and --fix's rewrites
+const char* uxr_check(const char* html, const char* base_dir);
+const char* uxr_check_fix(const char* html);
+
 // a form declared in a QB64 source (ux_source.cpp): a sidecar NAME.html, the '$UX:FORM block,
 // or the '$UX:INPUT lines as a default form - as HTML ("" = none: uxr_last_error says why)
 const char* uxr_source_form(const char* path);

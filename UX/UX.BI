@@ -47,6 +47,8 @@ DECLARE LIBRARY "native/ux_rml"
     SUB uxr_font_add (family AS STRING, BYVAL style AS LONG, BYVAL weight AS LONG, BYVAL size AS LONG, BYVAL atlas AS _OFFSET, BYVAL aw AS LONG, BYVAL ah AS LONG, glyphs AS STRING, BYVAL n AS LONG, BYVAL ascent AS LONG, BYVAL descent AS LONG, BYVAL line_spacing AS LONG, BYVAL x_height AS LONG, BYVAL ul_pos AS LONG, BYVAL ul_thick AS LONG)
     FUNCTION uxr_fonts& ()
     SUB uxr_image_add (nm AS STRING, BYVAL pixels AS _OFFSET, BYVAL w AS LONG, BYVAL h AS LONG)
+    FUNCTION uxr_check$ (html AS STRING, base_dir AS STRING)
+    FUNCTION uxr_check_fix$ (html AS STRING)
     FUNCTION uxr_source_form$ (path AS STRING)
     FUNCTION uxr_source_text_form$ (text AS STRING, title AS STRING)
     FUNCTION uxr_source_report$ ()

@@ -208,23 +208,52 @@ END FUNCTION
 ' column and a control column). Its handle, 0 = none (UX_LAST_ERROR says why). Lines it
 ' did not understand are in UX_report$ with the conversion's notes.
 FUNCTION UX_from_source% (file$)
-    DIM html AS STRING, w AS LONG, h AS LONG, f AS LONG, slash AS LONG, i AS LONG
+    DIM html AS STRING, w AS LONG, h AS LONG, f AS LONG, d AS STRING
     html = uxr_source_form$(file$ + CHR$(0))
     IF LEN(html) = 0 THEN UX_LAST_ERROR = uxr_last_error$: EXIT FUNCTION
     UX_SOURCE_NOTES = uxr_source_report$
-    FOR i = LEN(file$) TO 1 STEP -1
-        IF MID$(file$, i, 1) = "/" OR MID$(file$, i, 1) = "\" THEN slash = i: EXIT FOR
-    NEXT
     UX_dest_size w, h
     f = UX_new%(w, h)
     IF f = 0 THEN EXIT FUNCTION
-    IF slash THEN
-        i = UX_load_into%(f, html, LEFT$(file$, slash - 1), -1)
-    ELSE
-        i = UX_load_into%(f, html, _CWD$, -1)
-    END IF
-    IF i = 0 THEN UX_free: EXIT FUNCTION
+    d = UX_dir_of$(file$): IF LEN(d) = 0 THEN d = _CWD$
+    IF UX_load_into%(f, html, d, -1) = 0 THEN UX_free: EXIT FUNCTION
     UX_from_source% = f
+END FUNCTION
+
+' a whole file as text ("" + UX_LAST_ERROR when it cannot be read)
+FUNCTION UX_read_file$ (file$)
+    DIM fh AS LONG, t AS STRING
+    IF _FILEEXISTS(file$) = 0 THEN UX_LAST_ERROR = "cannot read " + file$: EXIT FUNCTION
+    fh = FREEFILE
+    OPEN file$ FOR BINARY ACCESS READ AS #fh
+    t = SPACE$(LOF(fh))
+    IF LEN(t) THEN GET #fh, , t
+    CLOSE #fh
+    UX_read_file$ = t
+END FUNCTION
+
+' the folder a path is in ("" = none)
+FUNCTION UX_dir_of$ (file$)
+    DIM i AS LONG
+    FOR i = LEN(file$) TO 1 STEP -1
+        IF MID$(file$, i, 1) = "/" OR MID$(file$, i, 1) = "\" THEN UX_dir_of$ = LEFT$(file$, i - 1): EXIT FUNCTION
+    NEXT
+END FUNCTION
+
+' ux-check: what UX does not support in an HTML form file, one "line N: ..." per line
+' ("" = nothing; also "" + UX_LAST_ERROR when the file cannot be read)
+FUNCTION UX_check$ (file$)
+    DIM html AS STRING
+    UX_LAST_ERROR = ""
+    IF UX_start% = 0 THEN EXIT FUNCTION
+    html = UX_read_file$(file$)
+    IF LEN(UX_LAST_ERROR) THEN EXIT FUNCTION
+    UX_check$ = uxr_check$(html + CHR$(0), UX_dir_of$(file$) + CHR$(0))
+END FUNCTION
+
+' ux-check --fix: the form with the safe rewrites, each marked with a comment
+FUNCTION UX_check_fix$ (html$)
+    UX_check_fix$ = uxr_check_fix$(html$ + CHR$(0))
 END FUNCTION
 
 ' load into form f (a file, or HTML text with the folder its files are in). What the load
