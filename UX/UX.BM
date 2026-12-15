@@ -18,6 +18,7 @@ FUNCTION UX_font_codepoints$ ()
     s = s + MKL$(8226) + MKL$(8230) + MKL$(8249) + MKL$(8250) + MKL$(8364) + MKL$(8482)
     FOR i = 8592 TO 8597: s = s + MKL$(i): NEXT
     s = s + MKL$(10003) + MKL$(10007) + MKL$(9632) + MKL$(9633) + MKL$(9650) + MKL$(9654) + MKL$(9660) + MKL$(9664) + MKL$(9679) + MKL$(9675)
+    s = s + MKL$(8730) + MKL$(9658) ' (CP437's square root - a check mark - and pointer: the built-in fonts have these)
     UX_font_codepoints$ = s
 END FUNCTION
 
@@ -476,6 +477,12 @@ END FUNCTION
 ' first value; a double-click on the value beside a slider asks for one (UX_host_ask$).
 SUB UX_value_keys (keysOn AS INTEGER)
     IF UX_alive% THEN uxr_form_value_keys UX_FORMS(UX_CUR).id, keysOn
+END SUB
+
+' open the current form's popup menu <menu id="name$"> at x, y (form px) - a right-click
+' on a program's own picture, say; "" closes the open one. Its items are CLICK / ACTION.
+SUB UX_menu (name$, x AS LONG, y AS LONG)
+    IF UX_alive% THEN uxr_form_menu UX_FORMS(UX_CUR).id, name$ + CHR$(0), x, y
 END SUB
 
 ' TRUE while a text field of the current form is being edited (a host with hotkeys of its

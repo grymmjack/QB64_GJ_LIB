@@ -59,6 +59,8 @@ struct Events {
     float tip_x = 0, tip_y = 0;            // the bubble shown
     bool tip_pressed = false;
     Rml::ObserverPtr<Rml::Element> tip;
+    std::vector<Rml::ObserverPtr<Rml::Element>> menus; // the popup menus open (one, for now)
+    std::string menu_shut; double menu_shut_t = 0;     // the menu a press outside just closed
 };
 
 static std::map<int, std::unique_ptr<Events>> all;
@@ -118,6 +120,32 @@ static Rml::Element* swatch_field(Rml::Element* b) {
         }
         if (e->GetTagName() == "body") break;
     }
+    return nullptr;
+}
+
+static double now_s() { return Rml::GetSystemInterface() ? Rml::GetSystemInterface()->GetElapsedTime() : 0; }
+
+// popup menus (<menu id> -> div.ux-menu): open at x, y (kept in the form by ux_events_tick)
+static void menus_close(Events* E) {
+    for (auto& m : E->menus) if (Rml::Element* e = m.get()) e->SetClass("ux-open", false);
+    E->menus.clear();
+}
+static Rml::Element* menu_named(Events* E, const std::string& name) {
+    if (!E->doc || name.empty()) return nullptr;
+    Rml::Element* m = E->doc->GetElementById(name);
+    return m && m->IsClassSet("ux-menu") && !m->IsClassSet("ux-submenu") ? m : nullptr;
+}
+static void menu_open(Events* E, Rml::Element* m, float x, float y) {
+    menus_close(E);
+    m->SetClass("ux-open", true);
+    m->SetAttribute("data-want", std::to_string((int)x) + " " + std::to_string((int)y));
+    m->SetAttribute("data-at", "");
+    m->SetProperty("left", std::to_string((int)x) + "px");
+    m->SetProperty("top", std::to_string((int)y) + "px");
+    E->menus.push_back(m->GetObserverPtr());
+}
+static Rml::Element* up_with(Rml::Element* e, Rml::Element* stop, const char* a) {
+    for (; e && e != stop; e = e->GetParentNode()) if (e->HasAttribute(a)) return e;
     return nullptr;
 }
 
@@ -360,6 +388,19 @@ void Listener::ProcessEvent(Rml::Event& ev) {
     // a reset, a data-event statement) reaching the form - not from the user
     if (type == "change" && in_update) return;
     if (type == "mousedown") {
+        bool inMenu = false;
+        for (Rml::Element* e = t; e && e != E->doc; e = e->GetParentNode()) if (e->IsClassSet("ux-menu")) { inMenu = true; break; }
+        if (!inMenu && !E->menus.empty()) { // a press outside closes it (and does not reopen it: see click)
+            Rml::Element* m0 = E->menus[0].get();
+            E->menu_shut = m0 ? m0->GetId() : ""; E->menu_shut_t = now_s();
+            menus_close(E);
+        }
+        if (ev.GetParameter<int>("button", 0) == 1 && !inMenu) { // a right press on contextmenu="ID"
+            if (Rml::Element* o = up_with(t, E->doc, "contextmenu")) {
+                Rml::Element* m = menu_named(E, attr(o, "contextmenu"));
+                if (m && !is_disabled(o)) { menu_open(E, m, ev.GetParameter<float>("mouse_x", 0.f) + 1, ev.GetParameter<float>("mouse_y", 0.f) + 1); ev.StopPropagation(); return; }
+            }
+        }
         int sd = 0;
         if (Rml::Element* sf = spin_field(t, &sd)) { // a SPINNER's up / down: a step now, repeating while held
             if (ev.GetParameter<int>("button", 0) != 0 || is_disabled(sf)) return;
@@ -401,6 +442,8 @@ void Listener::ProcessEvent(Rml::Event& ev) {
             if (!is_pending(E, t)) E->pending.push_back(t->GetObserverPtr());
             push(E, EV_INPUT, t, value_of(id, t, &ev));
         } else push(E, EV_CHANGE, t, value_of(id, t, &ev));
+    } else if (type == "keydown" && !E->menus.empty() && ev.GetParameter<int>("key_identifier", 0) == Rml::Input::KI_ESCAPE) {
+        menus_close(E); ev.StopPropagation(); // (Esc: the menu closes, nothing else)
     } else if (type == "keydown") {
         if (!t->IsClassSet("ux-number-field") || is_disabled(t)) return;
         int k = ev.GetParameter<int>("key_identifier", 0);
@@ -439,16 +482,32 @@ void Listener::ProcessEvent(Rml::Event& ev) {
             E->asking = f->GetObserverPtr(); E->queue.push_back(x);
             return;
         }
-        // the clickable this click is on: a button, a link, or anything with action=
+        if (Rml::Element* o = up_with(t, E->doc, "menu")) { // menu="ID": its popup menu, under it
+            Rml::Element* m = menu_named(E, attr(o, "menu"));
+            if (m && !is_disabled(o)) {
+                bool shut = E->menu_shut == m->GetId() && now_s() - E->menu_shut_t < 0.5; // (its press just closed it)
+                E->menu_shut.clear();
+                if (!shut) {
+                    Rml::Vector2f p = o->GetAbsoluteOffset(Rml::BoxArea::Border), z = o->GetBox().GetSize(Rml::BoxArea::Border);
+                    menu_open(E, m, p.x, p.y + z.y);
+                }
+                return;
+            }
+        }
+        // the clickable this click is on: a button, a link, a menu item, or anything with action=
         Rml::Element* c = t;
         for (; c && c != E->doc; c = c->GetParentNode()) {
             std::string tag = c->GetTagName();
             std::string ty = lower(attr(c, "type"));
-            if (tag == "button" || tag == "a" || c->HasAttribute("action") ||
+            if (tag == "button" || tag == "a" || c->HasAttribute("action") || c->IsClassSet("ux-item") ||
                 (tag == "input" && (ty == "button" || ty == "submit" || ty == "reset"))) break;
         }
         if (!c || c == E->doc) return;
         if (c->IsPseudoClassSet("disabled") || c->HasAttribute("disabled")) return;
+        if (c->IsClassSet("ux-item")) { // a menu item: the menu closes; a submenu's row only opens it
+            if (c->IsClassSet("ux-sub")) return;
+            menus_close(E);
+        }
         std::string action = lower(attr(c, "action"));
         if (action.empty()) {
             std::string ty = lower(attr(c, "type"));
@@ -500,8 +559,6 @@ void ux_events_mouse_up(int id) {
 }
 
 // the mouse moved (hover = the element under it, nullptr = it left the form): the status text
-static double now_s() { return Rml::GetSystemInterface() ? Rml::GetSystemInterface()->GetElapsedTime() : 0; }
-
 // the tooltip bubble goes (the mouse left its element, a press, the form closing)
 static void tip_hide(Events* E) {
     Rml::Element* b = E->tip.get();
@@ -598,6 +655,19 @@ void ux_events_tick(int id) {
             if (attr(b, "data-at") != L + T) { b->SetProperty("left", L); b->SetProperty("top", T); b->SetAttribute("data-at", L + T); }
         }
     }
+    for (auto& mp : E->menus) { // an open menu: kept in the form (its size is known after a layout)
+        Rml::Element* m = mp.get();
+        if (!m || !E->doc || !E->doc->GetContext()) continue;
+        Rml::Vector2f sz = m->GetBox().GetSize(Rml::BoxArea::Border);
+        Rml::Vector2i dim = E->doc->GetContext()->GetDimensions();
+        if (sz.x <= 0) continue;
+        int wx = 0, wy = 0;
+        std::sscanf(attr(m, "data-want").c_str(), "%d %d", &wx, &wy);
+        if (wx + sz.x > dim.x - 2) wx = std::max(2, dim.x - 2 - (int)sz.x);
+        if (wy + sz.y > dim.y - 2) wy = std::max(2, dim.y - 2 - (int)sz.y);
+        std::string at = std::to_string(wx) + " " + std::to_string(wy);
+        if (attr(m, "data-at") != at) { m->SetProperty("left", std::to_string(wx) + "px"); m->SetProperty("top", std::to_string(wy) + "px"); m->SetAttribute("data-at", at); }
+    }
     Rml::Element* c = E->spin.get();
     if (!c || E->spin_dir == 0) return;
     double now = now_s();
@@ -634,6 +704,15 @@ static std::string key_name(int k, int mods) {
 // a key while a KEYBIND has the keyboard (uxr_form_keyhit, before RmlUi sees it): TRUE =
 // taken. A key (with its modifiers) is KEYNAME - UX_poll% hands it to UX_host_keyname$,
 // whose answer is the value -; Esc leaves it, Backspace / Delete clear it, Tab moves on.
+// the program opens a popup menu (<menu id>) at x, y in the form; "" closes the open one
+void ux_events_menu(int id, const std::string& name, float x, float y) {
+    auto it = all.find(id);
+    if (it == all.end()) return;
+    Events* E = it->second.get();
+    if (name.empty()) { menus_close(E); return; }
+    if (Rml::Element* m = menu_named(E, name)) menu_open(E, m, x, y);
+}
+
 bool ux_events_keybind(int id, Rml::Element* f, int k, int mods, bool down) {
     if (!f || !f->IsClassSet("ux-key-field") || is_disabled(f)) return false;
     auto it = all.find(id);
@@ -688,6 +767,7 @@ const char* uxr_event_label(int32_t id) { Event* e = cur(id); return ret(e ? e->
 const char* uxr_event_detail(int32_t id) { Event* e = cur(id); return ret(e ? e->detail : ""); }
 
 void uxr_form_value_keys(int32_t id, int32_t on) { value_keys[id] = on != 0; }
+void uxr_form_menu(int32_t id, const char* name, int32_t x, int32_t y) { ux_events_menu(id, name ? name : "", (float)x, (float)y); }
 
 // the answer to the last ASK: the control takes it (clamped) as if the user set it
 void uxr_form_answer(int32_t id, const char* v) {

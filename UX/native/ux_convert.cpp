@@ -849,6 +849,7 @@ struct Converter {
         }
         if (t == "output") { n->tag = "span"; klass(n, "ux-output"); }
         if (t == "details") { details(n, out); return; }
+        if (t == "menu" && n->has("id")) { menu(n, out, false); return; } // a popup menu (menu= / contextmenu= open it)
         if (t == "tabs") { tabs(n, name, out); return; }
         if (t == "canvas") {
             note(n, "<canvas> is a placeholder for now");
@@ -865,6 +866,55 @@ struct Converter {
         out += "</" + n->tag + ">";
     }
 
+    // <menu id> = a popup menu, hidden until a menu="ID" (click) or contextmenu="ID" (right
+    // press) opens it: <li> / <menuitem> items (action=, name=, disabled, shortcut="CTRL+S";
+    // type=checkbox / radio with name= are values, checked = on), <hr> separators, a <menu
+    // label> inside = a submenu
+    void menu(Node* n, std::string& out, bool sub) {
+        std::string label = n->val("label");
+        n->drop("label");
+        n->tag = "div";
+        klass(n, sub ? "ux-menu ux-submenu" : "ux-menu");
+        if (sub) out += "<div class=\"ux-item ux-sub\"><span class=\"ux-arrow\">\xE2\x96\xBA</span>" + esc_text(label);
+        out += "<div" + attrs_out(n) + ">";
+        for (auto& k : n->kids) // a radio group's value: its checked item (else its first, below)
+            if (!k->text && (k->tag == "li" || k->tag == "menuitem") && lower(k->val("type")) == "radio" && k->has("checked") && k->has("name"))
+                value(ux_name(k->val("name")), is_number(k->has("value") ? k->val("value") : trim(text_of(k.get()))), k->has("value") ? k->val("value") : trim(text_of(k.get())));
+        for (auto& k : n->kids) {
+            if (k->text) continue;
+            if (k->tag == "hr") { out += "<div class=\"ux-sep\"></div>"; continue; }
+            if (k->tag == "menu") { menu(k.get(), out, true); continue; }
+            if (k->tag != "li" && k->tag != "menuitem") { element(k.get(), out); continue; }
+            Node* it = k.get();
+            std::string ty = lower(it->val("type")), nm = it->has("name") ? ux_name(it->val("name")) : "";
+            bool on = it->has("checked");
+            it->drop("checked"); it->drop("type");
+            if (ty == "checkbox" && !nm.empty()) {
+                value(nm, true, on ? "-1" : "0");
+                it->set("data-event-click", nm + " = !" + nm);
+                it->set("data-class-ux-on", nm);
+            } else if (ty == "radio" && !nm.empty()) {
+                std::string v = it->has("value") ? it->val("value") : trim(text_of(it));
+                value(nm, is_number(v), v); // (the checked one is set already: this is kept only for the first)
+                it->set("data-event-click", nm + " = " + lit(v));
+                it->set("data-class-ux-on", nm + " == " + lit(v));
+                it->set("data-radio", "1");
+            } else if (on) klass(it, "ux-on");
+            if (!nm.empty()) it->set("name", nm);
+            std::string sc = it->val("shortcut");
+            it->drop("shortcut");
+            it->tag = "div";
+            klass(it, "ux-item");
+            if (it->has("disabled")) klass(it, "ux-disabled");
+            out += "<div" + attrs_out(it) + "><span class=\"ux-mark\">" + std::string(ty == "radio" ? "\xE2\x80\xA2" : "\xE2\x88\x9A") + "</span>";
+            if (!sc.empty()) out += "<span class=\"ux-hint\">" + esc_text(sc) + "</span>"; // (before the text: it floats right on its line)
+            children(it, out);
+            out += "</div>";
+        }
+        out += "</div>";
+        if (sub) out += "</div>";
+    }
+
     void details(Node* n, std::string& out) {
         std::string v = "uxD" + std::to_string(++serial);
         value(v, true, n->has("open") ? "-1" : "0");
@@ -875,7 +925,7 @@ struct Converter {
         Node* summary = nullptr;
         for (auto& k : n->kids) if (!k->text && k->tag == "summary") { summary = k.get(); break; }
         out += "<div class=\"ux-summary\" data-class-open=\"" + v + "\" data-event-click=\"" + v + " = !" + v + "\">";
-        out += "<span class=\"ux-twisty\" data-if=\"!" + v + "\">\xE2\x96\xB6 </span><span class=\"ux-twisty\" data-if=\"" + v + "\">\xE2\x96\xBC </span>";
+        out += "<span class=\"ux-twisty\" data-if=\"!" + v + "\">\xE2\x96\xBA </span><span class=\"ux-twisty\" data-if=\"" + v + "\">\xE2\x96\xBC </span>";
         if (summary) children(summary, out); else out += "DETAILS";
         out += "</div><div class=\"ux-details-body\" data-if=\"" + v + "\">";
         for (auto& k : n->kids) if (k.get() != summary) node(k.get(), out, n);

@@ -83,6 +83,7 @@ DECLARE LIBRARY "native/ux_rml"
     FUNCTION uxr_event_label$ (BYVAL id AS LONG)
     FUNCTION uxr_event_detail$ (BYVAL id AS LONG)
     SUB uxr_form_value_keys (BYVAL id AS LONG, BYVAL keysOn AS LONG)
+    SUB uxr_form_menu (BYVAL id AS LONG, menuName AS STRING, BYVAL x AS LONG, BYVAL y AS LONG)
     SUB uxr_form_answer (BYVAL id AS LONG, v AS STRING)
     FUNCTION uxr_form_random_values$ (BYVAL id AS LONG, BYVAL amount AS DOUBLE, BYVAL seed AS LONG)
     FUNCTION uxr_form_choices$ (BYVAL id AS LONG, nm AS STRING)

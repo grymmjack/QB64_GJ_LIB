@@ -83,7 +83,7 @@ anything not listed is reported by `ux-check`.
 | `role="segmented"`, `role="radiogroup"` | UX | button groups; arrows move inside a radio group |
 | `<panel>` | UX / HOST (M4) | docked by a host that docks; else a floating window |
 | `<dialog>` | UX (M4) | `UX_run%` |
-| `<menu>` + `<li>` | UX (M3) | popup menus; `menu=` / `contextmenu=` open them |
+| `<menu id>` + `<li>` / `<menuitem>` | UX | a popup menu (`div.ux-menu`, hidden; on top while open): items (`div.ux-item`) - `action=` = ACTION, else CLICK with `name=` / `id`; `disabled`; `shortcut="CTRL+S"` (shown at the right); `type=checkbox name=` / `type=radio name= value=` are values (as toggle buttons: the click flips the value, `uxr_value_changed`), `checked` = on (`.ux-on`: a check mark / dot); `<hr>` a separator; a `<menu label>` inside = a submenu (on hover). An item closes it, so do a press outside and Esc; it is kept in the form. A program opens one with `UX_menu name$, x, y` |
 | `<tree>` + `<node>` | UX (M3) | a template |
 | `<canvas>` | UX (M3) | a program image as a texture; mouse events in canvas coordinates |
 | `<browser>` | HOST (M3+) | the host's file browser |
@@ -121,7 +121,7 @@ anything not listed is reported by `ux-check`.
 | `data-*` | NATIVE | kept; readable with `UX_attr$`. (RmlUi's own `data-` binding attributes are reserved: a form's `data-value` etc. are passed through as RmlUi bindings, so plain data should use other names, e.g. `data-x-...`) |
 | `<host>-*` (`draw-*`) | UX | kept, ignored by UX, readable by the host |
 | `draggable`, `drop` | LATER | RmlUi has `drag:` (drag / drag-drop / clone); UX maps `draggable` onto it in M3 |
-| `contextmenu`, `menu` | UX (M3) | |
+| `contextmenu`, `menu` | UX | `menu="ID"`: a click opens `<menu id=ID>` under the element (a click while it is open closes it); `contextmenu="ID"`: a right press opens it at the mouse |
 | `busy` | UX | a class `.busy` + input refused |
 
 ## 4. CSS

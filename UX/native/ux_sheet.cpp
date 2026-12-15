@@ -90,6 +90,19 @@ span.ux-color { display: inline-flex; flex-direction: row; align-items: stretch;
 span.ux-color > button.ux-swatch { flex: 0 0 auto; width: 20px; padding: 0; margin: 0 2px 0 0; border: 1px var(--ux-border); background-color: #000000; }
 span.ux-color > button.ux-swatch:hover { border-color: var(--ux-fg); }
 span.ux-color > input.ux-color-field { flex: 1 1 0; width: 1px; min-width: 2em; }
+div.ux-menu { display: none; position: fixed; z-index: 900; min-width: 8em; padding: 2px 0; background-color: var(--ux-field); border: 1px var(--ux-border); }
+div.ux-menu.ux-open { display: block; }
+div.ux-item { display: block; position: relative; padding: 2px 14px 2px 18px; white-space: nowrap; color: var(--ux-fg); }
+div.ux-item:hover { background-color: var(--ux-accent); color: var(--ux-accent-fg); }
+div.ux-item.ux-disabled, div.ux-item.ux-disabled:hover { background-color: transparent; color: var(--ux-dim); }
+div.ux-item > span.ux-mark { position: absolute; left: 5px; top: 2px; visibility: hidden; }
+div.ux-item.ux-on > span.ux-mark { visibility: visible; }
+div.ux-item > span.ux-hint { float: right; margin-left: 2em; color: var(--ux-dim); }
+div.ux-item:hover > span.ux-hint { color: var(--ux-accent-fg); }
+div.ux-item > span.ux-arrow { float: right; margin-left: 1em; }
+div.ux-sub > div.ux-menu { position: absolute; left: 100%; top: -3px; }
+div.ux-sub:hover > div.ux-menu { display: block; }
+div.ux-sep { display: block; height: 1px; margin: 3px 4px; background-color: var(--ux-border); }
 div.ux-tip { position: fixed; z-index: 1000; max-width: 24em; padding: 2px 5px; background-color: var(--ux-field); color: var(--ux-fg); border: 1px var(--ux-border); pointer-events: none; }
 input.ux-key-field { width: 8em; }
 input.ux-key-field:focus { color: transparent; caret-color: transparent; border-color: var(--ux-accent); decorator: text("PRESS A KEY..." var(--ux-accent) left center); }

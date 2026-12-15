@@ -8,7 +8,7 @@ OPTION _EXPLICIT
 ON ERROR GOTO uxTestErr ' an error ends the test; it never becomes a dialog
 
 DIM SHARED id AS LONG, img AS LONG, fails AS LONG
-DIM html AS STRING, ev AS STRING, l AS STRING, r AS LONG
+DIM html AS STRING, ev AS STRING, l AS STRING, r AS LONG, k AS STRING
 img = _NEWIMAGE(400, 300, 32)
 id = uxr_form_new(400, 300)
 html = uxr_source_text_form$("'$UX:INPUT SPEED RANGE 0 4 1 0.1 " + CHR$(34) + "SPEED" + CHR$(34) + CHR$(10) + _
@@ -275,6 +275,63 @@ ev = events$
 over "button[name=EDGE]", 0: _DELAY 0.6: frames 3
 r = uxr_form_box(id, ".ux-tip" + CHR$(0), 0) + uxr_form_box(id, ".ux-tip" + CHR$(0), 2)
 check "at the corner: inside the form, above the mouse", r > 0 AND r <= 400 AND uxr_form_box(id, ".ux-tip" + CHR$(0), 1) + uxr_form_box(id, ".ux-tip" + CHR$(0), 3) <= uxr_form_box(id, "button[name=EDGE]" + CHR$(0), 1) + uxr_form_box(id, "button[name=EDGE]" + CHR$(0), 3), STR$(r) + STR$(uxr_form_box(id, ".ux-tip" + CHR$(0), 1))
+
+' -- popup menus: <menu id> hidden until menu="ID" (click: under it) or contextmenu="ID" (a
+'    right press: at the mouse); items CLICK / ACTION, check / radio items are values,
+'    a submenu, a press outside / Esc close it
+html = "<button name=FILEB menu=FM>FILE</button><p name=AREA contextmenu=FM style='height: 120px;'>RIGHT-CLICK HERE</p>" + _
+       "<menu id=FM><li name=NEWF shortcut='CTRL+N'>NEW</li><li action='cmd:42'>OPEN</li><hr>" + _
+       "<li type=checkbox name=SNAP checked>SNAP</li><li type=radio name=SIDE value=L>LEFT</li><li type=radio name=SIDE value=R checked>RIGHT</li>" + _
+       "<li name=OFF disabled>NOT NOW</li><menu label='MORE'><li name=DEEP>DEEPER</li></menu></menu>"
+id = uxr_form_new(400, 300)
+IF uxr_form_load_html(id, html + CHR$(0), "." + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+frames 3: ev = events$
+check "a menu: hidden at first; SNAP -1, SIDE R", uxr_form_box(id, "#FM" + CHR$(0), 4) = 0 AND num("snap") = -1 AND txt("side") = "R", STR$(num("snap")) + " " + txt("side")
+over "button[name=FILEB]", 1: frames 1: over "button[name=FILEB]", 0: frames 2
+check "a click on menu=FM: open, under the button", uxr_form_box(id, "#FM" + CHR$(0), 4) = 1 AND ABS(uxr_form_box(id, "#FM" + CHR$(0), 1) - (uxr_form_box(id, "button[name=FILEB]" + CHR$(0), 1) + uxr_form_box(id, "button[name=FILEB]" + CHR$(0), 3))) <= 1, STR$(uxr_form_box(id, "#FM" + CHR$(0), 1))
+ev = events$
+over "div[name=NEWF]", 1: frames 1: over "div[name=NEWF]", 0: frames 2
+ev = events$
+check "an item: CLICK NEWF, the menu closed", INSTR(ev, "KIND 3 NEWF") > 0 AND uxr_form_box(id, "#FM" + CHR$(0), 4) = 0, ev
+over "button[name=FILEB]", 1: frames 1: over "button[name=FILEB]", 0: frames 2
+over "#FM div.ux-item[action]", 1: frames 1: over "#FM div.ux-item[action]", 0: frames 2
+ev = events$
+check "action= on an item: ACTION cmd:42", INSTR(ev, "cmd:42") > 0, ev
+over "button[name=FILEB]", 1: frames 1: over "button[name=FILEB]", 0: frames 2
+over "div[name=SNAP]", 1: frames 1: over "div[name=SNAP]", 0: frames 2
+ev = events$
+l = "": DO: k = uxr_value_changed$(id): IF LEN(k) = 0 THEN EXIT DO
+    l = l + k + " "
+LOOP
+check "a check item: SNAP 0, a CLICK, SNAP among the values changed (as a toggle button)", num("snap") = 0 AND INSTR(ev, "KIND 3 SNAP") > 0 AND INSTR(UCASE$(l), "SNAP") > 0, STR$(num("snap")) + " / " + ev + " / " + l
+over "button[name=FILEB]", 1: frames 1: over "button[name=FILEB]", 0: frames 2
+check "the check mark follows (SNAP off: no ux-on)", INSTR(uxr_form_attr$(id, "div[name=SNAP]" + CHR$(0), "class" + CHR$(0)), "ux-on") = 0, uxr_form_attr$(id, "div[name=SNAP]" + CHR$(0), "class" + CHR$(0))
+over "div[name=SIDE]", 1: frames 1: over "div[name=SIDE]", 0: frames 2
+check "a radio item: SIDE L", txt("side") = "L", txt("side")
+over "button[name=FILEB]", 1: frames 1: over "button[name=FILEB]", 0: frames 2
+ev = events$
+over "div[name=OFF]", 1: frames 1: over "div[name=OFF]", 0: frames 2
+ev = events$
+check "a disabled item: nothing, still open", INSTR(ev, "OFF") = 0 AND uxr_form_box(id, "#FM" + CHR$(0), 4) = 1, ev
+over "#FM .ux-sub", 0: frames 2
+check "over MORE: its submenu shows", uxr_form_box(id, "div[name=DEEP]" + CHR$(0), 4) = 1, ""
+over "div[name=DEEP]", 0: frames 1: over "div[name=DEEP]", 1: frames 1: over "div[name=DEEP]", 0: frames 2
+ev = events$
+check "a submenu item: CLICK DEEP, all closed", INSTR(ev, "KIND 3 DEEP") > 0 AND uxr_form_box(id, "#FM" + CHR$(0), 4) = 0, ev
+over "button[name=FILEB]", 1: frames 1: over "button[name=FILEB]", 0: frames 2
+over "button[name=FILEB]", 1: frames 1: over "button[name=FILEB]", 0: frames 2
+check "the button again: closed (its press shut it, the click does not reopen)", uxr_form_box(id, "#FM" + CHR$(0), 4) = 0, ""
+uxr_form_mouse id, 380, 290, 0, 0: uxr_form_mouse id, 380, 290, 2, 0: frames 1: uxr_form_mouse id, 380, 290, 0, 0: frames 1
+over "p", 0: frames 1: over "p", 2: frames 1: over "p", 0: frames 2
+r = uxr_form_box(id, "#FM" + CHR$(0), 0)
+check "a right press on contextmenu=FM: open at the mouse", uxr_form_box(id, "#FM" + CHR$(0), 4) = 1 AND r > uxr_form_box(id, "p" + CHR$(0), 0), STR$(r)
+r = uxr_form_keyhit(id, 27, 0): r = uxr_form_keyhit(id, -27, 0): frames 2
+check "Esc closes it", uxr_form_box(id, "#FM" + CHR$(0), 4) = 0, ""
+uxr_form_menu id, "FM" + CHR$(0), 390, 290: frames 3
+r = uxr_form_box(id, "#FM" + CHR$(0), 0) + uxr_form_box(id, "#FM" + CHR$(0), 2)
+check "uxr_form_menu at the corner: open, kept in the form", uxr_form_box(id, "#FM" + CHR$(0), 4) = 1 AND r <= 400 AND uxr_form_box(id, "#FM" + CHR$(0), 1) + uxr_form_box(id, "#FM" + CHR$(0), 3) <= 300, STR$(r)
+uxr_form_mouse id, 5, 5, 1, 0: frames 1: uxr_form_mouse id, 5, 5, 0, 0: frames 2
+check "a press outside closes it", uxr_form_box(id, "#FM" + CHR$(0), 4) = 0, ""
 
 DO: l = uxr_log$: IF LEN(l) = 0 THEN EXIT DO
     PRINT "LOG: "; l
