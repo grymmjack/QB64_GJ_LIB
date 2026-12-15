@@ -655,7 +655,7 @@ FUNCTION UX_form_id$
     UX_form_id$ = UX_attr$("form", "id")
 END FUNCTION
 
-' every value as NAME=value lines (CHR$(10) between)
+' every value as NAME=value lines (CHR$(10) between; a value's own line breaks escaped: UX_value_esc$)
 FUNCTION UX_values$
     DIM i AS LONG, n AS STRING, s AS STRING, id AS LONG
     IF UX_alive% = 0 THEN EXIT FUNCTION
@@ -663,9 +663,45 @@ FUNCTION UX_values$
     FOR i = 1 TO uxr_values(id)
         n = uxr_value_name$(id, i)
         ' not UX's own (tabs, details), nor the host's (its variables, its host-value= settings)
-        IF LEFT$(n, 2) <> "ux" _ANDALSO uxr_value_host(id, n + CHR$(0)) = 0 THEN s = s + n + "=" + uxr_value_str$(id, n + CHR$(0)) + CHR$(10)
+        IF LEFT$(n, 2) <> "ux" _ANDALSO uxr_value_host(id, n + CHR$(0)) = 0 THEN s = s + n + "=" + UX_value_esc$(uxr_value_str$(id, n + CHR$(0))) + CHR$(10)
     NEXT
     UX_values$ = s
+END FUNCTION
+
+' a value as it goes into a NAME=value line: a line break (a textarea's) or a \ escaped -
+' \n \r \\ - so every value stays on its one line
+FUNCTION UX_value_esc$ (v$)
+    DIM i AS LONG, c AS STRING, r AS STRING
+    IF INSTR(v$, "\") = 0 _ANDALSO INSTR(v$, CHR$(10)) = 0 _ANDALSO INSTR(v$, CHR$(13)) = 0 THEN UX_value_esc$ = v$: EXIT FUNCTION
+    FOR i = 1 TO LEN(v$)
+        c = MID$(v$, i, 1)
+        SELECT CASE c
+            CASE "\": r = r + "\\"
+            CASE CHR$(10): r = r + "\n"
+            CASE CHR$(13): r = r + "\r"
+            CASE ELSE: r = r + c
+        END SELECT
+    NEXT
+    UX_value_esc$ = r
+END FUNCTION
+
+' and back: a NAME=value line's value as the value (a \ before anything else stays)
+FUNCTION UX_value_unesc$ (v$)
+    DIM i AS LONG, c AS STRING, r AS STRING
+    IF INSTR(v$, "\") = 0 THEN UX_value_unesc$ = v$: EXIT FUNCTION
+    i = 1
+    DO WHILE i <= LEN(v$)
+        c = MID$(v$, i, 1)
+        IF c = "\" _ANDALSO i < LEN(v$) THEN
+            SELECT CASE MID$(v$, i + 1, 1)
+                CASE "n": c = CHR$(10): i = i + 1
+                CASE "r": c = CHR$(13): i = i + 1
+                CASE "\": i = i + 1
+            END SELECT
+        END IF
+        r = r + c: i = i + 1
+    LOOP
+    UX_value_unesc$ = r
 END FUNCTION
 
 ' NAME=value lines (as UX_values$ gives them) set into the form
@@ -677,7 +713,7 @@ SUB UX_set_values (s$)
         l = MID$(s$, p, e - p)
         IF RIGHT$(l, 1) = CHR$(13) THEN l = LEFT$(l, LEN(l) - 1)
         q = INSTR(l, "=")
-        IF q > 1 THEN UX_set LEFT$(l, q - 1), MID$(l, q + 1)
+        IF q > 1 THEN UX_set LEFT$(l, q - 1), UX_value_unesc$(MID$(l, q + 1))
         p = e + 1
     LOOP
 END SUB

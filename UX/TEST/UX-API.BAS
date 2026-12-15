@@ -40,6 +40,13 @@ s = UX_values$
 check "UX_values$ has SPEED=55 and WRAP=-1", INSTR(s, "SPEED=55" + CHR$(10)) > 0 AND INSTR(s, "WRAP=-1" + CHR$(10)) > 0, s
 UX_set_values "SPEED=7" + CHR$(10) + "WRAP=0" + CHR$(10)
 check "UX_set_values", UX_num#("SPEED") = 7 AND UX_num#("WRAP") = 0, UX_values$
+UX_set "TAG", "A" + CHR$(10) + "B\n" + CHR$(13) + "C"
+s = UX_values$
+check "a value's line breaks stay on its line: TAG=A\nB\\n\rC", INSTR(s, "TAG=A\nB\\n\rC" + CHR$(10)) > 0, s
+UX_set "TAG", "x"
+UX_set_values s
+check "and come back from UX_set_values", UX_get$("TAG") = "A" + CHR$(10) + "B\n" + CHR$(13) + "C", UX_get$("TAG")
+check "UX_value_unesc$ keeps a lone \ (C:\DIR\x)", UX_value_unesc$("C:\DIR\x") = "C:\DIR\x", UX_value_unesc$("C:\DIR\x")
 UX_reset
 check "UX_reset: SPEED 40 again", UX_num#("SPEED") = 40, UX_get$("SPEED")
 check "UX_attr$(spd, max) = 100", UX_attr$("spd", "max") = "100", UX_attr$("spd", "max")
