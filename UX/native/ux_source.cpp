@@ -147,9 +147,9 @@ std::string inputs_html(const std::vector<std::string>& inputs, const std::strin
     if (open) body += "</details>\n";
     return "<form id=\"" + esc(title) + "\" title=\"" + esc(title) + "\">\n"
            "<style>form { display: block; padding: 2px 4px; }\n.ux-row { display: flex; align-items: center; gap: var(--ux-gap); margin: 2px 0; }\n"
-           ".ux-row > label { flex: 0 0 auto; width: 35%; overflow: hidden; }\n"
+           ".ux-row > label { flex: 0 0 auto; width: 35%; overflow: hidden; white-space: nowrap; }\n"
            ".ux-row > input.range, .ux-row > input.text, .ux-row > input.number, .ux-row > input.file, .ux-row > select { flex: 1 1 0; width: 1px; min-width: 2em; }\n"
-           ".ux-row > output { flex: 0 0 auto; width: 3em; text-align: right; }\n"
+           ".ux-row > .ux-output { display: block; flex: 0 0 auto; width: 4em; overflow: hidden; white-space: nowrap; text-align: right; }\n"
            ".ux-radios { display: inline-flex; flex-wrap: wrap; gap: var(--ux-gap); }</style>\n" + body + "</form>\n";
 }
 
