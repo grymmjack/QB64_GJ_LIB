@@ -31,9 +31,9 @@ std::string ux_model_value_text(int id, const std::string& name, bool* found);
 std::string ux_model_default_text(int id, const std::string& name, bool* found);
 void ux_model_reset(int id);
 
-enum { EV_CHANGE = 1, EV_INPUT, EV_CLICK, EV_SUBMIT, EV_CANCEL, EV_FOCUS, EV_OPEN, EV_CLOSE, EV_CANVAS, EV_ACTION, EV_RESET, EV_STATUS, EV_SOUND, EV_ASK, EV_PICK };
+enum { EV_CHANGE = 1, EV_INPUT, EV_CLICK, EV_SUBMIT, EV_CANCEL, EV_FOCUS, EV_OPEN, EV_CLOSE, EV_CANVAS, EV_ACTION, EV_RESET, EV_STATUS, EV_SOUND, EV_ASK, EV_PICK, EV_BROWSE, EV_KEYNAME };
 
-struct Event { int kind = 0; std::string target, value, bound, label; int x = 0, y = 0, button = 0; };
+struct Event { int kind = 0; std::string target, value, bound, label, detail; int x = 0, y = 0, button = 0; };
 // bound: the value binding; its value is read when the program takes the event, because this
 // listener (capture phase) runs before RmlUi's own controller has stored the new value
 
@@ -54,6 +54,11 @@ struct Events {
     Rml::ObserverPtr<Rml::Element> spin;   // a number box's up / down button held down: repeats
     int spin_dir = 0, spin_mods = 0;       // +1 up / -1 down, Shift (x10)
     double spin_next = 0;                  // when it steps again
+    Rml::ObserverPtr<Rml::Element> tip_of; // tooltips: the hovered element with title=, since when,
+    double tip_since = 0;                  // the mouse, a press on it (no bubble until it is left),
+    float tip_x = 0, tip_y = 0;            // the bubble shown
+    bool tip_pressed = false;
+    Rml::ObserverPtr<Rml::Element> tip;
 };
 
 static std::map<int, std::unique_ptr<Events>> all;
@@ -114,6 +119,41 @@ static Rml::Element* swatch_field(Rml::Element* b) {
         if (e->GetTagName() == "body") break;
     }
     return nullptr;
+}
+
+// a FILE / FOLDER's field (<input type=file> / type=folder: <span class=ux-file> the field, a
+// browse button) when b is its browse button
+static Rml::Element* browse_field(Rml::Element* b) {
+    for (Rml::Element* e = b; e; e = e->GetParentNode()) {
+        if (e->IsClassSet("ux-browse")) {
+            Rml::Element* p = e->GetParentNode();
+            if (!p) return nullptr;
+            for (int i = 0; i < p->GetNumChildren(); i++)
+                if (p->GetChild(i)->IsClassSet("ux-file-field")) return p->GetChild(i);
+            return nullptr;
+        }
+        if (e->GetTagName() == "body") break;
+    }
+    return nullptr;
+}
+
+// accept=".png, .jpg, image/gif" as patterns "*.png|*.jpg|*.gif" (a MIME type's subtype;
+// image/* and the like: none, any file)
+static std::string accept_patterns(const std::string& a) {
+    std::string r, t;
+    auto put = [&](std::string x) {
+        while (!x.empty() && isspace((unsigned char)x.back())) x.pop_back();
+        while (!x.empty() && isspace((unsigned char)x.front())) x.erase(0, 1);
+        if (x.empty()) return;
+        size_t sl = x.find('/');
+        if (sl != std::string::npos) { x = x.substr(sl + 1); if (x.empty() || x == "*") return; x = "." + x; }
+        if (x[0] == '.') x = "*" + x;
+        if (x.find('*') == std::string::npos) x = "*." + x;
+        r += (r.empty() ? "" : "|") + lower(x);
+    };
+    for (char c : a) { if (c == ',') { put(t); t.clear(); } else t += c; }
+    put(t);
+    return r;
 }
 
 // "#RGB" / "#RRGGBB" / "#RRGGBBAA" (the # optional) as an RCSS colour; "" = not one
@@ -381,6 +421,16 @@ void Listener::ProcessEvent(Rml::Event& ev) {
         }
         int sd = 0;
         if (spin_field(t, &sd)) return; // (a SPINNER's button: it stepped on the press)
+        if (Rml::Element* f = browse_field(t)) { // a FILE / FOLDER's browse: the host's dialog (UX_poll% -> UX_host_browse$)
+            if (is_disabled(f)) return;
+            Event x; x.kind = EV_BROWSE; x.target = target_of(f); x.value = value_of(id, f, nullptr);
+            x.label = f->GetParentNode() ? label_of(f->GetParentNode()) : label_of(f);
+            if (x.label.empty() || x.label == target_of(f->GetParentNode())) x.label = target_of(f);
+            std::string k = attr(f, "data-browse");
+            x.detail = (k.empty() ? std::string("OPEN") : k) + "\n" + accept_patterns(attr(f, "accept"));
+            E->asking = f->GetObserverPtr(); E->queue.push_back(x);
+            return;
+        }
         if (Rml::Element* f = swatch_field(t)) { // a COLOR's swatch: the host picks a colour (UX_poll% -> UX_host_pick_color$)
             if (is_disabled(f)) return;
             Event x; x.kind = EV_PICK; x.target = target_of(f); x.value = value_of(id, f, nullptr);
@@ -450,10 +500,29 @@ void ux_events_mouse_up(int id) {
 }
 
 // the mouse moved (hover = the element under it, nullptr = it left the form): the status text
-void ux_events_hover(int id, Rml::Element* hover) {
+static double now_s() { return Rml::GetSystemInterface() ? Rml::GetSystemInterface()->GetElapsedTime() : 0; }
+
+// the tooltip bubble goes (the mouse left its element, a press, the form closing)
+static void tip_hide(Events* E) {
+    Rml::Element* b = E->tip.get();
+    if (b && b->GetParentNode()) b->GetParentNode()->RemoveChild(b);
+    E->tip = nullptr;
+}
+
+void ux_events_hover(int id, Rml::Element* hover, float mx, float my, int buttons) {
     auto it = all.find(id);
     if (it == all.end()) return;
     Events* E = it->second.get();
+    // tooltips (title=): the nearest element with one; a bubble after a moment (ux_events_tick)
+    Rml::Element* t = nullptr;
+    for (Rml::Element* e = hover; e && e != E->doc; e = e->GetParentNode()) {
+        if (e->IsClassSet("ux-tip")) { t = E->tip_of.get(); break; } // (over the bubble: as it was)
+        std::string tg = e->GetTagName(); // (a form / dialog / panel's title= is its window title)
+        if (tg != "form" && tg != "dialog" && tg != "panel" && e->HasAttribute("title") && !attr(e, "title").empty()) { t = e; break; }
+    }
+    if (t != E->tip_of.get()) { tip_hide(E); E->tip_of = t ? t->GetObserverPtr() : nullptr; E->tip_since = now_s(); E->tip_pressed = false; }
+    if (buttons) { if (E->tip.get()) tip_hide(E); E->tip_pressed = true; }
+    E->tip_x = mx; E->tip_y = my;
     std::string s;
     for (Rml::Element* e = hover; e && e != E->doc; e = e->GetParentNode())
         if (e->HasAttribute("status")) { s = attr(e, "status"); break; }
@@ -501,13 +570,88 @@ void ux_events_tick(int id) {
             if (!col.empty() && attr(s, "data-shown") != col) { s->SetProperty("background-color", col); s->SetAttribute("data-shown", col); }
         }
     }
+    // a tooltip: its bubble after 0.5 s over the element, in the form (flipped above the
+    // mouse / moved left at its edges); title= lines: a newline or &#10;
+    Rml::Element* tf = E->tip_of.get();
+    if (tf && !E->tip.get() && !E->tip_pressed && E->doc && now_s() - E->tip_since >= 0.5 && tf->IsVisible(true)) {
+        std::string tt = attr(tf, "title"), rml;
+        for (size_t p = 0; (p = tt.find("&#10;", p)) != std::string::npos;) tt.replace(p, 5, "\n");
+        for (char ch : tt) {
+            if (ch == '\n') rml += "<br/>"; else if (ch == '<') rml += "&lt;"; else if (ch == '>') rml += "&gt;";
+            else if (ch == '&') rml += "&amp;"; else if (ch != '\r') rml += ch;
+        }
+        Rml::ElementPtr b = E->doc->CreateElement("div");
+        b->SetClass("ux-tip", true);
+        b->SetInnerRML(rml);
+        b->SetProperty("left", std::to_string((int)E->tip_x + 12) + "px");
+        b->SetProperty("top", std::to_string((int)E->tip_y + 18) + "px");
+        E->tip = E->doc->AppendChild(std::move(b))->GetObserverPtr();
+    }
+    if (Rml::Element* b = E->tip.get()) { // kept in the form (its size is known after a layout)
+        Rml::Vector2f sz = b->GetBox().GetSize(Rml::BoxArea::Border);
+        Rml::Vector2i dim = E->doc->GetContext() ? E->doc->GetContext()->GetDimensions() : Rml::Vector2i(0, 0);
+        if (sz.x > 0 && dim.x > 0) {
+            int bx = (int)E->tip_x + 12, by = (int)E->tip_y + 18;
+            if (bx + sz.x > dim.x - 2) bx = std::max(2, dim.x - 2 - (int)sz.x);
+            if (by + sz.y > dim.y - 2) by = std::max(2, (int)E->tip_y - 4 - (int)sz.y);
+            std::string L = std::to_string(bx) + "px", T = std::to_string(by) + "px";
+            if (attr(b, "data-at") != L + T) { b->SetProperty("left", L); b->SetProperty("top", T); b->SetAttribute("data-at", L + T); }
+        }
+    }
     Rml::Element* c = E->spin.get();
     if (!c || E->spin_dir == 0) return;
-    double now = Rml::GetSystemInterface() ? Rml::GetSystemInterface()->GetElapsedTime() : 0;
+    double now = now_s();
     if (now < E->spin_next) return;
     if (is_disabled(c)) { E->spin = nullptr; E->spin_dir = 0; return; }
     E->spin_next = now + 0.06;
     step_number(id, E, c, E->spin_dir, E->spin_mods);
+}
+
+// a KEYBIND (<input type=key>) names a key: CTRL+ / ALT+ / SHIFT+ / META+ and the key, upper case
+static std::string key_name(int k, int mods) {
+    std::string s;
+    if (mods & 1) s += "CTRL+";
+    if (mods & 4) s += "ALT+";
+    if (mods & 2) s += "SHIFT+";
+    if (mods & 8) s += "META+";
+    std::string n;
+    switch (k) {
+        case 8: n = "BACKSPACE"; break; case 9: n = "TAB"; break; case 13: n = "ENTER"; break;
+        case 27: n = "ESC"; break; case 32: n = "SPACE"; break; case 127: n = "DEL"; break;
+        case 18432: n = "UP"; break; case 20480: n = "DOWN"; break; case 19200: n = "LEFT"; break;
+        case 19712: n = "RIGHT"; break; case 18176: n = "HOME"; break; case 20224: n = "END"; break;
+        case 18688: n = "PGUP"; break; case 20736: n = "PGDN"; break; case 20992: n = "INS"; break;
+        case 21248: n = "DEL"; break; case 34048: n = "F11"; break; case 34304: n = "F12"; break;
+        default:
+            if (k >= 15104 && k <= 17408 && (k & 255) == 0) n = "F" + std::to_string((k >> 8) - 58);
+            else if (k >= 'a' && k <= 'z') n = std::string(1, (char)(k - 32));
+            else if (k > 32 && k < 127) n = std::string(1, (char)k);
+            else n = "KEY" + std::to_string(k);
+    }
+    return s + n;
+}
+
+// a key while a KEYBIND has the keyboard (uxr_form_keyhit, before RmlUi sees it): TRUE =
+// taken. A key (with its modifiers) is KEYNAME - UX_poll% hands it to UX_host_keyname$,
+// whose answer is the value -; Esc leaves it, Backspace / Delete clear it, Tab moves on.
+bool ux_events_keybind(int id, Rml::Element* f, int k, int mods, bool down) {
+    if (!f || !f->IsClassSet("ux-key-field") || is_disabled(f)) return false;
+    auto it = all.find(id);
+    if (it == all.end()) return false;
+    Events* E = it->second.get();
+    if (k >= 100000) return true; // a modifier alone: it comes with the next key
+    if (k == 9 && !(mods & (1 | 4 | 8))) return false; // (Tab / Shift+Tab: the next / last control)
+    if (!down) return true;
+    int plain = !(mods & (1 | 2 | 4 | 8));
+    if (k == 27 && plain) { f->Blur(); return true; }
+    if ((k == 8 || k == 21248 || k == 127) && plain) { user_set(id, E, f, ""); f->Blur(); return true; }
+    if ((mods & 1) && k >= 1 && k <= 26 && k != 8 && k != 9 && k != 13) k = 'A' + k - 1; // (Ctrl+letter as a control code)
+    if (k >= 'a' && k <= 'z') k -= 32;
+    Event x; x.kind = EV_KEYNAME; x.target = target_of(f); x.value = key_name(k, mods); x.label = label_of(f);
+    x.detail = std::to_string(k) + " " + std::to_string(mods & 15);
+    E->asking = f->GetObserverPtr(); E->queue.push_back(x);
+    f->Blur();
+    return true;
 }
 
 void ux_events_free(int id) { ux_events_detach(id); all.erase(id); value_keys.erase(id); }
@@ -541,6 +685,7 @@ int32_t uxr_event_x(int32_t id) { Event* e = cur(id); return e ? e->x : 0; }
 int32_t uxr_event_y(int32_t id) { Event* e = cur(id); return e ? e->y : 0; }
 int32_t uxr_event_button(int32_t id) { Event* e = cur(id); return e ? e->button : 0; }
 const char* uxr_event_label(int32_t id) { Event* e = cur(id); return ret(e ? e->label : ""); }
+const char* uxr_event_detail(int32_t id) { Event* e = cur(id); return ret(e ? e->detail : ""); }
 
 void uxr_form_value_keys(int32_t id, int32_t on) { value_keys[id] = on != 0; }
 

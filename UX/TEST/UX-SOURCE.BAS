@@ -24,6 +24,7 @@ check "SELECT FIRE|ICE -> PALETTE=FIRE", UX_get$("PALETTE") = "FIRE", s
 check "RADIO A|B|C B -> MODE=B", UX_get$("MODE") = "B", s
 check "COLOR #FF8800 -> TINT", UX_get$("TINT") = "#FF8800", s
 check "TEXT " + CHR$(34) + "hi there" + CHR$(34) + " + a label -> CAPTION", UX_get$("CAPTION") = "hi there", s
+check "KEY CTRL+Z -> UNDOKEY, a KEYBIND", UX_get$("UNDOKEY") = "CTRL+Z" AND INSTR(rmltext$, "ux-key-field") > 0, s
 check "SWITCH FALSE -> SOFT=0", UX_num#("SOFT") = 0 AND INSTR(s, "SOFT=0") > 0, s
 check "a name RmlUi keeps (SIZE) reads back as SIZE, not SIZE_", UX_num#("SIZE") = 9 AND INSTR(s, "SIZE=9") > 0 AND INSTR(s, "SIZE_") = 0, s
 check "a bad type is reported", INSTR(UX_report$, "WOBBLE is not a type") > 0, UX_report$

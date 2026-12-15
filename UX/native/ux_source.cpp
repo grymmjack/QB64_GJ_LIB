@@ -134,12 +134,14 @@ std::string inputs_html(const std::vector<std::string>& inputs, const std::strin
             id.clear(); // the label is for the group
         } else if (ty == "COLOR") {
             ctl = "<input id=\"" + id + "\" type=\"color\"" + nm + " value=\"" + esc(arg(0, "#000000")) + "\">";
+        } else if (ty == "KEY") {
+            ctl = "<input id=\"" + id + "\" type=\"key\"" + nm + " value=\"" + esc(arg(0, "")) + "\">";
         } else if (ty == "TEXT" || ty == "FILE" || ty == "FOLDER") {
             std::string extra = ty == "FILE" ? (a.empty() ? "" : " accept=\"" + esc(arg(0, "")) + "\"") : "";
             std::string v = ty == "TEXT" ? arg(0, "") : "";
             ctl = "<input id=\"" + id + "\" type=\"" + (ty == "TEXT" ? std::string("text") : "file") + "\"" + nm + " value=\"" + esc(v) + "\"" + extra + (ty == "FOLDER" ? " folder" : "") + ">";
         } else {
-            report.push_back("'$UX:INPUT " + line + ": " + ty + " is not a type (RANGE NUMBER CHECK SWITCH SELECT RADIO COLOR TEXT FILE FOLDER SECTION)");
+            report.push_back("'$UX:INPUT " + line + ": " + ty + " is not a type (RANGE NUMBER CHECK SWITCH SELECT RADIO COLOR TEXT FILE FOLDER KEY SECTION)");
             continue;
         }
         body += "<div class=\"ux-row\"><label" + (id.empty() ? std::string() : " for=\"" + id + "\"") + ">" + esc(label) + "</label>" + ctl + "</div>\n";

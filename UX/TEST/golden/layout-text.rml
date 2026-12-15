@@ -52,6 +52,12 @@ span.ux-color { display: inline-flex; flex-direction: row; align-items: stretch;
 span.ux-color > button.ux-swatch { flex: 0 0 auto; width: 20px; padding: 0; margin: 0 2px 0 0; border: 1px #4a4c55; background-color: #000000; }
 span.ux-color > button.ux-swatch:hover { border-color: #d8d8d8; }
 span.ux-color > input.ux-color-field { flex: 1 1 0; width: 1px; min-width: 2em; }
+div.ux-tip { position: fixed; z-index: 1000; max-width: 24em; padding: 2px 5px; background-color: #121317; color: #d8d8d8; border: 1px #4a4c55; pointer-events: none; }
+input.ux-key-field { width: 8em; }
+input.ux-key-field:focus { color: transparent; caret-color: transparent; border-color: #e08a2c; decorator: text("PRESS A KEY..." #e08a2c left center); }
+span.ux-file { display: inline-flex; flex-direction: row; align-items: stretch; width: 16em; }
+span.ux-file > input.ux-file-field { flex: 1 1 0; width: 1px; min-width: 3em; }
+span.ux-file > button.ux-browse { flex: 0 0 auto; width: 2em; padding: 0; margin: 0 0 0 2px; text-align: center; }
 textarea { height: 64px; }
 input.checkbox, input.radio { box-sizing: border-box; width: 14px; height: 14px; border: 1px #4a4c55; background-color: #121317; margin-right: 4px; }
 input.radio { border-radius: 7px; }

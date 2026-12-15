@@ -81,3 +81,23 @@ END FUNCTION
 FUNCTION UX_host_pick_color$ (label$, value$)
     UX_host_pick_color$ = _INPUTBOX$(label$, "Color (#RRGGBB):", value$)
 END FUNCTION
+
+' A click on a FILE / FOLDER's browse button (<input type=file>, type=folder, or webkitdirectory
+' / directory / save on a file input): kind$ = "OPEN" / "SAVE" / "FOLDER", filter$ = the
+' accept= patterns ("*.png|*.jpg", "" = any file). The path chosen, "" to leave it. Here:
+' the OS's dialogs.
+FUNCTION UX_host_browse$ (kind$, label$, value$, filter$)
+    SELECT CASE kind$
+        CASE "FOLDER": UX_host_browse$ = _SELECTFOLDERDIALOG$(label$, value$)
+        CASE "SAVE": UX_host_browse$ = _SAVEFILEDIALOG$(label$, value$, filter$, "")
+        CASE ELSE: UX_host_browse$ = _OPENFILEDIALOG$(label$, value$, filter$, "", 0)
+    END SELECT
+END FUNCTION
+
+' A KEYBIND (<input type=key>) took a key: code& = its QB64 _KEYHIT code (letters upper
+' case), mods% = 1 Ctrl + 2 Shift + 4 Alt + 8 Meta, name$ = UX's name ("CTRL+SHIFT+K").
+' The value it gets, "" to leave it (a key the host keeps for itself). Here: UX's name.
+FUNCTION UX_host_keyname$ (code&, mods%, name$)
+    IF code& < 0 OR mods% < 0 THEN EXIT FUNCTION
+    UX_host_keyname$ = name$
+END FUNCTION

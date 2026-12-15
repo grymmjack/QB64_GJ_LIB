@@ -754,6 +754,13 @@ struct Converter {
                     if (ty != "text" && ty != "password") {
                         if (ty == "number") klass(n, "ux-number-field"); // (in a SPINNER: see below)
                         else if (ty == "color") klass(n, "ux-color-field"); // (in a COLOR: see below)
+                        else if (ty == "key") klass(n, "ux-key-field"); // a KEYBIND: focused, the next key is its value
+                        else if (ty == "file" || ty == "folder") { // (in a FILE: see below) what the browse button opens
+                            klass(n, "ux-file-field");
+                            bool folder = ty == "folder" || n->has("webkitdirectory") || n->has("directory") || n->has("folder");
+                            n->set("data-browse", folder ? "FOLDER" : n->has("save") ? "SAVE" : "OPEN");
+                            n->drop("webkitdirectory"); n->drop("directory"); n->drop("folder"); n->drop("save"); n->drop("multiple");
+                        }
                         else note(n, "<input type=\"" + ty + "\"> is a text field for now");
                         n->set("type", "text");
                     }
@@ -761,6 +768,11 @@ struct Converter {
                     n->set("data-value", name);
                 }
                 if (n->has("checked") && ty != "checkbox" && ty != "radio") n->drop("checked");
+            }
+            if ((ty == "file" || ty == "folder") && !name.empty()) { // a FILE / FOLDER: the path field and a browse
+                // button (a click = the host's file / folder dialog) in one box, class ux-file (.ux-file rules size it)
+                out += "<span class=\"ux-file\"><input" + attrs_out(n) + "/><button class=\"ux-browse\" tab-index=\"none\">...</button></span>";
+                return;
             }
             if (ty == "color" && !name.empty()) { // a COLOR: a swatch (its colour, a click = the host's picker) and
                 // the #RRGGBB field in one box, which takes class ux-color (an author's .ux-color rules size it)

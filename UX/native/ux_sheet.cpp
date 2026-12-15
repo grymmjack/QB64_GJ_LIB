@@ -90,6 +90,12 @@ span.ux-color { display: inline-flex; flex-direction: row; align-items: stretch;
 span.ux-color > button.ux-swatch { flex: 0 0 auto; width: 20px; padding: 0; margin: 0 2px 0 0; border: 1px var(--ux-border); background-color: #000000; }
 span.ux-color > button.ux-swatch:hover { border-color: var(--ux-fg); }
 span.ux-color > input.ux-color-field { flex: 1 1 0; width: 1px; min-width: 2em; }
+div.ux-tip { position: fixed; z-index: 1000; max-width: 24em; padding: 2px 5px; background-color: var(--ux-field); color: var(--ux-fg); border: 1px var(--ux-border); pointer-events: none; }
+input.ux-key-field { width: 8em; }
+input.ux-key-field:focus { color: transparent; caret-color: transparent; border-color: var(--ux-accent); decorator: text("PRESS A KEY..." var(--ux-accent) left center); }
+span.ux-file { display: inline-flex; flex-direction: row; align-items: stretch; width: 16em; }
+span.ux-file > input.ux-file-field { flex: 1 1 0; width: 1px; min-width: 3em; }
+span.ux-file > button.ux-browse { flex: 0 0 auto; width: 2em; padding: 0; margin: 0 0 0 2px; text-align: center; }
 textarea { height: 64px; }
 
 /* checkbox, radio, switch */

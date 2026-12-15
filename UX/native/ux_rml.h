@@ -116,6 +116,7 @@ int32_t uxr_event_x(int32_t id);
 int32_t uxr_event_y(int32_t id);
 int32_t uxr_event_button(int32_t id);                   // 1 left 2 right 3 middle
 const char* uxr_event_label(int32_t id);                // ASK: the control's label
+const char* uxr_event_detail(int32_t id);               // BROWSE: "OPEN" / "SAVE" / "FOLDER", LF, the patterns ("*.png|*.jpg"); KEYNAME: "code mods"
 void uxr_form_value_keys(int32_t id, int32_t on);       // wheel steps, middle-click resets, double-click asks
 void uxr_form_answer(int32_t id, const char* v);        // the answer to the last ASK
 const char* uxr_form_random_values(int32_t id, double amount, int32_t seed); // RANDOMIZE: NAME=value lines (amount 0..1)

@@ -67,8 +67,8 @@ anything not listed is reported by `ux-check`.
 | `<meter>` | CONVERTED | -> `<progress>` + classes for low / high / optimum |
 | `<input type="number">` (SPINNER) | UX | `<span class="ux-number ux-spin">` around the field (`input.ux-number-field`) and ▲ / ▼ buttons (`.ux-spin-up` / `.ux-spin-down`): a press steps once, held it repeats; Up / Down on the field; Shift = ten steps; on the step from `min`, kept in `min` / `max`; a typed value past min / max is clamped when it commits (Enter / blur). The wheel steps it with the value keys on. Size the whole spinner with `.ux-number` rules; the buttons send no CLICK |
 | `<input type="color">` (COLOR) | UX + HOST | `<span class="ux-color">` around a swatch button (`.ux-swatch`, showing the field's colour; one it cannot read leaves it as it was) and the `#RRGGBB` field (`input.ux-color-field`); a click on the swatch is the host's picker (`UX_host_pick_color$`; the default: an input box for the hex), its answer one CHANGE. Size the whole thing with `.ux-color` rules |
-| `<input type="file">`, `directory` | UX + HOST (M3) | a field + button; `UX_host_open_file$` / `UX_host_choose_folder$` |
-| `<input type="key">` | UX (M3) | KEYBIND |
+| `<input type="file">` (FILE), `type="folder"` / `webkitdirectory` / `directory` / `folder` (FOLDER), `save` (a save dialog) | UX + HOST | `<span class="ux-file">` around the path field (`input.ux-file-field`, `data-browse` = OPEN / SAVE / FOLDER) and a browse button (`.ux-browse`, "..."); a click on it is the host's dialog (`UX_host_browse$` with the kind and `accept=` as patterns - `.png, image/jpeg` -> `*.png\|*.jpeg`; the default: the OS's dialogs), its answer one CHANGE. Size the whole thing with `.ux-file` rules |
+| `<input type="key">` (KEYBIND) | UX + HOST | `input.ux-key-field`: a click gives it the keyboard (PRESS A KEY... where the value was); the next key with its modifiers is its value, named by the host (`UX_host_keyname$(code, mods, name$)`; the default: UX's `CTRL+SHIFT+S` / `F5` / `PGUP` ...) - one CHANGE. Esc leaves it, Backspace / Delete clear it, Tab moves on (Ctrl+Tab is a key). `'$UX:INPUT NAME KEY "CTRL+Z"` |
 | `<input type="checkbox" switch>` | UX | a checkbox drawn by the sheet as a track + knob |
 | `<input type="hidden">` | UX | a value in the store, nothing drawn |
 | `<datalist>` | LATER | slider ticks / input suggestions (M3) |
@@ -93,7 +93,7 @@ anything not listed is reported by `ux-check`.
 | Attribute | Mark | Notes |
 |-----------|------|-------|
 | `id`, `class`, `style` | NATIVE | |
-| `title` (tooltip) | UX (M3) | deferred tooltip drawn on top; `&#10;` = a new line |
+| `title` (tooltip) | UX | a bubble (`div.ux-tip`, on top) half a second after the mouse stops over the element, below right of it and kept in the form (above the mouse at the bottom edge); a press or leaving it ends it. `&#10;` (or a newline) = a new line. A `<form>` / `<dialog>` / `<panel>` title= is its window title, not a tip |
 | `hidden` | CONVERTED | -> `style="display:none"` |
 | `disabled` | NATIVE | `:disabled`; on a fieldset: UX passes it down |
 | `readonly` | NATIVE | inputs / textarea |

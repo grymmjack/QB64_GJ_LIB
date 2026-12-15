@@ -627,7 +627,7 @@ void uxr_form_mouse(int32_t id, int32_t x, int32_t y, int32_t buttons, int32_t m
     Form* f = form(id); if (!f) return;
     int m = mods_of(mods);
     f->ctx->ProcessMouseMove(x, y, m);
-    ux_events_hover(id, f->ctx->GetHoverElement());
+    ux_events_hover(id, f->ctx->GetHoverElement(), (float)x, (float)y, buttons);
     static const int bit[3] = {1, 2, 4};
     for (int b = 0; b < 3; b++) {
         bool now = (buttons & bit[b]) != 0, was = (f->buttons & bit[b]) != 0;
@@ -641,10 +641,11 @@ void uxr_form_wheel(int32_t id, float dy, int32_t mods) {
     if (ux_events_wheel(id, f->ctx->GetHoverElement(), dy, mods)) return; // a value control took it
     f->ctx->ProcessMouseWheel(Rml::Vector2f(0.f, dy), mods_of(mods));
 }
-void uxr_form_mouse_leave(int32_t id) { Form* f = form(id); if (f) { f->ctx->ProcessMouseLeave(); ux_events_hover(id, nullptr); } }
+void uxr_form_mouse_leave(int32_t id) { Form* f = form(id); if (f) { f->ctx->ProcessMouseLeave(); ux_events_hover(id, nullptr, -1, -1, 0); } }
 int32_t uxr_form_keyhit(int32_t id, int32_t k, int32_t mods) {
     Form* f = form(id); if (!f || k == 0) return uxr_form_focused(id);
     bool down = k > 0; int kk = down ? k : -k;
+    if (ux_events_keybind(id, f->ctx->GetFocusElement(), kk, mods, down)) return 1; // (a KEYBIND waiting for a key)
     if (kk >= 100000) return uxr_form_focused(id); // modifier keys: the mods argument carries them
     int m = mods_of(mods);
     Rml::Input::KeyIdentifier ki = key_of(kk, (mods & 1) != 0);

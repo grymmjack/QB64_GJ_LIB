@@ -190,6 +190,92 @@ check "the answer: INK #FF8000, a CHANGE, the swatch follows", txt("ink") = "#FF
 uxr_value_set_str id, "INK" + CHR$(0), "#XYZ" + CHR$(0): frames 2
 check "a colour it cannot read: the swatch stays (#FF8000)", uxr_form_attr$(id, ".ux-swatch" + CHR$(0), "data-shown" + CHR$(0)) = "#FF8000", uxr_form_attr$(id, ".ux-swatch" + CHR$(0), "data-shown" + CHR$(0))
 
+' -- FILE / FOLDER: <input type=file> = the path field + a browse button; a click on it is
+'    BROWSE (UX_poll% hands it to UX_host_browse$ with the kind and the accept= patterns)
+html = "<label>PICTURE</label><input type=file name=PIC accept='.png, image/jpeg' value=a.png>" + _
+       "<label>OUT</label><input type=file save name=OUTF>" + _
+       "<label>DIR</label><input type=file webkitdirectory name=DIR>" + _
+       "<label>LIB</label><input type=file folder name=LIB>" ' (a '$UX:INPUT FOLDER)
+id = uxr_form_new(400, 300)
+IF uxr_form_load_html(id, html + CHR$(0), "." + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+frames 3: ev = events$
+check "a FILE: span.ux-file with the field and a browse button", uxr_form_box(id, "span.ux-file .ux-file-field" + CHR$(0), 2) > 0 AND uxr_form_box(id, "span.ux-file .ux-browse" + CHR$(0), 2) > 0, ""
+check "its field keeps the path (a.png)", txt("pic") = "a.png", txt("pic")
+over ".ux-browse", 1: frames 1: over ".ux-browse", 0: frames 1
+ev = events$
+check "a click on browse: BROWSE PIC a.png [PICTURE] {OPEN *.png|*.jpeg}, no CLICK", INSTR(ev, "BROWSE PIC a.png [PICTURE] {OPEN" + CHR$(10) + "*.png|*.jpeg} |") > 0 AND INSTR(ev, "KIND 3") = 0, ev
+uxr_form_answer id, "/tmp/b.png" + CHR$(0): frames 2
+ev = events$
+check "the answer: PIC /tmp/b.png, a CHANGE", txt("pic") = "/tmp/b.png" AND INSTR(ev, "CHANGE PIC /tmp/b.png |") > 0, txt("pic") + " / " + ev
+over ".ux-file + label + .ux-file .ux-browse", 1: frames 1: over ".ux-file + label + .ux-file .ux-browse", 0: frames 1
+ev = events$
+check "save: BROWSE OUTF {SAVE}", INSTR(ev, "BROWSE OUTF [OUT] {SAVE" + CHR$(10) + "} |") > 0, ev
+over ".ux-file + label + .ux-file + label + .ux-file .ux-browse", 1: frames 1: over ".ux-file + label + .ux-file + label + .ux-file .ux-browse", 0: frames 1
+ev = events$
+check "webkitdirectory: BROWSE DIR {FOLDER}", INSTR(ev, "BROWSE DIR [DIR] {FOLDER" + CHR$(10) + "} |") > 0, ev
+check "folder (a '$UX:INPUT FOLDER): a FOLDER browse", uxr_form_attr$(id, "input[name=LIB]" + CHR$(0), "data-browse" + CHR$(0)) = "FOLDER", uxr_form_attr$(id, "input[name=LIB]" + CHR$(0), "data-browse" + CHR$(0))
+uxr_form_answer id, "" + CHR$(0): frames 2
+check "an empty answer to the last: no change", txt("dir") = "", txt("dir")
+
+' -- KEYBIND: <input type=key>; focused, the next key (with its modifiers) is KEYNAME
+'    (UX_poll% hands it to UX_host_keyname$), the answer its value; Esc leaves it,
+'    Backspace clears it, Tab moves on
+html = "<label>UNDO</label><input type=key name=UNDO value=CTRL+Z><label>NOTE</label><input type=text name=NOTE>"
+id = uxr_form_new(400, 300)
+IF uxr_form_load_html(id, html + CHR$(0), "." + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+frames 3: ev = events$
+check "a KEYBIND: input.ux-key-field, its value CTRL+Z", uxr_form_box(id, "input.ux-key-field" + CHR$(0), 2) > 0 AND txt("undo") = "CTRL+Z", txt("undo")
+over "input[name=UNDO]", 1: frames 1: over "input[name=UNDO]", 0: frames 1
+check "a click gives it the keyboard", uxr_form_focused(id) = 1, ""
+r = uxr_form_keyhit(id, 100306, 1): r = uxr_form_keyhit(id, 100304, 3)
+r = uxr_form_keyhit(id, 115, 3): r = uxr_form_keyhit(id, -115, 3): frames 1
+ev = events$
+check "Ctrl+Shift+S: KEYNAME UNDO CTRL+SHIFT+S {83 3} [UNDO], no text typed", INSTR(ev, "KEYNAME UNDO CTRL+SHIFT+S {83 3} [UNDO] |") > 0 AND txt("undo") = "CTRL+Z", txt("undo") + " / " + ev
+check "and it lets the keyboard go", uxr_form_focused(id) = 0, ""
+uxr_form_answer id, "CTRL+SHIFT+S" + CHR$(0): frames 2
+ev = events$
+check "the answer: UNDO CTRL+SHIFT+S, a CHANGE", txt("undo") = "CTRL+SHIFT+S" AND INSTR(ev, "CHANGE UNDO CTRL+SHIFT+S |") > 0, txt("undo") + " / " + ev
+over "input[name=UNDO]", 1: frames 1: over "input[name=UNDO]", 0: frames 1
+r = uxr_form_keyhit(id, 19, 1): r = uxr_form_keyhit(id, -19, 1): frames 1
+check "Ctrl+S as a control code (19): CTRL+S {83 1}", INSTR(events$, "KEYNAME UNDO CTRL+S {83 1}") > 0, ""
+over "input[name=UNDO]", 1: frames 1: over "input[name=UNDO]", 0: frames 1
+r = uxr_form_keyhit(id, 16128, 0): r = uxr_form_keyhit(id, -16128, 0): frames 1
+check "F5: KEYNAME F5", INSTR(events$, "KEYNAME UNDO F5 {16128 0}") > 0, ""
+over "input[name=UNDO]", 1: frames 1: over "input[name=UNDO]", 0: frames 1
+r = uxr_form_keyhit(id, 27, 0): r = uxr_form_keyhit(id, -27, 0): frames 1
+ev = events$
+check "Esc: left as it was, no event, the keyboard let go", txt("undo") = "CTRL+SHIFT+S" AND INSTR(ev, "UNDO") = 0 AND uxr_form_focused(id) = 0, txt("undo") + " / " + ev
+over "input[name=UNDO]", 1: frames 1: over "input[name=UNDO]", 0: frames 1
+r = uxr_form_keyhit(id, 9, 0): r = uxr_form_keyhit(id, -9, 0): frames 1
+check "Tab: on to the next field (NOTE), no KEYNAME", uxr_form_typing(id) = 1 AND INSTR(events$, "KEYNAME") = 0, ""
+over "input[name=UNDO]", 1: frames 1: over "input[name=UNDO]", 0: frames 1
+r = uxr_form_keyhit(id, 8, 0): r = uxr_form_keyhit(id, -8, 0): frames 2
+ev = events$
+check "Backspace: cleared, a CHANGE", txt("undo") = "" AND INSTR(ev, "CHANGE UNDO") > 0, txt("undo") + " / " + ev
+
+' -- tooltips: title= = a bubble after half a second over the element (lines: &#10;), gone
+'    when the mouse leaves or presses; kept in the form at its edges
+html = "<form id=TIPS title='THE WINDOW TITLE'><button name=SAVE title='SAVE THE FILE&#10;CTRL+S'>SAVE</button><p>PLAIN TEXT</p>" + _
+       "<button name=EDGE title='A TIP NEAR THE EDGE OF THE FORM' style='position: absolute; right: 0px; bottom: 0px;'>EDGE</button></form>"
+id = uxr_form_new(400, 300)
+IF uxr_form_load_html(id, html + CHR$(0), "." + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+frames 3: ev = events$
+over "button[name=SAVE]", 0: frames 2
+check "no bubble at once", uxr_form_box(id, ".ux-tip" + CHR$(0), 2) < 0, ""
+_DELAY 0.6: frames 3
+check "after half a second: the bubble, two lines", uxr_form_box(id, ".ux-tip" + CHR$(0), 2) > 0 AND INSTR(uxr_form_rml$(id, ".ux-tip" + CHR$(0)), "<br") > 0 AND INSTR(uxr_form_rml$(id, ".ux-tip" + CHR$(0)), "CTRL+S") > 0, uxr_form_rml$(id, ".ux-tip" + CHR$(0))
+check "below right of the mouse", uxr_form_box(id, ".ux-tip" + CHR$(0), 1) > uxr_form_box(id, "button[name=SAVE]" + CHR$(0), 1), STR$(uxr_form_box(id, ".ux-tip" + CHR$(0), 1))
+over "p", 0: frames 2
+check "the mouse leaves: gone", uxr_form_box(id, ".ux-tip" + CHR$(0), 2) < 0, ""
+_DELAY 0.6: frames 3
+check "the form's title= is its window title, never a tip", uxr_form_box(id, ".ux-tip" + CHR$(0), 2) < 0, uxr_form_rml$(id, ".ux-tip" + CHR$(0))
+over "button[name=SAVE]", 1: frames 1: over "button[name=SAVE]", 0: _DELAY 0.6: frames 3
+check "pressed: no bubble until it is left", uxr_form_box(id, ".ux-tip" + CHR$(0), 2) < 0, ""
+ev = events$
+over "button[name=EDGE]", 0: _DELAY 0.6: frames 3
+r = uxr_form_box(id, ".ux-tip" + CHR$(0), 0) + uxr_form_box(id, ".ux-tip" + CHR$(0), 2)
+check "at the corner: inside the form, above the mouse", r > 0 AND r <= 400 AND uxr_form_box(id, ".ux-tip" + CHR$(0), 1) + uxr_form_box(id, ".ux-tip" + CHR$(0), 3) <= uxr_form_box(id, "button[name=EDGE]" + CHR$(0), 1) + uxr_form_box(id, "button[name=EDGE]" + CHR$(0), 3), STR$(r) + STR$(uxr_form_box(id, ".ux-tip" + CHR$(0), 1))
+
 DO: l = uxr_log$: IF LEN(l) = 0 THEN EXIT DO
     PRINT "LOG: "; l
 LOOP
@@ -217,12 +303,16 @@ FUNCTION events$
             CASE UX_EV_CHANGE: n = "CHANGE"
             CASE UX_EV_ASK: n = "ASK"
             CASE UX_EV_PICK: n = "PICK"
+            CASE UX_EV_BROWSE: n = "BROWSE"
+            CASE UX_EV_KEYNAME: n = "KEYNAME"
             CASE UX_EV_INPUT, UX_EV_FOCUS, UX_EV_STATUS: _CONTINUE
             CASE ELSE: n = "KIND" + STR$(k)
         END SELECT
         n = n + " " + uxr_event_target$(id)
         IF LEN(uxr_event_value$(id)) THEN n = n + " " + uxr_event_value$(id)
-        IF k = UX_EV_ASK OR k = UX_EV_PICK THEN n = n + " [" + uxr_event_label$(id) + "]"
+        IF k = UX_EV_ASK OR k = UX_EV_PICK OR k = UX_EV_BROWSE THEN n = n + " [" + uxr_event_label$(id) + "]"
+        IF k = UX_EV_BROWSE OR k = UX_EV_KEYNAME THEN n = n + " {" + uxr_event_detail$(id) + "}"
+        IF k = UX_EV_KEYNAME THEN n = n + " [" + uxr_event_label$(id) + "]"
         s = s + n + " |"
     LOOP
     events$ = s

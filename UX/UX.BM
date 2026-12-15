@@ -553,7 +553,7 @@ END SUB
 ' ---------------------------------------------------------------------------- events
 ' the next event of the current form into UX_EVENT; FALSE when none
 FUNCTION UX_poll%
-    DIM k AS LONG, id AS LONG, ask AS STRING
+    DIM k AS LONG, id AS LONG, ask AS STRING, lf AS LONG
     IF UX_alive% = 0 THEN EXIT FUNCTION
     id = UX_FORMS(UX_CUR).id
     DO
@@ -564,6 +564,20 @@ FUNCTION UX_poll%
         IF k = UX_EV_SOUND THEN UX_host_sound uxr_event_value$(id): _CONTINUE
         IF k = UX_EV_ASK THEN ' (the value keys) the host asks for the value; "" = left alone
             ask = _TRIM$(UX_host_ask$(uxr_event_label$(id), uxr_event_value$(id)))
+            IF LEN(ask) THEN uxr_form_answer id, ask + CHR$(0)
+            _CONTINUE
+        END IF
+        IF k = UX_EV_BROWSE THEN ' a FILE / FOLDER's browse button: the host's dialog; "" = left alone
+            ask = uxr_event_detail$(id)
+            lf = INSTR(ask, CHR$(10)): IF lf = 0 THEN lf = LEN(ask) + 1
+            ask = _TRIM$(UX_host_browse$(LEFT$(ask, lf - 1), uxr_event_label$(id), uxr_event_value$(id), MID$(ask, lf + 1)))
+            IF LEN(ask) THEN uxr_form_answer id, ask + CHR$(0)
+            _CONTINUE
+        END IF
+        IF k = UX_EV_KEYNAME THEN ' a KEYBIND took a key: the host names it; "" = left alone
+            ask = uxr_event_detail$(id)
+            lf = INSTR(ask, " ")
+            ask = _TRIM$(UX_host_keyname$(VAL(LEFT$(ask, lf)), VAL(MID$(ask, lf + 1)), uxr_event_value$(id)))
             IF LEN(ask) THEN uxr_form_answer id, ask + CHR$(0)
             _CONTINUE
         END IF

@@ -60,7 +60,7 @@ it knows about the program that uses it.
 
 Types: `RANGE min max value [step]`, `NUMBER min max value [step]`, `CHECK` / `SWITCH TRUE|FALSE`,
 `SELECT a|b|c [value]`, `RADIO a|b|c [value]`, `COLOR #RRGGBB`, `TEXT "value"`, `FILE [filter]`,
-`FOLDER`; `SECTION "TITLE"` starts a disclosure. The label is the last quoted word (else the
+`FOLDER`, `KEY [value]`; `SECTION "TITLE"` starts a disclosure. The label is the last quoted word (else the
 name). The lines make a default form - a label column and a control column. A
 `'$UX:FORM` ... `'$UX:END FORM` block (HTML, each line after a `'`) replaces it and may use the
 inputs' names; inputs it leaves out stay values. A sidecar beside the source overrides both:
@@ -97,12 +97,14 @@ and settings (DRAW) defines them itself.
 | `UX_host_sound name$` | a click on `sound="NAME"` | plays the file |
 | `UX_host_action action$, target$` | an `action=` UX does not know (the program gets the ACTION event too) | logged |
 | `UX_host_pick_color$(label$, value$)` | a click on a COLOR's swatch (`<input type=color>`): the colour picked as `#RRGGBB` (`""` = leave it) | `_INPUTBOX$` for the hex |
+| `UX_host_browse$(kind$, label$, value$, filter$)` | a click on a FILE / FOLDER's browse button: `kind$` `OPEN` / `SAVE` / `FOLDER`, `filter$` the `accept=` patterns (`*.png\|*.jpg`, `""` = any); the path chosen (`""` = leave it) | `_OPENFILEDIALOG$` / `_SAVEFILEDIALOG$` / `_SELECTFOLDERDIALOG$` |
+| `UX_host_keyname$(code&, mods%, name$)` | a KEYBIND (`<input type=key>`) took a key: its `_KEYHIT` code (letters upper case), mods 1 Ctrl + 2 Shift + 4 Alt + 8 Meta, UX's name for it; the value (`""` = leave it - a key the host keeps) | `name$` |
 | `UX_host_ask$(label$, value$)` | the value keys' double-click on a slider's value: the value typed (`""` = leave it; not a number = left alone; clamped to the slider) | `_INPUTBOX$` |
 
 A load asks once per name and keeps the answers; `UX_host_forget ""` after the host's theme
 changes, `UX_host_refresh` after its settings change (the current form's `host-value=`
-controls read them again). The widget hosts (colour picker, file / folder, key names,
-palette, eyedropper) come with those widgets.
+controls read them again). The widget hosts still to come (palette, eyedropper) come with
+those widgets.
 
 ## Layout
 
