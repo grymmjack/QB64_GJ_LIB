@@ -33,5 +33,6 @@ void ux_events_detach(int id);                            // before it closes
 void ux_events_mouse_up(int id);                          // the left button let go
 void ux_events_hover(int id, Rml::Element* hover);        // the mouse moved (nullptr: it left)
 bool ux_events_wheel(int id, Rml::Element* hover, float dy, int mods); // the value keys' wheel: TRUE = taken
+void ux_events_tick(int id);                              // each frame, before the context updates (a held SPINNER button)
 void ux_events_free(int id);
 } // namespace ux

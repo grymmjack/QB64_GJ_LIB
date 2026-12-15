@@ -65,7 +65,7 @@ anything not listed is reported by `ux-check`.
 | `<select size="N">`, `multiple` (LIST) | UX (M3) | RmlUi's select is a dropdown only; LIST is a template |
 | `<progress>` | NATIVE | `value`, `max`, `direction` |
 | `<meter>` | CONVERTED | -> `<progress>` + classes for low / high / optimum |
-| `<input type="number">` (SPINNER) | UX | a template: text field + up / down buttons, wheel, arrows, `min` / `max` / `step`; a typed value past min / max is clamped when it commits (Enter / blur) |
+| `<input type="number">` (SPINNER) | UX | `<span class="ux-number ux-spin">` around the field (`input.ux-number-field`) and ▲ / ▼ buttons (`.ux-spin-up` / `.ux-spin-down`): a press steps once, held it repeats; Up / Down on the field; Shift = ten steps; on the step from `min`, kept in `min` / `max`; a typed value past min / max is clamped when it commits (Enter / blur). The wheel steps it with the value keys on. Size the whole spinner with `.ux-number` rules; the buttons send no CLICK |
 | `<input type="color">` | UX + HOST (M3) | a swatch button; picks with `UX_host_pick_color~&` |
 | `<input type="file">`, `directory` | UX + HOST (M3) | a field + button; `UX_host_open_file$` / `UX_host_choose_folder$` |
 | `<input type="key">` | UX (M3) | KEYBIND |

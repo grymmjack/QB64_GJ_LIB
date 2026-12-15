@@ -8,7 +8,7 @@ OPTION _EXPLICIT
 ON ERROR GOTO uxTestErr ' an error ends the test; it never becomes a dialog
 
 DIM SHARED id AS LONG, img AS LONG, fails AS LONG
-DIM html AS STRING, ev AS STRING, l AS STRING
+DIM html AS STRING, ev AS STRING, l AS STRING, r AS LONG
 img = _NEWIMAGE(400, 300, 32)
 id = uxr_form_new(400, 300)
 html = uxr_source_text_form$("'$UX:INPUT SPEED RANGE 0 4 1 0.1 " + CHR$(34) + "SPEED" + CHR$(34) + CHR$(10) + _
@@ -140,6 +140,38 @@ IF uxr_form_load_html(id, html + CHR$(0), "." + CHR$(0)) = 0 THEN PRINT "LOAD FA
 frames 2
 check "uxr_form_choices$ of a radio group: its values in order", uxr_form_choices$(id, "align" + CHR$(0)) = "LEFT" + CHR$(10) + "MIDDLE" + CHR$(10) + "RIGHT" + CHR$(10), uxr_form_choices$(id, "align" + CHR$(0))
 check "uxr_form_choices$ of a slider: none", uxr_form_choices$(id, "LEVEL" + CHR$(0)) = "", uxr_form_choices$(id, "LEVEL" + CHR$(0))
+
+' -- SPINNER: <input type=number> has up / down buttons (whatever the value keys), Up / Down
+'    on the field; a step on the press, repeating while held, in min / max
+html = "<input type=number name=COUNT min=0 max=9 step=1 value=4><input type=number name=FINE min=0 max=1 step=0.25 value=0.5>"
+id = uxr_form_new(400, 300)
+IF uxr_form_load_html(id, html + CHR$(0), "." + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+frames 3: ev = events$
+check "a number box is a SPINNER: span.ux-spin with up / down buttons", uxr_form_box(id, ".ux-spin .ux-spin-up" + CHR$(0), 2) > 0 AND uxr_form_box(id, ".ux-spin .ux-spin-down" + CHR$(0), 2) > 0, ""
+over ".ux-spin-up", 1: frames 1: over ".ux-spin-up", 0: frames 1
+ev = events$
+check "up: COUNT 5, a CHANGE, no CLICK", num("count") = 5 AND INSTR(ev, "CHANGE COUNT 5 |") > 0 AND INSTR(ev, "CLICK") = 0, STR$(num("count")) + " / " + ev
+over ".ux-spin-down", 1: frames 1: over ".ux-spin-down", 0: frames 1
+ev = events$
+check "down: COUNT 4", num("count") = 4, STR$(num("count")) + " / " + ev
+over ".ux-spin-up", 1: frames 1
+_DELAY 0.6: frames 1: _DELAY 0.1: frames 1
+check "held: it repeats (COUNT past 5)", num("count") > 5, STR$(num("count"))
+_DELAY 1: frames 1: _DELAY 0.1: frames 1
+over ".ux-spin-up", 0: frames 1
+check "held long: it stops at max (9)", num("count") = 9, STR$(num("count"))
+_DELAY 0.2: frames 2
+check "let go: no more steps", num("count") = 9, STR$(num("count"))
+over "input[name=COUNT]", 1: frames 1: over "input[name=COUNT]", 0: frames 1
+ev = events$
+r = uxr_form_keyhit(id, 20480, 0): r = uxr_form_keyhit(id, -20480, 0): frames 1
+r = uxr_form_keyhit(id, 20480, 0): r = uxr_form_keyhit(id, -20480, 0): frames 1
+check "Down twice on the field: COUNT 7", num("count") = 7, STR$(num("count")) + " / " + events$
+r = uxr_form_keyhit(id, 18432, 2): r = uxr_form_keyhit(id, -18432, 2): frames 1
+check "Shift + Up: ten steps, kept at max (9)", num("count") = 9, STR$(num("count"))
+r = uxr_form_keyhit(id, 9, 0): r = uxr_form_keyhit(id, -9, 0): frames 1 ' (Tab: the next field)
+over ".ux-spin + .ux-spin .ux-spin-down", 1: frames 1: over ".ux-spin + .ux-spin .ux-spin-down", 0: frames 1
+check "the second spinner's down: FINE 0.25 (its step)", ABS(num("fine") - 0.25) < 0.0001, STR$(num("fine"))
 
 DO: l = uxr_log$: IF LEN(l) = 0 THEN EXIT DO
     PRINT "LOG: "; l

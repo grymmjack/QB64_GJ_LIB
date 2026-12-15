@@ -752,7 +752,7 @@ struct Converter {
                 else {
                     bool num = ty == "number";
                     if (ty != "text" && ty != "password") {
-                        if (ty == "number") klass(n, "ux-number");
+                        if (ty == "number") klass(n, "ux-number-field"); // (in a SPINNER: see below)
                         else { if (ty == "color") klass(n, "ux-color"); note(n, "<input type=\"" + ty + "\"> is a text field for now"); }
                         n->set("type", "text");
                     }
@@ -760,6 +760,12 @@ struct Converter {
                     n->set("data-value", name);
                 }
                 if (n->has("checked") && ty != "checkbox" && ty != "radio") n->drop("checked");
+            }
+            if (ty == "number" && !name.empty()) { // a SPINNER: the field and up / down buttons in one box,
+                // which takes class ux-number (an author's .ux-number rules size the whole thing)
+                out += "<span class=\"ux-number ux-spin\"><input" + attrs_out(n) + "/><span class=\"ux-spin-btns\">"
+                       "<button class=\"ux-spin-up\" tab-index=\"none\"></button><button class=\"ux-spin-down\" tab-index=\"none\"></button></span></span>";
+                return;
             }
             out += "<input" + attrs_out(n) + "/>";
             return;

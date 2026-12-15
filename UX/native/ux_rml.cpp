@@ -563,6 +563,7 @@ void uxr_form_update(int32_t id) {
     if (fonts_changed) { fonts_changed = false; Rml::ReleaseFontResources(); }
     if (images_changed) { images_changed = false; Rml::ReleaseTextures(); for (auto& g : forms) if (g) g->force = true; }
     ux_model_sync(id);
+    ux_events_tick(id); // (a held SPINNER button: its step is the user's, so before in_update)
     in_update = true;
     f->ctx->Update();
     in_update = false;

@@ -39,7 +39,15 @@ input.text:focus, input.password:focus, textarea:focus, select:focus { border-co
 input.text:placeholder-shown, input.password:placeholder-shown, textarea:placeholder-shown { color: #8a8a8a; }
 input.text selection, input.password selection, textarea selection { background-color: #e08a2c66; color: #d8d8d8; }
 input.text, input.password, textarea { cursor: text; }
-input.ux-number { width: 6em; }
+span.ux-spin { display: inline-flex; flex-direction: row; align-items: stretch; width: 6em; }
+span.ux-spin > input.ux-number-field { flex: 1 1 0; width: 1px; min-width: 1em; }
+span.ux-spin-btns { display: flex; flex-direction: row; flex: 0 0 auto; margin-left: 1px; }
+span.ux-spin-btns > button { flex: 0 0 auto; width: 12px; padding: 0; margin: 0; }
+button.ux-spin-up { decorator: text("▲" #8a8a8a center center); }
+button.ux-spin-down { decorator: text("▼" #8a8a8a center center); }
+button.ux-spin-up:hover, button.ux-spin-down:hover { background-color: #40434d; }
+button.ux-spin-up:active, button.ux-spin-down:active { background-color: #e08a2c; }
+input.ux-number-field:disabled + span.ux-spin-btns { opacity: 0.4; }
 textarea { height: 64px; }
 input.checkbox, input.radio { box-sizing: border-box; width: 14px; height: 14px; border: 1px #4a4c55; background-color: #121317; margin-right: 4px; }
 input.radio { border-radius: 7px; }

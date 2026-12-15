@@ -51,6 +51,9 @@ struct Events {
     Rml::ObserverPtr<Rml::Element> last;   // the value keys' double-click: the last press's control,
     bool last_beside = false;              // on its value?, when, where (a slider stops RmlUi's own
     double last_t = 0; float last_x = 0, last_y = 0; // dblclick: its track takes the press)
+    Rml::ObserverPtr<Rml::Element> spin;   // a number box's up / down button held down: repeats
+    int spin_dir = 0, spin_mods = 0;       // +1 up / -1 down, Shift (x10)
+    double spin_next = 0;                  // when it steps again
 };
 
 static std::map<int, std::unique_ptr<Events>> all;
@@ -94,7 +97,26 @@ static bool is_live(Rml::Element* e) {
 static bool is_value_input(Rml::Element* e) {
     if (e->GetTagName() != "input") return false;
     std::string ty = lower(attr(e, "type"));
-    return ty == "range" || ty == "number" || e->IsClassSet("ux-number"); // (the converter's number box)
+    return ty == "range" || ty == "number" || e->IsClassSet("ux-number-field") || e->IsClassSet("ux-number"); // (the converter's number box)
+}
+
+// a SPINNER's field (<input type=number>: <span class=ux-spin> field, up / down buttons)
+// for its button b, and which way b goes (0: b is not one)
+static Rml::Element* spin_field(Rml::Element* b, int* dir) {
+    *dir = 0;
+    for (Rml::Element* e = b; e; e = e->GetParentNode()) {
+        if (e->IsClassSet("ux-spin-up")) *dir = 1;
+        else if (e->IsClassSet("ux-spin-down")) *dir = -1;
+        else if (e->IsClassSet("ux-spin")) {
+            if (*dir == 0) return nullptr;
+            for (int i = 0; i < e->GetNumChildren(); i++)
+                if (e->GetChild(i)->IsClassSet("ux-number-field")) return e->GetChild(i);
+            return nullptr;
+        }
+        if (e->GetTagName() == "body") break;
+    }
+    *dir = 0;
+    return nullptr;
 }
 
 // the value control the element h is part of (*beside: h is the value shown beside it)
@@ -155,6 +177,24 @@ static std::string label_of(Rml::Element* e) {
 }
 
 static bool commit(int id, Events* E, Rml::Element* e);
+static void user_set(int id, Events* E, Rml::Element* e, const std::string& v);
+
+// a number control one step up (dir 1) or down (-1); Shift (mods & 2): ten steps. On the
+// step from min (a number typed off the step: onto it), kept in min / max.
+static void step_number(int id, Events* E, Rml::Element* c, int dir, int mods) {
+    double st = num_attr(c, "step", 1);
+    if (st <= 0) st = 1;
+    std::string t = static_cast<Rml::ElementFormControl*>(c)->GetValue();
+    char* end = nullptr;
+    double cur = strtod(t.c_str(), &end);
+    if (end == t.c_str()) cur = num_attr(c, "min", 0); // (empty / not a number: from min)
+    double v = cur + dir * st * ((mods & 2) ? 10 : 1);
+    if (c->HasAttribute("min") && lower(attr(c, "type")) != "range") { // onto the step from min
+        double lo = num_attr(c, "min", 0);
+        v = lo + std::round((v - lo) / st) * st;
+    }
+    user_set(id, E, c, num_txt(fit(c, v)));
+}
 
 // the control takes value v as if the user set it: the form's value follows, a CHANGE is queued
 static void user_set(int id, Events* E, Rml::Element* e, const std::string& v) {
@@ -253,6 +293,16 @@ void Listener::ProcessEvent(Rml::Event& ev) {
     // a reset, a data-event statement) reaching the form - not from the user
     if (type == "change" && in_update) return;
     if (type == "mousedown") {
+        int sd = 0;
+        if (Rml::Element* sf = spin_field(t, &sd)) { // a SPINNER's up / down: a step now, repeating while held
+            if (ev.GetParameter<int>("button", 0) != 0 || is_disabled(sf)) return;
+            int mods = 0;
+            if (ev.GetParameter<int>("shift_key", 0)) mods |= 2;
+            step_number(id, E, sf, sd, mods);
+            double now = Rml::GetSystemInterface() ? Rml::GetSystemInterface()->GetElapsedTime() : 0;
+            E->spin = sf->GetObserverPtr(); E->spin_dir = sd; E->spin_mods = mods; E->spin_next = now + 0.4;
+            return;
+        }
         if (!value_keys[id]) return;
         bool beside = false;
         Rml::Element* c = value_control(t, E->doc, &beside);
@@ -284,6 +334,13 @@ void Listener::ProcessEvent(Rml::Event& ev) {
             if (!is_pending(E, t)) E->pending.push_back(t->GetObserverPtr());
             push(E, EV_INPUT, t, value_of(id, t, &ev));
         } else push(E, EV_CHANGE, t, value_of(id, t, &ev));
+    } else if (type == "keydown") {
+        if (!t->IsClassSet("ux-number-field") || is_disabled(t)) return;
+        int k = ev.GetParameter<int>("key_identifier", 0);
+        int dir = k == Rml::Input::KI_UP ? 1 : k == Rml::Input::KI_DOWN ? -1 : 0;
+        if (dir == 0) return;
+        step_number(id, E, t, dir, ev.GetParameter<int>("shift_key", 0) ? 2 : 0);
+        ev.StopPropagation();
     } else if (type == "blur") {
         commit(id, E, t);
     } else if (type == "focus") {
@@ -295,6 +352,8 @@ void Listener::ProcessEvent(Rml::Event& ev) {
             if (!s->IsPseudoClassSet("disabled") && !s->HasAttribute("disabled")) { Event x; x.kind = EV_SOUND; x.value = attr(s, "sound"); E->queue.push_back(x); }
             break;
         }
+        int sd = 0;
+        if (spin_field(t, &sd)) return; // (a SPINNER's button: it stepped on the press)
         // the clickable this click is on: a button, a link, or anything with action=
         Rml::Element* c = t;
         for (; c && c != E->doc; c = c->GetParentNode()) {
@@ -325,7 +384,7 @@ void Listener::ProcessEvent(Rml::Event& ev) {
     }
 }
 
-static const char* kinds[] = {"click", "change", "focus", "blur", "mousedown"};
+static const char* kinds[] = {"click", "change", "focus", "blur", "mousedown", "keydown"};
 
 void ux_events_attach(int id, Rml::ElementDocument* doc) {
     auto& p = all[id];
@@ -347,6 +406,7 @@ void ux_events_mouse_up(int id) {
     auto it = all.find(id);
     if (it == all.end()) return;
     Events* E = it->second.get();
+    E->spin = nullptr; E->spin_dir = 0; // (a SPINNER button stops repeating)
     E->pending.erase(std::remove_if(E->pending.begin(), E->pending.end(),
         [](const Rml::ObserverPtr<Rml::Element>& p) { return !p; }), E->pending.end());
     std::vector<Rml::Element*> done;
@@ -386,12 +446,22 @@ bool ux_events_wheel(int id, Rml::Element* hover, float dy, int mods) {
         if (i >= 0 && i < n) sel->SetSelection(i);
         return true;
     }
-    double st = num_attr(c, "step", 1);
-    if (st <= 0) st = 1;
-    double cur = strtod(static_cast<Rml::ElementFormControl*>(c)->GetValue().c_str(), nullptr);
-    double v = fit(c, cur + dir * st * ((mods & 2) ? 10 : 1));
-    user_set(id, E, c, num_txt(v));
+    step_number(id, E, c, dir, mods);
     return true;
+}
+
+// a held SPINNER button repeats (each frame, before the context updates)
+void ux_events_tick(int id) {
+    auto it = all.find(id);
+    if (it == all.end()) return;
+    Events* E = it->second.get();
+    Rml::Element* c = E->spin.get();
+    if (!c || E->spin_dir == 0) return;
+    double now = Rml::GetSystemInterface() ? Rml::GetSystemInterface()->GetElapsedTime() : 0;
+    if (now < E->spin_next) return;
+    if (is_disabled(c)) { E->spin = nullptr; E->spin_dir = 0; return; }
+    E->spin_next = now + 0.06;
+    step_number(id, E, c, E->spin_dir, E->spin_mods);
 }
 
 void ux_events_free(int id) { ux_events_detach(id); all.erase(id); value_keys.erase(id); }
