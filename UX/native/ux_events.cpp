@@ -30,6 +30,7 @@ namespace ux {
 std::string ux_model_value_text(int id, const std::string& name, bool* found);
 std::string ux_model_default_text(int id, const std::string& name, bool* found);
 void ux_model_reset(int id);
+bool ux_model_form_set(int id, const std::string& name, const std::string& v); // the form set it (a LIST): a change
 
 enum { EV_CHANGE = 1, EV_INPUT, EV_CLICK, EV_SUBMIT, EV_CANCEL, EV_FOCUS, EV_OPEN, EV_CLOSE, EV_CANVAS, EV_ACTION, EV_RESET, EV_STATUS, EV_SOUND, EV_ASK, EV_PICK, EV_BROWSE, EV_KEYNAME };
 
@@ -74,6 +75,7 @@ static std::string attr(Rml::Element* e, const char* name) { return e->GetAttrib
 static std::string binding(Rml::Element* e) {
     std::string b = attr(e, "data-value");
     if (b.empty()) b = attr(e, "data-checked");
+    if (b.empty()) b = attr(e, "data-list"); // (a LIST)
     return b;
 }
 
@@ -147,6 +149,61 @@ static void menu_open(Events* E, Rml::Element* m, float x, float y) {
 static Rml::Element* up_with(Rml::Element* e, Rml::Element* stop, const char* a) {
     for (; e && e != stop; e = e->GetParentNode()) if (e->HasAttribute(a)) return e;
     return nullptr;
+}
+
+// ---- LIST (<select size=N> / multiple -> div.ux-list of div.ux-opt): the value is the chosen
+// option's value, with multiple the chosen values joined by | (in the list's order)
+static void push(Events* E, int kind, Rml::Element* e, const std::string& value);
+static Rml::Element* list_of(Rml::Element* e) {
+    for (; e; e = e->GetParentNode()) { if (e->IsClassSet("ux-list")) return e; if (e->GetTagName() == "body") break; }
+    return nullptr;
+}
+static void list_opts(Rml::Element* l, std::vector<Rml::Element*>& v) { // its rows that can be chosen
+    v.clear();
+    for (int i = 0; i < l->GetNumChildren(); i++) { Rml::Element* o = l->GetChild(i); if (o->IsClassSet("ux-opt") && !o->HasAttribute("disabled")) v.push_back(o); }
+}
+static std::vector<std::string> split_bar(const std::string& s) {
+    std::vector<std::string> r; std::string t;
+    if (s.empty()) return r;
+    for (char c : s) { if (c == '|') { r.push_back(t); t.clear(); } else t += c; }
+    r.push_back(t);
+    return r;
+}
+static void list_show(Rml::Element* l, const std::string& v) { // the rows chosen = the value
+    std::vector<std::string> on = split_bar(v);
+    bool multi = l->IsClassSet("ux-multi");
+    for (int i = 0; i < l->GetNumChildren(); i++) {
+        Rml::Element* o = l->GetChild(i);
+        if (!o->IsClassSet("ux-opt")) continue;
+        std::string ov = o->GetAttribute<Rml::String>("data-opt", "");
+        bool sel = multi ? std::find(on.begin(), on.end(), ov) != on.end() : (!v.empty() && ov == v);
+        o->SetClass("ux-sel", sel);
+    }
+    l->SetAttribute("data-shown", v);
+}
+static void list_pick(int id, Events* E, Rml::Element* l, const std::vector<Rml::Element*>& opts, int at, bool shift, bool ctrl, bool toggle) {
+    if (at < 0 || at >= (int)opts.size()) return;
+    std::string name = attr(l, "data-list");
+    bool found = false;
+    std::string cur = ux_model_value_text(id, name, &found), nv;
+    if (!l->IsClassSet("ux-multi")) nv = attr(opts[at], "data-opt");
+    else {
+        int anchor = std::atoi(attr(l, "data-anchor").c_str());
+        std::vector<std::string> on = split_bar(cur);
+        std::vector<bool> pick(opts.size(), false);
+        for (size_t i = 0; i < opts.size(); i++) pick[i] = std::find(on.begin(), on.end(), attr(opts[i], "data-opt")) != on.end();
+        if (shift && anchor >= 0 && anchor < (int)opts.size()) { // a range from the anchor (Ctrl: added to the rest)
+            if (!ctrl) std::fill(pick.begin(), pick.end(), false);
+            for (int i = std::min(anchor, at); i <= std::max(anchor, at); i++) pick[i] = true;
+        } else if (toggle) { pick[at] = !pick[at]; l->SetAttribute("data-anchor", std::to_string(at)); }
+        else if (!ctrl) { std::fill(pick.begin(), pick.end(), false); pick[at] = true; l->SetAttribute("data-anchor", std::to_string(at)); }
+        for (size_t i = 0; i < opts.size(); i++) if (pick[i]) nv += (nv.empty() ? "" : "|") + attr(opts[i], "data-opt");
+    }
+    l->SetAttribute("data-cur", std::to_string(at));
+    opts[at]->ScrollIntoView(Rml::ScrollIntoViewOptions(Rml::ScrollAlignment::Nearest, Rml::ScrollAlignment::Nearest, Rml::ScrollBehavior::Instant, Rml::ScrollParentage::Closest));
+    if (!found || nv == cur) { list_show(l, cur); return; }
+    if (ux_model_form_set(id, name, nv)) push(E, EV_CHANGE, l, nv);
+    list_show(l, nv);
 }
 
 // a FILE / FOLDER's field (<input type=file> / type=folder: <span class=ux-file> the field, a
@@ -401,6 +458,18 @@ void Listener::ProcessEvent(Rml::Event& ev) {
                 if (m && !is_disabled(o)) { menu_open(E, m, ev.GetParameter<float>("mouse_x", 0.f) + 1, ev.GetParameter<float>("mouse_y", 0.f) + 1); ev.StopPropagation(); return; }
             }
         }
+        if (Rml::Element* l = list_of(t)) { // a LIST: a row (Ctrl: one more / less, Shift: a range); the list takes the keyboard
+            if (ev.GetParameter<int>("button", 0) != 0 || is_disabled(l)) return;
+            l->Focus();
+            Rml::Element* o = t;
+            while (o && o != l && !o->IsClassSet("ux-opt")) o = o->GetParentNode();
+            if (!o || o == l || o->HasAttribute("disabled")) return;
+            std::vector<Rml::Element*> opts; list_opts(l, opts);
+            int at = (int)(std::find(opts.begin(), opts.end(), o) - opts.begin());
+            bool ctrl = ev.GetParameter<int>("ctrl_key", 0) != 0, shift = ev.GetParameter<int>("shift_key", 0) != 0;
+            list_pick(id, E, l, opts, at, shift, ctrl, ctrl && !shift);
+            return;
+        }
         int sd = 0;
         if (Rml::Element* sf = spin_field(t, &sd)) { // a SPINNER's up / down: a step now, repeating while held
             if (ev.GetParameter<int>("button", 0) != 0 || is_disabled(sf)) return;
@@ -444,6 +513,38 @@ void Listener::ProcessEvent(Rml::Event& ev) {
         } else push(E, EV_CHANGE, t, value_of(id, t, &ev));
     } else if (type == "keydown" && !E->menus.empty() && ev.GetParameter<int>("key_identifier", 0) == Rml::Input::KI_ESCAPE) {
         menus_close(E); ev.StopPropagation(); // (Esc: the menu closes, nothing else)
+    } else if (type == "keydown" && list_of(t) && list_of(t) == t) { // a LIST with the keyboard: Up / Down /
+        // Home / End / PgUp / PgDn move (Shift: a range, Ctrl: the cursor only), Space: Ctrl+Space toggles
+        Rml::Element* l = t;
+        if (is_disabled(l)) return;
+        std::vector<Rml::Element*> opts; list_opts(l, opts);
+        if (opts.empty()) return;
+        int k = ev.GetParameter<int>("key_identifier", 0);
+        bool ctrl = ev.GetParameter<int>("ctrl_key", 0) != 0, shift = ev.GetParameter<int>("shift_key", 0) != 0;
+        int cur = l->HasAttribute("data-cur") ? std::atoi(attr(l, "data-cur").c_str()) : -1;
+        if (cur < 0 || cur >= (int)opts.size()) { // the cursor: the first row chosen
+            cur = -1;
+            for (size_t i = 0; i < opts.size(); i++) if (opts[i]->IsClassSet("ux-sel")) { cur = (int)i; break; }
+        }
+        float rowH = opts[0]->GetBox().GetSize(Rml::BoxArea::Border).y;
+        int page = rowH > 0 ? std::max(1, (int)(l->GetClientHeight() / rowH) - 1) : 5;
+        int at = cur;
+        using namespace Rml::Input;
+        if (k == KI_UP) at = cur < 0 ? 0 : cur - 1;
+        else if (k == KI_DOWN) at = cur + 1;
+        else if (k == KI_HOME) at = 0;
+        else if (k == KI_END) at = (int)opts.size() - 1;
+        else if (k == KI_PRIOR) at = cur - page;
+        else if (k == KI_NEXT) at = cur < 0 ? page : cur + page;
+        else if (k == KI_SPACE && cur >= 0) { list_pick(id, E, l, opts, cur, false, true, l->IsClassSet("ux-multi")); ev.StopPropagation(); return; }
+        else return;
+        at = std::max(0, std::min((int)opts.size() - 1, at));
+        bool multi = l->IsClassSet("ux-multi");
+        if (multi && ctrl && !shift) { // the cursor moves, the choice stays
+            l->SetAttribute("data-cur", std::to_string(at));
+            opts[at]->ScrollIntoView(Rml::ScrollIntoViewOptions(Rml::ScrollAlignment::Nearest, Rml::ScrollAlignment::Nearest, Rml::ScrollBehavior::Instant, Rml::ScrollParentage::Closest));
+        } else list_pick(id, E, l, opts, at, multi && shift, false, false);
+        ev.StopPropagation();
     } else if (type == "keydown") {
         if (!t->IsClassSet("ux-number-field") || is_disabled(t)) return;
         int k = ev.GetParameter<int>("key_identifier", 0);
@@ -653,6 +754,15 @@ void ux_events_tick(int id) {
             if (by + sz.y > dim.y - 2) by = std::max(2, (int)E->tip_y - 4 - (int)sz.y);
             std::string L = std::to_string(bx) + "px", T = std::to_string(by) + "px";
             if (attr(b, "data-at") != L + T) { b->SetProperty("left", L); b->SetProperty("top", T); b->SetAttribute("data-at", L + T); }
+        }
+    }
+    if (E->doc) { // a LIST shows its value (the program may have set it)
+        Rml::ElementList ls;
+        E->doc->QuerySelectorAll(ls, ".ux-list");
+        for (Rml::Element* l : ls) {
+            bool found = false;
+            std::string v = ux_model_value_text(id, attr(l, "data-list"), &found);
+            if (found && (!l->HasAttribute("data-shown") || attr(l, "data-shown") != v)) list_show(l, v);
         }
     }
     for (auto& mp : E->menus) { // an open menu: kept in the form (its size is known after a layout)

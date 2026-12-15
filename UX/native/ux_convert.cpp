@@ -788,6 +788,7 @@ struct Converter {
             out += "<input" + attrs_out(n) + "/>";
             return;
         }
+        if (t == "select" && !name.empty() && (n->has("multiple") || std::atoi(n->val("size", "0").c_str()) > 1)) { list(n, name, out); return; }
         if (t == "select" && !name.empty()) {
             std::string first, chosen; bool have = false; Node* firstNode = nullptr;
             std::function<void(Node*)> opts = [&](Node* p) {
@@ -913,6 +914,41 @@ struct Converter {
         }
         out += "</div>";
         if (sub) out += "</div>";
+    }
+
+    // <select size=N> (N > 1) / <select multiple> = a LIST: a scrolling box of rows (div.ux-list,
+    // div.ux-opt), N rows high; its value is the chosen option's value (none: ""), with
+    // multiple the chosen values joined by | in the list's order. <optgroup label> = a header row
+    void list(Node* n, const std::string& name, std::string& out) {
+        bool multi = n->has("multiple");
+        int rows = std::max(2, std::atoi(n->val("size", multi ? "4" : "2").c_str()));
+        std::string chosen;
+        std::string body;
+        std::function<void(Node*)> opts = [&](Node* p) {
+            for (auto& k : p->kids) {
+                if (k->text) continue;
+                if (k->tag == "optgroup") { body += "<div class=\"ux-optgroup\">" + esc_text(k->val("label")) + "</div>"; opts(k.get()); continue; }
+                if (k->tag != "option") continue;
+                std::string v = k->has("value") ? k->val("value") : trim(text_of(k.get()));
+                bool sel = k->has("selected") && (multi || chosen.empty());
+                if (sel) chosen += (chosen.empty() ? "" : "|") + v;
+                std::string cls = "ux-opt";
+                if (sel) cls += " ux-sel";
+                if (k->has("disabled")) cls += " ux-disabled";
+                body += "<div class=\"" + cls + "\" data-opt=\"" + esc_attr(v) + "\"" + std::string(k->has("disabled") ? " disabled=\"disabled\"" : "") + ">";
+                children(k.get(), body);
+                body += "</div>";
+            }
+        };
+        opts(n);
+        value(name, false, chosen);
+        n->drop("multiple"); n->drop("size"); n->drop("name");
+        n->tag = "div";
+        klass(n, multi ? "ux-list ux-multi" : "ux-list");
+        n->set("data-list", name);
+        char hb[32]; std::snprintf(hb, sizeof hb, "%.1f", rows * 1.3 + 0.3);
+        n->set("style", std::string("height: ") + hb + "em; " + n->val("style"));
+        out += "<div" + attrs_out(n) + ">" + body + "</div>";
     }
 
     void details(Node* n, std::string& out) {

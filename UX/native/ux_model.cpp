@@ -479,6 +479,16 @@ std::string ux_model_value_text(int id, const std::string& name, bool* found) {
     return it->second.kind == V_STR ? it->second.str : num_text(it->second.num);
 }
 
+// the form set a value itself (a LIST's choice): changed, and shown where it is bound
+bool ux_model_form_set(int id, const std::string& name, const std::string& v) {
+    Model* m = model_of(id, false);
+    if (!m) return false;
+    std::string k = key(name);
+    if (!set_from_form(m, k, Rml::Variant(v))) return false;
+    m->values[k].dirty = true;
+    return true;
+}
+
 // a value's first value (what action="reset" gives it), as text
 std::string ux_model_default_text(int id, const std::string& name, bool* found) {
     Model* m = model_of(id, false);

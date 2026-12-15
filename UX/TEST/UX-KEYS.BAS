@@ -305,7 +305,7 @@ l = "": DO: k = uxr_value_changed$(id): IF LEN(k) = 0 THEN EXIT DO
 LOOP
 check "a check item: SNAP 0, a CLICK, SNAP among the values changed (as a toggle button)", num("snap") = 0 AND INSTR(ev, "KIND 3 SNAP") > 0 AND INSTR(UCASE$(l), "SNAP") > 0, STR$(num("snap")) + " / " + ev + " / " + l
 over "button[name=FILEB]", 1: frames 1: over "button[name=FILEB]", 0: frames 2
-check "the check mark follows (SNAP off: no ux-on)", INSTR(uxr_form_attr$(id, "div[name=SNAP]" + CHR$(0), "class" + CHR$(0)), "ux-on") = 0, uxr_form_attr$(id, "div[name=SNAP]" + CHR$(0), "class" + CHR$(0))
+check "the check mark follows (SNAP off: no ux-on; RIGHT on)", uxr_form_box(id, "div[name=SNAP].ux-on" + CHR$(0), 2) < 0 AND uxr_form_box(id, "div[name=SIDE][data-radio].ux-on" + CHR$(0), 2) > 0, ""
 over "div[name=SIDE]", 1: frames 1: over "div[name=SIDE]", 0: frames 2
 check "a radio item: SIDE L", txt("side") = "L", txt("side")
 over "button[name=FILEB]", 1: frames 1: over "button[name=FILEB]", 0: frames 2
@@ -332,6 +332,41 @@ r = uxr_form_box(id, "#FM" + CHR$(0), 0) + uxr_form_box(id, "#FM" + CHR$(0), 2)
 check "uxr_form_menu at the corner: open, kept in the form", uxr_form_box(id, "#FM" + CHR$(0), 4) = 1 AND r <= 400 AND uxr_form_box(id, "#FM" + CHR$(0), 1) + uxr_form_box(id, "#FM" + CHR$(0), 3) <= 300, STR$(r)
 uxr_form_mouse id, 5, 5, 1, 0: frames 1: uxr_form_mouse id, 5, 5, 0, 0: frames 2
 check "a press outside closes it", uxr_form_box(id, "#FM" + CHR$(0), 4) = 0, ""
+
+' -- LIST: <select size=N> / multiple = a scrolling list (div.ux-list); a click chooses (Ctrl
+'    one more / less, Shift a range), the keys move, a program set shows; multiple = A|B
+html = "<select name=FRUIT size=4><option>APPLE</option><option selected>BANANA</option><option disabled>CHERRY</option>" + _
+       "<option value=D>DATE</option><option>ELDER</option><option>FIG</option></select>" + _
+       "<select name=TAGS multiple size=7><optgroup label=COLORS><option>RED</option><option selected>GREEN</option></optgroup>" + _
+       "<option>BLUE</option><option>GOLD</option><option>GREY</option></select>"
+id = uxr_form_new(400, 300)
+IF uxr_form_load_html(id, html + CHR$(0), "." + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+frames 3: ev = events$
+check "two lists; FRUIT BANANA, TAGS GREEN, BANANA shown chosen", uxr_form_box(id, "div.ux-list" + CHR$(0), 2) > 0 AND txt("fruit") = "BANANA" AND txt("tags") = "GREEN" AND uxr_form_attr$(id, "div.ux-list .ux-sel" + CHR$(0), "data-opt" + CHR$(0)) = "BANANA", txt("fruit") + " " + txt("tags")
+overm "div[data-opt=APPLE]", 1, 0: overm "div[data-opt=APPLE]", 0, 0: frames 2
+ev = events$
+check "a click: FRUIT APPLE, a CHANGE, the list has the keyboard", txt("fruit") = "APPLE" AND INSTR(ev, "CHANGE FRUIT APPLE |") > 0 AND uxr_form_focused(id) = 1, txt("fruit") + " / " + ev
+r = uxr_form_keyhit(id, 20480, 0): r = uxr_form_keyhit(id, -20480, 0): frames 1
+r = uxr_form_keyhit(id, 20480, 0): r = uxr_form_keyhit(id, -20480, 0): frames 2
+ev = events$
+check "Down twice: past the disabled CHERRY to DATE (D)", txt("fruit") = "D" AND INSTR(ev, "CHANGE FRUIT D |") > 0, txt("fruit") + " / " + ev
+r = uxr_form_keyhit(id, 20224, 0): r = uxr_form_keyhit(id, -20224, 0): frames 3
+r = uxr_form_box(id, "div[data-opt=FIG]" + CHR$(0), 1) + uxr_form_box(id, "div[data-opt=FIG]" + CHR$(0), 3)
+check "End: FIG, scrolled into view", txt("fruit") = "FIG" AND r <= uxr_form_box(id, "div.ux-list" + CHR$(0), 1) + uxr_form_box(id, "div.ux-list" + CHR$(0), 3) + 1, txt("fruit") + STR$(r)
+uxr_value_set_str id, "FRUIT" + CHR$(0), "ELDER" + CHR$(0): frames 2
+check "a program set (ELDER): shown chosen (the only one)", uxr_form_attr$(id, "div.ux-list .ux-sel" + CHR$(0), "data-opt" + CHR$(0)) = "ELDER" AND uxr_form_box(id, "div.ux-list .ux-sel + .ux-sel" + CHR$(0), 2) < 0, uxr_form_attr$(id, "div.ux-list .ux-sel" + CHR$(0), "data-opt" + CHR$(0))
+ev = events$
+overm "div[data-opt=RED]", 1, 0: overm "div[data-opt=RED]", 0, 0: frames 1
+check "multiple, a click: TAGS RED", txt("tags") = "RED", txt("tags")
+overm "div[data-opt=BLUE]", 1, 1: overm "div[data-opt=BLUE]", 0, 1: frames 1
+check "Ctrl+click BLUE: RED|BLUE", txt("tags") = "RED|BLUE", txt("tags")
+overm "div[data-opt=GREY]", 1, 2: overm "div[data-opt=GREY]", 0, 2: frames 1
+check "Shift+click GREY: the range BLUE|GOLD|GREY", txt("tags") = "BLUE|GOLD|GREY", txt("tags")
+overm "div[data-opt=GOLD]", 1, 1: overm "div[data-opt=GOLD]", 0, 1: frames 2
+ev = events$
+check "Ctrl+click GOLD: off again, BLUE|GREY, a CHANGE", txt("tags") = "BLUE|GREY" AND INSTR(ev, "CHANGE TAGS BLUE|GREY |") > 0, txt("tags") + " / " + ev
+r = uxr_form_keyhit(id, 18432, 2): r = uxr_form_keyhit(id, -18432, 2): frames 1
+check "Shift+Up from GOLD: the range BLUE|GOLD", txt("tags") = "BLUE|GOLD", txt("tags")
 
 DO: l = uxr_log$: IF LEN(l) = 0 THEN EXIT DO
     PRINT "LOG: "; l
@@ -390,6 +425,14 @@ SUB frames (n AS LONG)
 END SUB
 
 ' the mouse to the middle of the element sel$ matches, buttons held (1 left 2 right 4 middle)
+SUB overm (sel AS STRING, buttons AS LONG, mods AS LONG) ' over, with modifiers held (1 Ctrl, 2 Shift)
+    DIM cx AS LONG, cy AS LONG
+    cx = uxr_form_box(id, sel + CHR$(0), 0) + uxr_form_box(id, sel + CHR$(0), 2) \ 2
+    cy = uxr_form_box(id, sel + CHR$(0), 1) + uxr_form_box(id, sel + CHR$(0), 3) \ 2
+    uxr_form_mouse id, cx, cy, buttons, mods
+    frames 1
+END SUB
+
 SUB over (sel AS STRING, buttons AS LONG)
     DIM cx AS LONG, cy AS LONG
     cx = uxr_form_box(id, sel + CHR$(0), 0) + uxr_form_box(id, sel + CHR$(0), 2) \ 2

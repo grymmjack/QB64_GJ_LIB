@@ -90,6 +90,13 @@ span.ux-color { display: inline-flex; flex-direction: row; align-items: stretch;
 span.ux-color > button.ux-swatch { flex: 0 0 auto; width: 20px; padding: 0; margin: 0 2px 0 0; border: 1px var(--ux-border); background-color: #000000; }
 span.ux-color > button.ux-swatch:hover { border-color: var(--ux-fg); }
 span.ux-color > input.ux-color-field { flex: 1 1 0; width: 1px; min-width: 2em; }
+div.ux-list { display: block; overflow-y: auto; min-width: 8em; background-color: var(--ux-field); border: 1px var(--ux-border); tab-index: auto; }
+div.ux-list:focus { border-color: var(--ux-accent); }
+div.ux-list > div.ux-opt { display: block; padding: 1px 4px; white-space: nowrap; }
+div.ux-list > div.ux-opt:hover { background-color: var(--ux-button-hover); }
+div.ux-list > div.ux-opt.ux-sel { background-color: var(--ux-accent); color: var(--ux-accent-fg); }
+div.ux-list > div.ux-opt.ux-disabled { color: var(--ux-dim); }
+div.ux-list > div.ux-optgroup { display: block; padding: 1px 4px; color: var(--ux-dim); }
 div.ux-menu { display: none; position: fixed; z-index: 900; min-width: 8em; padding: 2px 0; background-color: var(--ux-field); border: 1px var(--ux-border); }
 div.ux-menu.ux-open { display: block; }
 div.ux-item { display: block; position: relative; padding: 2px 14px 2px 18px; white-space: nowrap; color: var(--ux-fg); }

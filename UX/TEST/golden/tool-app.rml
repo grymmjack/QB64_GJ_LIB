@@ -52,6 +52,13 @@ span.ux-color { display: inline-flex; flex-direction: row; align-items: stretch;
 span.ux-color > button.ux-swatch { flex: 0 0 auto; width: 20px; padding: 0; margin: 0 2px 0 0; border: 1px #4a4c55; background-color: #000000; }
 span.ux-color > button.ux-swatch:hover { border-color: #d8d8d8; }
 span.ux-color > input.ux-color-field { flex: 1 1 0; width: 1px; min-width: 2em; }
+div.ux-list { display: block; overflow-y: auto; min-width: 8em; background-color: #121317; border: 1px #4a4c55; tab-index: auto; }
+div.ux-list:focus { border-color: #e08a2c; }
+div.ux-list > div.ux-opt { display: block; padding: 1px 4px; white-space: nowrap; }
+div.ux-list > div.ux-opt:hover { background-color: #40434d; }
+div.ux-list > div.ux-opt.ux-sel { background-color: #e08a2c; color: #000000; }
+div.ux-list > div.ux-opt.ux-disabled { color: #8a8a8a; }
+div.ux-list > div.ux-optgroup { display: block; padding: 1px 4px; color: #8a8a8a; }
 div.ux-menu { display: none; position: fixed; z-index: 900; min-width: 8em; padding: 2px 0; background-color: #121317; border: 1px #4a4c55; }
 div.ux-menu.ux-open { display: block; }
 div.ux-item { display: block; position: relative; padding: 2px 14px 2px 18px; white-space: nowrap; color: #d8d8d8; }
