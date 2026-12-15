@@ -22,6 +22,7 @@
 #include <cctype>
 #include <deque>
 #include <map>
+#include <random>
 #include <memory>
 
 namespace ux {
@@ -439,6 +440,76 @@ void uxr_form_answer(int32_t id, const char* v) {
     char* end = nullptr; double d = strtod(t.c_str(), &end);
     if (is_value_input(c)) { if (end == t.c_str()) return; t = num_txt(fit(c, d)); }
     user_set(id, E, c, t);
+}
+
+// RANDOMIZE: every value the user can set moved toward a random one by amount (0..1; 1 =
+// any value) - a slider / number box within min / max on its step, a choice (select,
+// radio group) or a checkbox changed with that chance, a colour mixed toward a random
+// one. Left alone: text, disabled controls, a control (or a row around it) with
+// random="off". Nothing is set: NAME=value lines for the program to apply.
+static bool random_off(Rml::Element* e, Rml::Element* doc) {
+    for (Rml::Element* s = e; s && s != doc; s = s->GetParentNode())
+        if (lower(attr(s, "random")) == "off" || lower(attr(s, "random")) == "no") return true;
+    return false;
+}
+static std::string hex2(int v) { char b[4]; snprintf(b, sizeof b, "%02X", std::clamp(v, 0, 255)); return b; }
+
+const char* uxr_form_random_values(int32_t id, double amount, int32_t seed) {
+    auto it = all.find(id);
+    if (it == all.end() || !it->second->doc) return ret("");
+    Rml::ElementDocument* doc = it->second->doc;
+    amount = std::clamp(amount, 0.0, 1.0);
+    std::mt19937 rng((uint32_t)seed);
+    std::uniform_real_distribution<double> U(0.0, 1.0);
+    std::string out;
+    std::map<std::string, std::vector<std::string>> radios; std::vector<std::string> radio_order;
+    auto add = [&](const std::string& b, const std::string& v) { out += ux_outer_name(b) + "=" + v + "\n"; };
+    Rml::ElementList els;
+    doc->GetElementsByTagName(els, "input");
+    Rml::ElementList sels; doc->GetElementsByTagName(sels, "select");
+    els.insert(els.end(), sels.begin(), sels.end());
+    for (Rml::Element* e : els) {
+        std::string b = binding(e);
+        if (b.empty() || (b.size() > 1 && lower(b.substr(0, 2)) == "ux")) continue;
+        if (is_disabled(e) || random_off(e, doc)) continue;
+        std::string ty = lower(attr(e, "type"));
+        if (e->GetTagName() == "select") {
+            auto* sel = dynamic_cast<Rml::ElementFormControlSelect*>(e);
+            if (!sel || U(rng) >= amount) continue;
+            std::vector<std::string> ch;
+            for (int i = 0; i < sel->GetNumOptions(); i++) { Rml::Element* o = sel->GetOption(i); if (o && !o->HasAttribute("disabled")) ch.push_back(attr(o, "value")); }
+            if (!ch.empty()) add(b, ch[(size_t)(U(rng) * ch.size()) % ch.size()]);
+        } else if (ty == "radio") {
+            if (!radios.count(b)) radio_order.push_back(b);
+            radios[b].push_back(attr(e, "value"));
+        } else if (ty == "checkbox") {
+            if (U(rng) < amount) add(b, U(rng) < 0.5 ? "-1" : "0");
+        } else if (is_value_input(e)) {
+            bool found = false; std::string now = ux_model_value_text(id, b, &found); // (the store: the element may not have caught up)
+            auto* c = dynamic_cast<Rml::ElementFormControl*>(e);
+            double cur = strtod(found ? now.c_str() : (c ? c->GetValue().c_str() : "0"), nullptr);
+            bool range = ty == "range";
+            double lo = num_attr(e, "min", range ? 0 : cur - 10), hi = num_attr(e, "max", range ? 100 : cur + 10);
+            if (lo > hi) std::swap(lo, hi);
+            double v = cur + amount * (lo + U(rng) * (hi - lo) - cur), st = num_attr(e, "step", range ? 1 : 0);
+            if (st > 0) v = lo + std::round((v - lo) / st) * st;
+            add(b, num_txt(std::min(hi, std::max(lo, v))));
+        } else if (e->IsClassSet("ux-color")) {
+            bool found = false; std::string t = ux_model_value_text(id, b, &found);
+            if (!found) { auto* c = dynamic_cast<Rml::ElementFormControl*>(e); t = c ? c->GetValue() : ""; }
+            if (!t.empty() && t[0] == '#') t.erase(0, 1);
+            if (t.size() == 3) t = std::string() + t[0] + t[0] + t[1] + t[1] + t[2] + t[2];
+            unsigned long rgb = t.size() >= 6 ? strtoul(t.substr(0, 6).c_str(), nullptr, 16) : 0x808080;
+            std::string r = "#";
+            for (int sh = 16; sh >= 0; sh -= 8) { int ch = (int)((rgb >> sh) & 255); r += hex2((int)std::lround(ch + amount * (U(rng) * 255 - ch))); }
+            add(b, r);
+        }
+    }
+    for (auto& b : radio_order) {
+        auto& ch = radios[b];
+        if (!ch.empty() && U(rng) < amount) add(b, ch[(size_t)(U(rng) * ch.size()) % ch.size()]);
+    }
+    return ret(out);
 }
 
 int32_t uxr_form_result(int32_t id) { auto it = all.find(id); return it == all.end() ? 0 : it->second->result; }

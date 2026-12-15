@@ -116,7 +116,7 @@ tab { padding: 8px; overflow-y: auto; }
       <div class="ux-details"><div class="ux-summary" data-class-open="uxD1" data-event-click="uxD1 = !uxD1"><span class="ux-twisty" data-if="!uxD1">▶ </span><span class="ux-twisty" data-if="uxD1">▼ </span>GRID</div><div class="ux-details-body" data-if="uxD1">
         
         <div class="row"><label>SIZE</label><input type="text" name="GRID" min="1" max="256" value="8" class="ux-number" data-value="GRID"/></div>
-        <div class="row"><label>COLOR</label><input type="text" name="GRID_COLOR" value="#404040" data-value="GRID_COLOR"/></div>
+        <div class="row"><label>COLOR</label><input type="text" name="GRID_COLOR" value="#404040" class="ux-color" data-value="GRID_COLOR"/></div>
         <label><input type="checkbox" name="GRID_SNAP" data-checked="GRID_SNAP"/><span> SNAP TO GRID</span></label>
       </div></div>
     </div><div class="ux-tabpanel" data-if="TAB == 'PEN'">

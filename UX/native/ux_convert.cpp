@@ -753,7 +753,7 @@ struct Converter {
                     bool num = ty == "number";
                     if (ty != "text" && ty != "password") {
                         if (ty == "number") klass(n, "ux-number");
-                        else note(n, "<input type=\"" + ty + "\"> is a text field for now");
+                        else { if (ty == "color") klass(n, "ux-color"); note(n, "<input type=\"" + ty + "\"> is a text field for now"); }
                         n->set("type", "text");
                     }
                     value(name, num, n->val("value"));

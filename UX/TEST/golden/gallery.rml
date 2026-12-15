@@ -123,7 +123,7 @@ h2 { margin: 10px 0 4px 0; }
   <div class="row"><label>PASSWORD</label><input type="password" name="SECRET" data-value="SECRET"/></div>
   <div class="row"><label>TEXT AREA</label><textarea name="NOTES" rows="3" cols="24" data-value="NOTES"></textarea></div>
   <h2>PICKERS</h2>
-  <div class="row"><label>COLOR</label><input type="text" name="INK" value="#33cc66" data-value="INK"/></div>
+  <div class="row"><label>COLOR</label><input type="text" name="INK" value="#33cc66" class="ux-color" data-value="INK"/></div>
   <div class="row"><label>FILE</label><input type="text" name="PICTURE" accept=".png,.gif" data-value="PICTURE"/></div>
   <div class="row"><label>FOLDER</label><input type="text" directory="directory" name="OUT_DIR" data-value="OUT_DIR"/></div>
   <div class="row"><label>KEY</label><input type="text" name="HOTKEY" value="ctrl+r" data-value="HOTKEY"/></div>

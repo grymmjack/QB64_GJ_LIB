@@ -704,6 +704,18 @@ FUNCTION UX_value_unesc$ (v$)
     UX_value_unesc$ = r
 END FUNCTION
 
+' RANDOMIZE: NAME=value lines for the current form's values moved toward random ones by
+' amount! (0..100 %): sliders / number boxes in min / max on their step, choices and
+' checkboxes changed with that chance, colours mixed toward a random one. Text, disabled
+' controls and random="off" (on a control or a row around it) are left alone. Nothing is
+' set: UX_set_values the result (a host records it as one step). seed& 0 = by the clock.
+FUNCTION UX_random_values$ (amount!, seed&)
+    DIM sd AS LONG
+    IF UX_alive% = 0 THEN EXIT FUNCTION
+    sd = seed&: IF sd = 0 THEN sd = (TIMER * 1000) MOD 2147483 + 1
+    UX_random_values$ = uxr_form_random_values$(UX_FORMS(UX_CUR).id, amount! / 100, sd)
+END FUNCTION
+
 ' NAME=value lines (as UX_values$ gives them) set into the form
 SUB UX_set_values (s$)
     DIM p AS LONG, e AS LONG, l AS STRING, q AS LONG

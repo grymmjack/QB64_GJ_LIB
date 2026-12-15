@@ -118,7 +118,7 @@ form { width: 280px; padding: 8px; }
       <input id="freq" type="range" name="FREQ" min="1" data-attr-max="(W / 2)" value="8" data-value="FREQ"/>
       <span class="ux-output">{{ str(FREQ) }}</span></div>
   </fieldset>
-  <div class="row"><label for="tint">TINT</label><input id="tint" type="text" name="TINT" value="#ff8800" data-value="TINT"/></div>
+  <div class="row"><label for="tint">TINT</label><input id="tint" type="text" name="TINT" value="#ff8800" class="ux-color" data-value="TINT"/></div>
   <div class="buttons"><button action="reset">RESET</button><button type="submit" action="submit">RENDER</button></div>
 </form>
 

@@ -49,6 +49,12 @@ check "and come back from UX_set_values", UX_get$("TAG") = "A" + CHR$(10) + "B\n
 check "UX_value_unesc$ keeps a lone \ (C:\DIR\x)", UX_value_unesc$("C:\DIR\x") = "C:\DIR\x", UX_value_unesc$("C:\DIR\x")
 UX_reset
 check "UX_reset: SPEED 40 again", UX_num#("SPEED") = 40, UX_get$("SPEED")
+s = UX_random_values$(0, 7)
+check "UX_random_values$ 0 %: SPEED stays 40, no text (TAG), no checkbox change", INSTR(s, "SPEED=40" + CHR$(10)) > 0 AND INSTR(s, "TAG=") = 0 AND INSTR(s, "WRAP=") = 0, s
+s = UX_random_values$(100, 7)
+k = VAL(MID$(s, INSTR(s, "SPEED=") + 6))
+check "UX_random_values$ 100 %: SPEED in 0..100 on its step, nothing set yet", INSTR(s, "SPEED=") > 0 AND k >= 0 AND k <= 100 AND k = INT(k) AND UX_num#("SPEED") = 40, s
+check "the same seed, the same values", UX_random_values$(100, 7) = s AND UX_random_values$(100, 8) <> s, s
 check "UX_attr$(spd, max) = 100", UX_attr$("spd", "max") = "100", UX_attr$("spd", "max")
 UX_setn "SPEED", 66
 check "UX_preset_save% writes a preset", UX_preset_save%(_STARTDIR$ + "/build/api-test.uxp", "a test preset"), ""

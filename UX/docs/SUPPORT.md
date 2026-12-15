@@ -112,6 +112,7 @@ anything not listed is reported by `ux-check`.
 | `{expr}` in text | CONVERTED | -> `{{ expr }}` (translated, section 6) |
 | `{expr}` in an attribute | CONVERTED | -> `data-attr-NAME="expr"` |
 | `{expr}` in `style=` | CONVERTED | each declaration with `{}` -> `data-style-PROP="expr"` (`style="background-color: {INK}"` - a live swatch); the rest stays CSS |
+| `random="off"` | UX | `UX_random_values$` leaves this control (or every control in this row) alone |
 | `action` | UX | `submit` / `cancel` / `reset` / `close`, else `UX_host_action` |
 | `on-click="SPEED = 40"` (statements) | CONVERTED | -> `data-event-click` with the assignments translated |
 | `live` | UX | send values while dragging (input) or only on change |
