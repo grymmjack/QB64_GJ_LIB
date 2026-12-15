@@ -39,6 +39,8 @@ it knows about the program that uses it.
 | `UX_poll%` + `UX_EVENT` | The next event: `.kind` (`UX_EV_CHANGE` / `INPUT` / `CLICK` / `SUBMIT` / `CANCEL` / `FOCUS` / `CLOSE` / `ACTION` / `RESET`), `.target` (name= / id, upper case), `.value`, `.x` `.y` `.button` |
 | `UX_num#(n$)`, `UX_get$(n$)`, `UX_set n$, v$`, `UX_setn n$, v#` | Values by name (any case). Checkboxes are TRUE (-1) / 0 |
 | `UX_values$`, `UX_set_values s$`, `UX_changed$`, `UX_reset` | All values as `NAME=value` lines (save / restore a preset), the ones changed since the last ask, back to the form's own |
+| `UX_preset_save%(file$, note$)`, `UX_preset_load%(file$)`, `UX_preset_read$(file$)`, `UX_preset_write%(file$, note$, vals$)` | Presets: `NAME=value` files (`.uxp`; `;` `'` `#` lines are notes) wherever the host keeps them - save / load the current form's values, read one's lines, write lines kept elsewhere |
+| `UX_form_id$`, `UX_attr$(sel$, attr$)` | The `<form id>` (a source's default form: its file name, upper case) - what a host names a presets folder by; any element's attribute (an id, else a CSS selector) |
 | `UX_run%(file$)` | A modal dialog: `UX_OK` / `UX_CANCEL` / `UX_CLOSED` (0 = did not load); the form stays current so its values can be read, then `UX_free` |
 | `UX_result%` | 0 while open, else what `UX_run%` would return |
 | `UX_let n$, v$`, `UX_let_get$(n$, found%)` | The program's own variables, which the default host answers from |
