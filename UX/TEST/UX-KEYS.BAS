@@ -478,6 +478,54 @@ ev = events$
 check "the mouse off it: LEAVE", ev = "KIND 9 PIC LEAVE @-1,-1 b0 |", ev
 _FREEIMAGE pic
 
+' -- BROWSER: <browser> lists a folder (folders first, accept= filters, natural order); a click
+'    chooses, a double-click / Enter opens (a folder: OPEN, a file: CLICK), Backspace / a crumb go up
+DIM bd AS STRING, ff AS INTEGER
+bd = _CWD$: IF RIGHT$(bd, 1) = "/" OR RIGHT$(bd, 1) = "\" THEN bd = LEFT$(bd, LEN(bd) - 1)
+bd = bd + "/ux-brtest" ' (a scratch folder where the test runs)
+IF _DIREXISTS(bd) = 0 THEN MKDIR bd
+IF _DIREXISTS(bd + "/sub") = 0 THEN MKDIR bd + "/sub"
+pic = _NEWIMAGE(128, 64, 32)
+_SAVEIMAGE bd + "/a.png", pic: _SAVEIMAGE bd + "/frame10.png", pic: _SAVEIMAGE bd + "/frame2.png", pic: _SAVEIMAGE bd + "/sub/in.png", pic
+_FREEIMAGE pic
+ff = FREEFILE: OPEN bd + "/b.txt" FOR OUTPUT AS #ff: PRINT #ff, "x": CLOSE #ff
+ff = FREEFILE: OPEN bd + "/.hid.png" FOR OUTPUT AS #ff: PRINT #ff, "x": CLOSE #ff
+html = "<browser name=pick path='" + bd + "' accept='.png' view=details places style='height: 260px'></browser>"
+id = uxr_form_new(400, 300)
+IF uxr_form_load_html(id, html + CHR$(0), "." + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+frames 3: ev = events$
+k = uxr_form_rml$(id, "div.ux-br-files" + CHR$(0))
+r = INSTR(k, "/sub" + CHR$(34))
+check "a BROWSER: .., sub, a, frame2, frame10 (b.txt / .hid out)", INSTR(k, ">..<") > 0 AND r > INSTR(k, ">..<") AND INSTR(k, "/a.png") > r AND INSTR(k, "/frame2.png") > INSTR(k, "/a.png") AND INSTR(k, "/frame10.png") > INSTR(k, "/frame2.png") AND INSTR(k, "b.txt") = 0 AND INSTR(k, ".hid") = 0, k
+check "the path bar and places (HOME, /), details headers", INSTR(uxr_form_rml$(id, "div.ux-br-crumbs" + CHR$(0)), ">ux-brtest<") > 0 AND INSTR(uxr_form_rml$(id, "div.ux-br-places" + CHR$(0)), ">HOME<") > 0 AND uxr_form_box(id, "span.ux-br-col[data-col=size]" + CHR$(0), 4) = 1, uxr_form_rml$(id, "div.ux-br-crumbs" + CHR$(0))
+over "div.ux-br-item[data-opt$=" + CHR$(34) + "frame2.png" + CHR$(34) + "]", 1: frames 1: over "div.ux-br-item[data-opt$=" + CHR$(34) + "frame2.png" + CHR$(34) + "]", 0: frames 2
+ev = events$
+check "a click on frame2: PICK = its path, a CHANGE, it takes the keys", txt("pick") = bd + "/frame2.png" AND INSTR(ev, "CHANGE PICK " + bd + "/frame2.png |") > 0 AND uxr_form_typing(id) = 1, txt("pick") + " / " + ev
+r = uxr_form_keyhit(id, 20480, 0): r = uxr_form_keyhit(id, -20480, 0): frames 1
+r = uxr_form_keyhit(id, 13, 0): r = uxr_form_keyhit(id, -13, 0): frames 2
+ev = events$
+check "Down, Enter: frame10 chosen, CLICK with its path", txt("pick") = bd + "/frame10.png" AND INSTR(ev, "KIND 3 PICK " + bd + "/frame10.png |") > 0, ev
+over "div.ux-br-item[data-opt$=" + CHR$(34) + "/sub" + CHR$(34) + "]", 1: frames 1: over "div.ux-br-item[data-opt$=" + CHR$(34) + "/sub" + CHR$(34) + "]", 0: frames 1: over "div.ux-br-item[data-opt$=" + CHR$(34) + "/sub" + CHR$(34) + "]", 1: frames 1: over "div.ux-br-item[data-opt$=" + CHR$(34) + "/sub" + CHR$(34) + "]", 0: frames 3
+ev = events$
+check "a double-click on sub: OPEN, in.png listed", INSTR(ev, "KIND 7 PICK " + bd + "/sub |") > 0 AND INSTR(uxr_form_rml$(id, "div.ux-br-files" + CHR$(0)), "/sub/in.png") > 0, ev
+r = uxr_form_keyhit(id, 8, 0): r = uxr_form_keyhit(id, -8, 0): frames 3
+ev = events$
+check "Backspace: back up (OPEN ux-brtest)", INSTR(ev, "KIND 7 PICK " + bd + " |") > 0 AND INSTR(uxr_form_rml$(id, "div.ux-br-files" + CHR$(0)), "/frame2.png") > 0, ev
+over "span.ux-br-col[data-col=size]", 1: frames 1: over "span.ux-br-col[data-col=size]", 0: frames 2
+check "a click on SIZE sorts by size", uxr_form_attr$(id, "div.ux-browser" + CHR$(0), "data-sort" + CHR$(0)) = "size", uxr_form_attr$(id, "div.ux-browser" + CHR$(0), "data-sort" + CHR$(0))
+over "span.ux-br-col[data-col=size]", 1: frames 1: over "span.ux-br-col[data-col=size]", 0: frames 2
+check "again: size desc", uxr_form_attr$(id, "div.ux-browser" + CHR$(0), "data-sort" + CHR$(0)) = "size desc", uxr_form_attr$(id, "div.ux-browser" + CHR$(0), "data-sort" + CHR$(0))
+uxr_value_set_str id, "PICK" + CHR$(0), bd + "/sub/in.png" + CHR$(0): frames 3
+check "the program sets a file in sub: it goes there, the file chosen", uxr_form_attr$(id, "div.ux-browser" + CHR$(0), "data-path" + CHR$(0)) = bd + "/sub" AND uxr_form_box(id, "div.ux-br-item.ux-sel[data-opt$=" + CHR$(34) + "in.png" + CHR$(34) + "]" + CHR$(0), 4) = 1, uxr_form_attr$(id, "div.ux-browser" + CHR$(0), "data-path" + CHR$(0))
+over "span.ux-br-crumb[data-go$=" + CHR$(34) + "/ux-brtest" + CHR$(34) + "]", 1: frames 1: over "span.ux-br-crumb[data-go$=" + CHR$(34) + "/ux-brtest" + CHR$(34) + "]", 0: frames 2
+ev = events$
+check "a click on the ux-brtest crumb (the bar shows its end): there (OPEN)", uxr_form_attr$(id, "div.ux-browser" + CHR$(0), "data-path" + CHR$(0)) = bd AND INSTR(ev, "KIND 7 PICK " + bd + " |") > 0, ev
+uxr_form_browser id, "pick" + CHR$(0), "VIEW" + CHR$(0), "thumbs" + CHR$(0): frames 4
+check "VIEW thumbs: tiles, a 128x64 picture as a 64x32 thumb", uxr_form_box(id, "div.ux-br-item[data-opt$=" + CHR$(34) + "a.png" + CHR$(34) + "] img" + CHR$(0), 2) = 64 AND uxr_form_box(id, "div.ux-br-item[data-opt$=" + CHR$(34) + "a.png" + CHR$(34) + "] img" + CHR$(0), 3) = 32 AND uxr_form_box(id, "div.ux-br-head" + CHR$(0), 4) = 0, STR$(uxr_form_box(id, "div.ux-br-item[data-opt$=" + CHR$(34) + "a.png" + CHR$(34) + "] img" + CHR$(0), 2))
+uxr_form_browser id, "pick" + CHR$(0), "FILTER" + CHR$(0), ".txt" + CHR$(0): frames 3
+k = uxr_form_rml$(id, "div.ux-br-files" + CHR$(0))
+check "FILTER .txt: b.txt, no pngs", INSTR(k, "/b.txt") > 0 AND INSTR(k, ".png") = 0, k
+
 DO: l = uxr_log$: IF LEN(l) = 0 THEN EXIT DO
     PRINT "LOG: "; l
 LOOP

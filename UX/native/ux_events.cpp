@@ -18,6 +18,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <ctime>
+#include <filesystem>
+#include <sys/stat.h>
 #include <cstdlib>
 #include <cctype>
 #include <deque>
@@ -93,6 +96,7 @@ static std::string binding(Rml::Element* e) {
 static std::string target_of(Rml::Element* e) {
     std::string t = attr(e, "name");
     if (t.empty()) t = binding(e);
+    if (t.empty()) t = attr(e, "data-browser"); // (a BROWSER: its OPEN / CLICK)
     if (t.empty()) t = e->GetId();
     if (t.empty()) t = attr(e, "action");
     if (t.empty()) t = e->GetTagName();
@@ -335,6 +339,238 @@ static void list_pick(int id, Events* E, Rml::Element* l, const std::vector<Rml:
     if (!found || nv == cur) { list_show(l, cur); return; }
     if (ux_model_form_set(id, name, nv)) push(E, EV_CHANGE, l, nv);
     list_show(l, nv);
+}
+
+
+static std::string accept_patterns(const std::string& a);
+// ---- BROWSER (<browser> -> div.ux-browser: a path bar, places, the files as a LIST keyed by
+// path): the folder is listed here when its path / filter / view / sort changes
+static std::vector<std::pair<std::string, std::string>> host_places; // the program's places (uxr_browser_place)
+static Rml::Element* browser_of(Rml::Element* e) {
+    for (; e; e = e->GetParentNode()) { if (e->IsClassSet("ux-browser")) return e; if (e->GetTagName() == "body") break; }
+    return nullptr;
+}
+static Rml::Element* browser_part(Rml::Element* b, const char* cls) {
+    Rml::ElementList v; b->GetElementsByClassName(v, cls);
+    return v.empty() ? nullptr : v[0];
+}
+static std::string home_dir() {
+    const char* h = std::getenv("HOME");
+    if (!h || !*h) h = std::getenv("USERPROFILE");
+    return h ? h : "";
+}
+static std::string norm_path(std::string p) { // absolute, "/" separators, no trailing "/" (but the root's)
+    if (p.empty()) return p;
+    if (p[0] == '~') p = home_dir() + p.substr(1);
+    std::error_code ec;
+    std::filesystem::path fp(p);
+    if (!fp.is_absolute()) { auto a = std::filesystem::absolute(fp, ec); if (!ec) fp = a; }
+    std::string r = fp.lexically_normal().generic_string();
+    while (r.size() > 1 && r.back() == '/' && !(r.size() == 3 && r[1] == ':')) r.pop_back();
+    return r;
+}
+static std::string parent_path(const std::string& p) {
+    std::string r = std::filesystem::path(p).parent_path().generic_string();
+    if (r.size() == 2 && r[1] == ':') r += "/";
+    return r.empty() ? p : r;
+}
+static bool is_dir(const std::string& p) { std::error_code ec; return !p.empty() && std::filesystem::is_directory(p, ec); }
+static bool glob_match(const char* p, const char* s) { // * and ?, case already folded
+    for (; *p; p++, s++) {
+        if (*p == '*') { while (p[1] == '*') p++; if (!p[1]) return true; for (; *s; s++) if (glob_match(p + 1, s)) return true; return false; }
+        if (!*s || (*p != '?' && *p != *s)) return false;
+    }
+    return !*s;
+}
+static int natural_cmp(const std::string& a, const std::string& b) { // case folded, digit runs as numbers
+    size_t i = 0, j = 0;
+    while (i < a.size() && j < b.size()) {
+        if (isdigit((unsigned char)a[i]) && isdigit((unsigned char)b[j])) {
+            size_t i2 = i, j2 = j;
+            while (i2 < a.size() && a[i2] == '0') i2++;
+            while (j2 < b.size() && b[j2] == '0') j2++;
+            size_t ie = i2, je = j2;
+            while (ie < a.size() && isdigit((unsigned char)a[ie])) ie++;
+            while (je < b.size() && isdigit((unsigned char)b[je])) je++;
+            if (ie - i2 != je - j2) return ie - i2 < je - j2 ? -1 : 1;
+            int c = a.compare(i2, ie - i2, b, j2, je - j2);
+            if (c) return c;
+            i = ie; j = je; continue;
+        }
+        int x = tolower((unsigned char)a[i]), y = tolower((unsigned char)b[j]);
+        if (x != y) return x < y ? -1 : 1;
+        i++; j++;
+    }
+    return (a.size() - i) == (b.size() - j) ? 0 : (a.size() - i) < (b.size() - j) ? -1 : 1;
+}
+static std::string esc_rml(const std::string& t) {
+    std::string r;
+    for (char c : t) { if (c == '&') r += "&amp;"; else if (c == '<') r += "&lt;"; else if (c == '>') r += "&gt;"; else if (c == '"') r += "&quot;"; else r += c; }
+    return r;
+}
+static std::string size_text(long long n) {
+    char b[32];
+    if (n < 1024) std::snprintf(b, sizeof b, "%lld B", n);
+    else if (n < 1024LL * 1024) std::snprintf(b, sizeof b, "%.0f KB", n / 1024.0);
+    else if (n < 1024LL * 1024 * 1024) std::snprintf(b, sizeof b, "%.1f MB", n / 1048576.0);
+    else std::snprintf(b, sizeof b, "%.1f GB", n / 1073741824.0);
+    return b;
+}
+static bool is_picture(const std::string& ext) {
+    return ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" || ext == ".gif" || ext == ".tga" || ext == ".draw";
+}
+// to another folder (a click on a crumb / place / the up button / a folder; Backspace): OPEN
+static void browser_go(Events* E, Rml::Element* b, const std::string& path, bool tell) {
+    std::string p = norm_path(path);
+    if (!is_dir(p) || p == attr(b, "data-path")) return;
+    b->SetAttribute("data-path", p);
+    if (tell) { Event x; x.kind = EV_OPEN; x.target = target_of(b); x.value = p; E->queue.push_back(x); }
+}
+static void browser_fill(int id, Rml::Element* b) {
+    bool found = false;
+    std::string name = attr(b, "data-browser"), v = ux_model_value_text(id, name, &found);
+    // the program set a path in another folder: go there
+    if (found && attr(b, "data-vseen") != v) {
+        b->SetAttribute("data-vseen", v);
+        std::vector<std::string> on = split_bar(v);
+        if (!on.empty() && !on[0].empty()) { std::string pp = parent_path(norm_path(on[0])); if (is_dir(pp)) b->SetAttribute("data-path", pp); }
+    }
+    std::string path = norm_path(attr(b, "data-path"));
+    if (!is_dir(path)) { std::error_code ec; path = norm_path(std::filesystem::current_path(ec).generic_string()); } // (none / gone: here)
+    if (path != attr(b, "data-path")) b->SetAttribute("data-path", path);
+    std::string view = attr(b, "data-view"), sort = attr(b, "data-sort"), accept = attr(b, "data-accept");
+    int thumb = std::clamp(std::atoi(attr(b, "data-thumb").c_str()), 16, 512);
+    bool hidden = b->HasAttribute("data-hidden");
+    std::string key = path + "\n" + accept + "\n" + view + "\n" + sort + "\n" + std::to_string(thumb) + (hidden ? "h" : "") + "\n" + attr(b, "data-serial");
+    if (attr(b, "data-filled") == key) return;
+    b->SetAttribute("data-filled", key);
+    Rml::Element* files = browser_part(b, "ux-br-files");
+    if (!files) return;
+    // the folder's entries
+    struct Item { std::string name, path, ext; bool dir; long long size; long long mt; };
+    std::vector<Item> items;
+    std::vector<std::string> pats = split_bar(accept_patterns(accept));
+    bool unreadable = false;
+    {
+        std::error_code ec;
+        std::filesystem::directory_iterator it(path, std::filesystem::directory_options::skip_permission_denied, ec), end;
+        if (ec) unreadable = true;
+        for (; !ec && it != end; it.increment(ec)) {
+            Item m;
+            m.name = it->path().filename().generic_string();
+            if (m.name.empty() || (!hidden && m.name[0] == '.')) continue;
+            m.path = it->path().generic_string();
+            std::error_code e2;
+            m.dir = it->is_directory(e2);
+            m.ext = m.dir ? "" : lower(it->path().extension().generic_string());
+            if (!m.dir && !pats.empty()) {
+                std::string ln = lower(m.name); bool ok = false;
+                for (auto& pt : pats) if (glob_match(pt.c_str(), ln.c_str())) { ok = true; break; }
+                if (!ok) continue;
+            }
+            struct stat st;
+            m.size = 0; m.mt = 0;
+            if (stat(m.path.c_str(), &st) == 0) { m.size = m.dir ? 0 : (long long)st.st_size; m.mt = (long long)st.st_mtime; }
+            items.push_back(std::move(m));
+            if (items.size() >= 5000) break;
+        }
+    }
+    std::string by = sort.substr(0, sort.find(' '));
+    bool desc = sort.find("desc") != std::string::npos;
+    std::stable_sort(items.begin(), items.end(), [&](const Item& a, const Item& c) {
+        if (a.dir != c.dir) return a.dir; // folders first
+        int r = 0;
+        if (by == "size") r = a.size < c.size ? -1 : a.size > c.size ? 1 : 0;
+        else if (by == "date") r = a.mt < c.mt ? -1 : a.mt > c.mt ? 1 : 0;
+        else if (by == "type") r = a.ext.compare(c.ext);
+        if (r == 0) r = natural_cmp(a.name, c.name);
+        return desc ? r > 0 : r < 0;
+    });
+    // the path bar: the folders above, each a click away
+    if (Rml::Element* cr = browser_part(b, "ux-br-crumbs")) {
+        std::vector<std::pair<std::string, std::string>> parts; // label, path
+        for (std::string p = path;;) {
+            std::string pp = parent_path(p), lab = std::filesystem::path(p).filename().generic_string();
+            if (lab.empty()) lab = p; // the root ("/", "C:/")
+            parts.insert(parts.begin(), {lab, p});
+            if (pp == p) break;
+            p = pp;
+        }
+        std::string rml;
+        for (size_t i = 0; i < parts.size(); i++) {
+            if (i > 1 || (i == 1 && parts[0].first != "/")) rml += "<span class=\"ux-br-sep\">/</span>";
+            rml += "<span class=\"ux-br-crumb\" data-go=\"" + esc_rml(parts[i].second) + "\">" + esc_rml(parts[i].first) + "</span>";
+        }
+        cr->SetInnerRML(rml);
+    }
+    // places: HOME and the root (drives), the program's, or the list given (LABEL=path|...)
+    if (Rml::Element* pl = browser_part(b, "ux-br-places")) {
+        std::vector<std::pair<std::string, std::string>> ps;
+        std::string given = attr(b, "data-places");
+        if (given.find('=') != std::string::npos) {
+            for (auto& one : split_bar(given)) { size_t q = one.find('='); if (q != std::string::npos) ps.push_back({one.substr(0, q), one.substr(q + 1)}); }
+        } else {
+            if (!home_dir().empty()) ps.push_back({"HOME", home_dir()});
+#ifdef _WIN32
+            for (char d = 'A'; d <= 'Z'; d++) { std::string r = std::string(1, d) + ":/"; if (is_dir(r)) ps.push_back({std::string(1, d) + ":", r}); }
+#else
+            ps.push_back({"/", "/"});
+#endif
+        }
+        for (auto& hp : host_places) ps.push_back(hp);
+        std::string rml;
+        for (auto& p : ps) rml += "<div class=\"ux-br-place\" data-go=\"" + esc_rml(norm_path(p.second)) + "\">" + esc_rml(p.first) + "</div>";
+        pl->SetInnerRML(rml);
+    }
+    // details: the column headers (a click sorts; again: the other way)
+    if (Rml::Element* hd = browser_part(b, "ux-br-head")) {
+        std::string rml;
+        if (view == "details") {
+            auto col = [&](const char* k, const char* cls, const char* lab) {
+                std::string mark = by == k ? (desc ? " \xE2\x96\xBC" : " \xE2\x96\xB2") : "";
+                rml += std::string("<span class=\"ux-br-col ") + cls + "\" data-col=\"" + k + "\">" + lab + mark + "</span>";
+            };
+            col("name", "ux-br-name", "NAME"); col("size", "ux-br-size", "SIZE"); col("date", "ux-br-date", "DATE");
+        }
+        hd->SetInnerRML(rml);
+        hd->SetClass("ux-br-shown", view == "details");
+    }
+    // the files
+    std::string rml, th = std::to_string(thumb);
+    bool thumbs = view == "thumbs";
+    auto row = [&](const std::string& p, const std::string& label, bool dir, const Item* m) {
+        std::string cls = std::string("ux-opt ux-br-item") + (dir ? " ux-br-dir" : "") + (thumbs ? " ux-br-tile" : "");
+        rml += "<div class=\"" + cls + "\" data-opt=\"" + esc_rml(p) + "\"" + (thumbs ? " style=\"width: " + th + "px;\"" : "") + ">";
+        std::string icon = dir ? "\xE2\x96\xA0" : "\xE2\x89\xA1"; // a folder / a file (CP437 has both)
+        if (thumbs) {
+            rml += "<div class=\"ux-br-pic\" style=\"width: " + th + "px; height: " + th + "px;\">";
+            if (m && !dir && is_picture(m->ext)) rml += "<img src=\"ux-thumb:" + th + ":" + esc_rml(p) + "\"/>";
+            else rml += "<span class=\"ux-br-icon\">" + icon + "</span>";
+            rml += "</div><div class=\"ux-br-name\">" + esc_rml(label) + "</div>";
+        } else {
+            rml += "<span class=\"ux-br-icon\">" + icon + "</span><span class=\"ux-br-name\">" + esc_rml(label) + "</span>";
+            if (view == "details") {
+                std::string sz = m && !dir ? size_text(m->size) : "", dt;
+                if (m && m->mt) { time_t t = (time_t)m->mt; char db[32]; if (std::strftime(db, sizeof db, "%Y-%m-%d %H:%M", std::localtime(&t))) dt = db; }
+                rml += "<span class=\"ux-br-size\">" + sz + "</span><span class=\"ux-br-date\">" + dt + "</span>";
+            }
+        }
+        rml += "</div>";
+    };
+    if (parent_path(path) != path) row(parent_path(path), "..", true, nullptr);
+    if (unreadable) rml += "<div class=\"ux-optgroup\">CANNOT READ THIS FOLDER</div>";
+    for (auto& m : items) row(m.path, m.name, m.dir, &m);
+    files->SetInnerRML(rml);
+    files->SetClass("ux-br-thumbs", thumbs);
+    files->RemoveAttribute("data-shown"); files->RemoveAttribute("data-cur"); files->RemoveAttribute("data-anchor");
+    files->SetScrollTop(0);
+}
+// a file chosen for good (a double-click / Enter): a folder is gone into, a file is a CLICK
+static void browser_activate(Events* E, Rml::Element* b, Rml::Element* item) {
+    if (!item) return;
+    std::string p = attr(item, "data-opt");
+    if (item->IsClassSet("ux-br-dir")) { browser_go(E, b, p, true); return; }
+    Event x; x.kind = EV_CLICK; x.target = target_of(b); x.value = p; x.button = 1; E->queue.push_back(x);
 }
 
 // ---- TREE (<tree><node> -> div.ux-tree of div.ux-node: a row, its children): the value is
@@ -760,6 +996,19 @@ void Listener::ProcessEvent(Rml::Event& ev) {
             if (r && r != tb) { tb->Focus(); table_pick(id, E, tb, r); }
             return;
         }
+        if (Rml::Element* b = browser_of(t)) { // a BROWSER: a crumb / place / the up button goes there, a
+            // column header sorts; a file row is the LIST's (below)
+            if (ev.GetParameter<int>("button", 0) != 0 || is_disabled(b)) return;
+            Rml::Element* files = browser_part(b, "ux-br-files");
+            if (Rml::Element* g = up_with(t, b, "data-go")) { browser_go(E, b, attr(g, "data-go"), true); if (files) files->Focus(); return; }
+            for (Rml::Element* e = t; e && e != b; e = e->GetParentNode())
+                if (e->IsClassSet("ux-br-up")) { browser_go(E, b, parent_path(attr(b, "data-path")), true); if (files) files->Focus(); return; }
+            if (Rml::Element* c = up_with(t, b, "data-col")) {
+                std::string k = attr(c, "data-col"), cur = attr(b, "data-sort");
+                b->SetAttribute("data-sort", cur.substr(0, cur.find(' ')) == k && cur.find("desc") == std::string::npos ? k + " desc" : k);
+                return;
+            }
+        }
         if (Rml::Element* l = list_of(t)) { // a LIST: a row (Ctrl: one more / less, Shift: a range); the list takes the keyboard
             if (ev.GetParameter<int>("button", 0) != 0 || is_disabled(l)) return;
             l->Focus();
@@ -816,6 +1065,11 @@ void Listener::ProcessEvent(Rml::Event& ev) {
     } else if (type == "keydown" && !E->menus.empty() && ev.GetParameter<int>("key_identifier", 0) == Rml::Input::KI_ESCAPE) {
         menus_close(E); ev.StopPropagation(); // (Esc: the menu closes, nothing else)
     } else if (type == "dblclick") { // a TABLE row / TREE node: CLICK with its name and the key (a branch opens / closes)
+        if (Rml::Element* b = browser_of(t)) { // a BROWSER's row: a folder is gone into, a file is a CLICK
+            Rml::Element* r = t;
+            while (r && r != b && !r->IsClassSet("ux-br-item")) r = r->GetParentNode();
+            if (r && r != b && !is_disabled(b)) browser_activate(E, b, r);
+        }
         if (Rml::Element* tr = tree_of(t)) {
             Rml::Element* nd = node_of(t, tr);
             bool twist = false;
@@ -876,12 +1130,21 @@ void Listener::ProcessEvent(Rml::Event& ev) {
             cur = -1;
             for (size_t i = 0; i < opts.size(); i++) if (opts[i]->IsClassSet("ux-sel")) { cur = (int)i; break; }
         }
-        float rowH = opts[0]->GetBox().GetSize(Rml::BoxArea::Border).y;
-        int page = rowH > 0 ? std::max(1, (int)(l->GetClientHeight() / rowH) - 1) : 5;
-        int at = cur;
         using namespace Rml::Input;
-        if (k == KI_UP) at = cur < 0 ? 0 : cur - 1;
-        else if (k == KI_DOWN) at = cur + 1;
+        int step = 1; // (a BROWSER's thumbs: Up / Down a row of them, Left / Right one)
+        bool thumbs = l->IsClassSet("ux-br-thumbs");
+        if (Rml::Element* b = l->IsClassSet("ux-br-files") ? browser_of(l) : nullptr) { // a BROWSER: Enter opens, Backspace goes up
+            if (k == KI_RETURN) { if (cur >= 0) browser_activate(E, b, opts[cur]); ev.StopPropagation(); return; }
+            if (k == KI_BACK) { browser_go(E, b, parent_path(attr(b, "data-path")), true); ev.StopPropagation(); return; }
+            if (thumbs) { float tw = opts[0]->GetBox().GetSize(Rml::BoxArea::Margin).x; if (tw > 0) step = std::max(1, (int)(l->GetClientWidth() / tw)); }
+        }
+        float rowH = opts[0]->GetBox().GetSize(Rml::BoxArea::Border).y;
+        int page = rowH > 0 ? std::max(1, (int)(l->GetClientHeight() / rowH) - 1) * step : 5;
+        int at = cur;
+        if (k == KI_UP) at = cur < 0 ? 0 : cur - step;
+        else if (k == KI_DOWN) at = cur + step;
+        else if (thumbs && k == KI_LEFT) at = cur < 0 ? 0 : cur - 1;
+        else if (thumbs && k == KI_RIGHT) at = cur + 1;
         else if (k == KI_HOME) at = 0;
         else if (k == KI_END) at = (int)opts.size() - 1;
         else if (k == KI_PRIOR) at = cur - page;
@@ -1147,6 +1410,17 @@ void ux_events_tick(int id) {
             if (found && (!tb->HasAttribute("data-shown") || attr(tb, "data-shown") != v)) table_show(tb, v);
         }
     }
+    if (E->doc) { // a BROWSER lists its folder (when its path / filter / view / sort changed)
+        Rml::ElementList bs;
+        E->doc->QuerySelectorAll(bs, "div.ux-browser");
+        for (Rml::Element* b : bs) {
+            browser_fill(id, b);
+            if (Rml::Element* cr = browser_part(b, "ux-br-crumbs")) { // the path bar shows its end
+                float want = std::max(0.f, cr->GetScrollWidth() - cr->GetClientWidth());
+                if (std::fabs(cr->GetScrollLeft() - want) > 0.5f) cr->SetScrollLeft(want);
+            }
+        }
+    }
     if (E->doc) { // a LIST shows its value (the program may have set it)
         Rml::ElementList ls;
         E->doc->QuerySelectorAll(ls, ".ux-list");
@@ -1269,6 +1543,31 @@ const char* uxr_event_detail(int32_t id) { Event* e = cur(id); return ret(e ? e-
 
 void uxr_form_value_keys(int32_t id, int32_t on) { value_keys[id] = on != 0; }
 void uxr_form_menu(int32_t id, const char* name, int32_t x, int32_t y) { ux_events_menu(id, name ? name : "", (float)x, (float)y); }
+// a BROWSER: PATH (go there), VIEW (list / details / thumbs), SORT (name / date / size / type
+// [desc]), FILTER (accept=), THUMB (px), HIDDEN (1 / 0), REFRESH (list it again)
+void uxr_form_browser(int32_t id, const char* name, const char* what, const char* value) {
+    auto it = all.find(id);
+    if (it == all.end() || !it->second->doc || !name || !what) return;
+    Events* E = it->second.get();
+    std::string w = upper(what), v = value ? value : "", nm = upper(name);
+    Rml::ElementList bs; E->doc->QuerySelectorAll(bs, "div.ux-browser");
+    for (Rml::Element* b : bs) {
+        if (upper(attr(b, "data-browser")) != nm) continue;
+        if (w == "PATH") browser_go(E, b, v, false);
+        else if (w == "VIEW") b->SetAttribute("data-view", lower(v) == "details" || lower(v) == "thumbs" ? lower(v) : std::string("list"));
+        else if (w == "SORT") b->SetAttribute("data-sort", lower(v));
+        else if (w == "FILTER") b->SetAttribute("data-accept", v);
+        else if (w == "THUMB") b->SetAttribute("data-thumb", v);
+        else if (w == "HIDDEN") { if (v == "1" || upper(v) == "TRUE" || v == "-1") b->SetAttribute("data-hidden", "1"); else b->RemoveAttribute("data-hidden"); }
+        else if (w == "REFRESH") b->SetAttribute("data-serial", std::to_string(std::atoi(attr(b, "data-serial").c_str()) + 1));
+    }
+}
+// a place every BROWSER with places lists (a label "" clears them)
+void uxr_browser_place(const char* label, const char* path) {
+    std::string l = label ? label : "";
+    if (l.empty()) { host_places.clear(); return; }
+    host_places.push_back({l, path ? path : ""});
+}
 // a CANVAS's view: zoom 0 = fit the box, else that zoom with the picture centred
 void uxr_form_canvas_view(int32_t id, const char* name, float zoom) {
     auto it = all.find(id);

@@ -18,7 +18,7 @@ FUNCTION UX_font_codepoints$ ()
     s = s + MKL$(8226) + MKL$(8230) + MKL$(8249) + MKL$(8250) + MKL$(8364) + MKL$(8482)
     FOR i = 8592 TO 8597: s = s + MKL$(i): NEXT
     s = s + MKL$(10003) + MKL$(10007) + MKL$(9632) + MKL$(9633) + MKL$(9650) + MKL$(9654) + MKL$(9660) + MKL$(9664) + MKL$(9679) + MKL$(9675)
-    s = s + MKL$(8730) + MKL$(9658) ' (CP437's square root - a check mark - and pointer: the built-in fonts have these)
+    s = s + MKL$(8730) + MKL$(9658) + MKL$(8801) ' (CP437's square root - a check mark -, pointer and triple bar: the built-in fonts have these)
     UX_font_codepoints$ = s
 END FUNCTION
 
@@ -494,6 +494,17 @@ SUB UX_canvas (name$, img AS LONG)
     m = _MEMIMAGE(img)
     uxr_canvas_set UCASE$(name$) + CHR$(0), m.OFFSET, _WIDTH(img), _HEIGHT(img)
     _MEMFREE m
+END SUB
+
+' a <browser name=NAME> on the current form: what$ PATH (go there), VIEW (LIST / DETAILS / THUMBS),
+' SORT (NAME / DATE / SIZE / TYPE, + " DESC"), FILTER (as accept=), THUMB (px), HIDDEN (1 / 0), REFRESH
+SUB UX_browser (name$, what$, v$)
+    IF UX_alive% THEN uxr_form_browser UX_FORMS(UX_CUR).id, name$ + CHR$(0), what$ + CHR$(0), v$ + CHR$(0)
+END SUB
+
+' a place every browser with places lists, after HOME and the root (label$ "" clears them)
+SUB UX_browser_place (label$, folder$)
+    uxr_browser_place label$ + CHR$(0), folder$ + CHR$(0)
 END SUB
 
 ' a canvas's zoom on the current form: 0 = fit its box, else that zoom, the picture centred

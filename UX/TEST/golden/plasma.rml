@@ -81,6 +81,36 @@ div.ux-list > div.ux-opt:hover { background-color: #40434d; }
 div.ux-list > div.ux-opt.ux-sel { background-color: #e08a2c; color: #000000; }
 div.ux-list > div.ux-opt.ux-disabled { color: #8a8a8a; }
 div.ux-list > div.ux-optgroup { display: block; padding: 1px 4px; color: #8a8a8a; }
+div.ux-browser { display: flex; flex-direction: column; width: 28em; height: 16em; background-color: #121317; border: 1px #4a4c55; }
+div.ux-br-bar { display: flex; flex-direction: row; align-items: center; flex: 0 0 auto; padding: 2px; border-bottom: 1px #4a4c55; white-space: nowrap; overflow: hidden; }
+button.ux-br-up { flex: 0 0 auto; min-width: 0; padding: 0 5px; margin-right: 4px; }
+div.ux-br-crumbs { display: block; flex: 1 1 auto; overflow: hidden; white-space: nowrap; }
+span.ux-br-crumb { padding: 0 2px; }
+span.ux-br-crumb:hover { background-color: #40434d; }
+span.ux-br-sep { color: #8a8a8a; }
+div.ux-br-main { display: flex; flex-direction: row; flex: 1 1 0; min-height: 0; }
+div.ux-br-places { display: block; flex: 0 0 6em; overflow-y: auto; border-right: 1px #4a4c55; }
+div.ux-br-place { display: block; padding: 1px 4px; white-space: nowrap; overflow: hidden; }
+div.ux-br-place:hover { background-color: #40434d; }
+div.ux-br-pane { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
+div.ux-br-head { display: none; flex: 0 0 auto; flex-direction: row; padding: 1px 4px; color: #8a8a8a; border-bottom: 1px #4a4c55; white-space: nowrap; }
+div.ux-br-head.ux-br-shown { display: flex; }
+span.ux-br-col:hover { color: #d8d8d8; }
+div.ux-list.ux-br-files { flex: 1 1 0; min-width: 0; min-height: 0; border-width: 0; }
+div.ux-list.ux-br-files:focus { border-width: 0; }
+div.ux-list > div.ux-opt.ux-br-item { display: flex; flex-direction: row; }
+span.ux-br-icon { flex: 0 0 auto; width: 1.3em; color: #8a8a8a; }
+div.ux-br-dir span.ux-br-icon { color: #e08a2c; }
+div.ux-sel span.ux-br-icon { color: #000000; }
+span.ux-br-name { display: block; flex: 1 1 0; min-width: 3em; overflow: hidden; }
+div.ux-br-head span.ux-br-name { padding-left: 1.3em; }
+span.ux-br-size { flex: 0 0 4.5em; text-align: right; overflow: hidden; }
+span.ux-br-date { flex: 0 0 8.5em; padding-left: 6px; overflow: hidden; }
+div.ux-list.ux-br-files.ux-br-thumbs { display: flex; flex-direction: row; flex-wrap: wrap; align-content: flex-start; }
+div.ux-list > div.ux-opt.ux-br-tile { flex-direction: column; align-items: center; margin: 1px; padding: 2px; }
+div.ux-br-pic { display: flex; align-items: center; justify-content: center; }
+div.ux-br-pic span.ux-br-icon { width: auto; }
+div.ux-br-tile div.ux-br-name { display: block; width: 100%; overflow: hidden; text-align: center; }
 div.ux-menu { display: none; position: fixed; z-index: 900; min-width: 8em; padding: 2px 0; background-color: #121317; border: 1px #4a4c55; }
 div.ux-menu.ux-open { display: block; }
 div.ux-item { display: block; position: relative; padding: 2px 14px 2px 18px; white-space: nowrap; color: #d8d8d8; }

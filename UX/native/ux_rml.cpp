@@ -267,6 +267,22 @@ Rml::TextureHandle Render::LoadTexture(Rml::Vector2i& dim, const Rml::String& so
     auto hi = host_images.find(source);
     if (hi != host_images.end()) { iw = hi->second.w; ih = hi->second.h; rgba = hi->second.rgba; }
     else if (source.rfind("ux-canvas:", 0) == 0) { dim = {0, 0}; return 0; } // a CANVAS the program has not filled yet
+    else if (source.rfind("ux-thumb:", 0) == 0) { // "ux-thumb:SIZE:path": a picture shrunk to fit SIZE (a BROWSER's thumbs)
+        size_t c = source.find(':', 9);
+        int sz = c == std::string::npos ? 0 : std::atoi(source.substr(9, c - 9).c_str()), n = 0;
+        stbi_uc* p = sz > 0 ? stbi_load(source.substr(c + 1).c_str(), &iw, &ih, &n, 4) : nullptr;
+        if (!p) { dim = {0, 0}; return 0; }
+        float k = std::min(1.f, (float)sz / std::max(iw, ih));
+        int tw = std::max(1, (int)std::lround(iw * k)), th = std::max(1, (int)std::lround(ih * k));
+        rgba.resize((size_t)tw * th * 4);
+        for (int y = 0; y < th; y++) for (int x = 0; x < tw; x++) { // nearest (pixel art stays sharp), premultiplied
+            const stbi_uc* q = p + ((size_t)std::min(ih - 1, (int)((y + 0.5f) * ih / th)) * iw + std::min(iw - 1, (int)((x + 0.5f) * iw / tw))) * 4;
+            uint8_t* d = &rgba[((size_t)y * tw + x) * 4]; int a = q[3];
+            d[0] = (uint8_t)((q[0] * a + 127) / 255); d[1] = (uint8_t)((q[1] * a + 127) / 255); d[2] = (uint8_t)((q[2] * a + 127) / 255); d[3] = (uint8_t)a;
+        }
+        stbi_image_free(p);
+        iw = tw; ih = th;
+    }
     else if (has_scheme(source)) { request(2, source, "", 0, 0, 0); dim = {0, 0}; return 0; }
     else {
         int n = 0;

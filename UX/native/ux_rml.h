@@ -121,6 +121,8 @@ const char* uxr_event_detail(int32_t id);               // BROWSE: "OPEN" / "SAV
 void uxr_form_value_keys(int32_t id, int32_t on);       // wheel steps, middle-click resets, double-click asks
 void uxr_form_menu(int32_t id, const char* name, int32_t x, int32_t y); // open the popup menu <menu id=name> at x, y ("": close it)
 void uxr_form_canvas_view(int32_t id, const char* name, float zoom); // a CANVAS's zoom (0 = fit the box)
+void uxr_form_browser(int32_t id, const char* name, const char* what, const char* value); // a BROWSER: PATH / VIEW / SORT / FILTER / THUMB / HIDDEN / REFRESH
+void uxr_browser_place(const char* label, const char* path); // a place for BROWSERs (label "": none)
 void uxr_form_answer(int32_t id, const char* v);        // the answer to the last ASK
 const char* uxr_form_random_values(int32_t id, double amount, int32_t seed); // RANDOMIZE: NAME=value lines (amount 0..1)
 const char* uxr_form_choices(int32_t id, const char* name); // a select's / radio group's values, one a line ("" = neither)

@@ -86,6 +86,8 @@ DECLARE LIBRARY "native/ux_rml"
     SUB uxr_form_value_keys (BYVAL id AS LONG, BYVAL keysOn AS LONG)
     SUB uxr_form_menu (BYVAL id AS LONG, menuName AS STRING, BYVAL x AS LONG, BYVAL y AS LONG)
     SUB uxr_form_canvas_view (BYVAL id AS LONG, canvasName AS STRING, BYVAL zoom AS SINGLE)
+    SUB uxr_form_browser (BYVAL id AS LONG, browserName AS STRING, what AS STRING, v AS STRING)
+    SUB uxr_browser_place (label AS STRING, folder AS STRING)
     SUB uxr_form_answer (BYVAL id AS LONG, v AS STRING)
     FUNCTION uxr_form_random_values$ (BYVAL id AS LONG, BYVAL amount AS DOUBLE, BYVAL seed AS LONG)
     FUNCTION uxr_form_choices$ (BYVAL id AS LONG, nm AS STRING)
@@ -97,7 +99,7 @@ END DECLARE
 CONST UX_REQ_FONT = 1
 CONST UX_REQ_IMAGE = 2
 CONST UX_EV_CHANGE = 1, UX_EV_INPUT = 2, UX_EV_CLICK = 3, UX_EV_SUBMIT = 4, UX_EV_CANCEL = 5, UX_EV_FOCUS = 6
-CONST UX_EV_OPEN = 7, UX_EV_CLOSE = 8, UX_EV_CANVAS = 9, UX_EV_ACTION = 10, UX_EV_RESET = 11
+CONST UX_EV_OPEN = 7, UX_EV_CLOSE = 8, UX_EV_CANVAS = 9, UX_EV_ACTION = 10, UX_EV_RESET = 11 ' OPEN: a BROWSER went into a folder (value)
 CONST UX_EV_STATUS = 12, UX_EV_SOUND = 13 ' UX_poll% gives these to UX_host_status / UX_host_sound
 CONST UX_EV_ASK = 14 ' UX_poll% gives it to UX_host_ask$ (the value keys: a double-click on a slider's value)
 CONST UX_EV_PICK = 15 ' UX_poll% gives it to UX_host_pick_color$ (a click on a COLOR's swatch)

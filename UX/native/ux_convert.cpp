@@ -852,7 +852,8 @@ struct Converter {
         if (t == "details") { details(n, out); return; }
         if (t == "menu" && n->has("id")) { menu(n, out, false); return; }
         if (t == "table" && !name.empty()) table(n, name); // a TABLE (then written as any element)
-        if (t == "tree") { tree(n, name, out); return; } // a popup menu (menu= / contextmenu= open it)
+        if (t == "tree") { tree(n, name, out); return; }
+        if (t == "browser") { browser(n, name, out); return; } // a popup menu (menu= / contextmenu= open it)
         if (t == "tabs") { tabs(n, name, out); return; }
         if (t == "canvas") { // a named one shows the program's picture (UX_canvas); its mouse = CANVAS events
             std::string st = "width: " + n->val("width", "300") + "px; height: " + n->val("height", "150") + "px;";
@@ -963,6 +964,39 @@ struct Converter {
         nodes(n, 0);
         out += "</div>";
         value(tn, false, chosen);
+    }
+
+    // <browser name path accept view sort thumb-size show-hidden places path-bar multiple> = a
+    // BROWSER: a path bar (up + the folders above), places, the files as a LIST (div.ux-list of
+    // div.ux-opt keyed by the path); the library lists the folder (ux_events.cpp)
+    void browser(Node* n, const std::string& name, std::string& out) {
+        std::string bn = name.empty() ? "uxB" + std::to_string(++serial) : name;
+        bool multi = n->has("multiple");
+        std::string view = lower(trim(n->val("view", "list")));
+        if (view != "details" && view != "thumbs") view = "list";
+        std::string bar = lower(trim(n->val("path-bar")));
+        bool noBar = n->has("path-bar") && (bar == "off" || bar == "false" || bar == "0" || bar == "no");
+        bool places = n->has("places") && lower(trim(n->val("places"))) != "off";
+        n->set("data-browser", bn);
+        n->set("data-path", n->val("path"));
+        n->set("data-accept", n->val("accept"));
+        n->set("data-view", view);
+        n->set("data-thumb", n->val("thumb-size", "64"));
+        n->set("data-sort", lower(trim(n->val("sort", "name"))));
+        if (n->has("show-hidden")) n->set("data-hidden", "1");
+        if (places) n->set("data-places", n->val("places"));
+        std::string first = n->val("value");
+        for (const char* a : {"name", "path", "accept", "view", "thumb-size", "sort", "show-hidden", "places", "path-bar", "multiple", "value"}) n->drop(a);
+        n->tag = "div"; klass(n, "ux-browser");
+        n->kids.clear();
+        out += "<div" + attrs_out(n) + ">";
+        if (!noBar) out += "<div class=\"ux-br-bar\"><button class=\"ux-br-up\" tab-index=\"none\">\xE2\x86\x91</button><div class=\"ux-br-crumbs\"></div></div>";
+        out += "<div class=\"ux-br-main\">";
+        if (places) out += "<div class=\"ux-br-places\"></div>";
+        out += "<div class=\"ux-br-pane\"><div class=\"ux-br-head\"></div><div class=\"ux-list ux-br-files";
+        out += multi ? " ux-multi" : "";
+        out += "\" data-list=\"" + esc_attr(bn) + "\"></div></div></div></div>";
+        value(bn, false, first);
     }
 
     // <table name> = a TABLE: rows chosen by a click / Up / Down (its value: the row's value=,
