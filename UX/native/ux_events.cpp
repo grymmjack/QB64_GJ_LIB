@@ -547,7 +547,7 @@ static void browser_fill(int id, Rml::Element* b) {
     auto row = [&](const std::string& p, const std::string& label, bool dir, const Item* m) {
         std::string cls = std::string("ux-opt ux-br-item") + (dir ? " ux-br-dir" : "") + (thumbs ? " ux-br-tile" : "");
         rml += "<div class=\"" + cls + "\" data-opt=\"" + esc_rml(p) + "\"" + (thumbs ? " style=\"width: " + th + "px;\"" : "") + ">";
-        std::string icon = dir ? "\xE2\x96\xA0" : "\xE2\x89\xA1"; // a folder / a file (CP437 has both)
+        const std::string icon = "<span class=\"ux-br-mark\"></span>"; // a folder (filled) / a file (outlined): boxes, not glyphs - any font draws them
         if (thumbs) {
             rml += "<div class=\"ux-br-pic\" style=\"width: " + th + "px; height: " + th + "px;\">";
             if (m && !dir && is_picture(m->ext)) rml += "<img src=\"ux-thumb:" + th + ":" + esc_rml(p) + "\"/>";

@@ -138,9 +138,11 @@ span.ux-br-col:hover { color: var(--ux-fg); }
 div.ux-list.ux-br-files { flex: 1 1 0; min-width: 0; min-height: 0; border-width: 0; }
 div.ux-list.ux-br-files:focus { border-width: 0; }
 div.ux-list > div.ux-opt.ux-br-item { display: flex; flex-direction: row; }
-span.ux-br-icon { flex: 0 0 auto; width: 1.3em; color: var(--ux-dim); }
-div.ux-br-dir span.ux-br-icon { color: var(--ux-accent); }
-div.ux-sel span.ux-br-icon { color: var(--ux-accent-fg); }
+span.ux-br-icon { flex: 0 0 auto; width: 1.3em; display: flex; align-items: center; }
+span.ux-br-mark { display: block; width: 0.5em; height: 0.65em; border: 1px var(--ux-dim); }
+div.ux-br-dir span.ux-br-mark { width: 0.6em; height: 0.5em; border: 0px; background-color: var(--ux-accent); }
+div.ux-sel span.ux-br-mark { border-color: var(--ux-accent-fg); }
+div.ux-sel.ux-br-dir span.ux-br-mark { background-color: var(--ux-accent-fg); }
 span.ux-br-name { display: block; flex: 1 1 0; min-width: 3em; overflow: hidden; }
 div.ux-br-head span.ux-br-name { padding-left: 1.3em; }
 span.ux-br-size { flex: 0 0 4.5em; text-align: right; overflow: hidden; }
@@ -149,6 +151,8 @@ div.ux-list.ux-br-files.ux-br-thumbs { display: flex; flex-direction: row; flex-
 div.ux-list > div.ux-opt.ux-br-tile { flex-direction: column; align-items: center; margin: 1px; padding: 2px; }
 div.ux-br-pic { display: flex; align-items: center; justify-content: center; }
 div.ux-br-pic span.ux-br-icon { width: auto; }
+div.ux-br-pic span.ux-br-mark { width: 1.5em; height: 2em; }
+div.ux-br-dir div.ux-br-pic span.ux-br-mark { width: 2em; height: 1.5em; }
 div.ux-br-tile div.ux-br-name { display: block; width: 100%; overflow: hidden; text-align: center; }
 div.ux-menu { display: none; position: fixed; z-index: 900; min-width: 8em; padding: 2px 0; background-color: var(--ux-field); border: 1px var(--ux-border); }
 div.ux-menu.ux-open { display: block; }
