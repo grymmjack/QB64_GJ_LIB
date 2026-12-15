@@ -48,6 +48,10 @@ button.ux-spin-down { decorator: text("▼" #8a8a8a center center); }
 button.ux-spin-up:hover, button.ux-spin-down:hover { background-color: #40434d; }
 button.ux-spin-up:active, button.ux-spin-down:active { background-color: #e08a2c; }
 input.ux-number-field:disabled + span.ux-spin-btns { opacity: 0.4; }
+span.ux-color { display: inline-flex; flex-direction: row; align-items: stretch; width: 10em; }
+span.ux-color > button.ux-swatch { flex: 0 0 auto; width: 20px; padding: 0; margin: 0 2px 0 0; border: 1px #4a4c55; background-color: #000000; }
+span.ux-color > button.ux-swatch:hover { border-color: #d8d8d8; }
+span.ux-color > input.ux-color-field { flex: 1 1 0; width: 1px; min-width: 2em; }
 textarea { height: 64px; }
 input.checkbox, input.radio { box-sizing: border-box; width: 14px; height: 14px; border: 1px #4a4c55; background-color: #121317; margin-right: 4px; }
 input.radio { border-radius: 7px; }
@@ -131,7 +135,7 @@ h2 { margin: 10px 0 4px 0; }
   <div class="row"><label>PASSWORD</label><input type="password" name="SECRET" data-value="SECRET"/></div>
   <div class="row"><label>TEXT AREA</label><textarea name="NOTES" rows="3" cols="24" data-value="NOTES"></textarea></div>
   <h2>PICKERS</h2>
-  <div class="row"><label>COLOR</label><input type="text" name="INK" value="#33cc66" class="ux-color" data-value="INK"/></div>
+  <div class="row"><label>COLOR</label><span class="ux-color"><button class="ux-swatch" tab-index="none"></button><input type="text" name="INK" value="#33cc66" class="ux-color-field" data-value="INK"/></span></div>
   <div class="row"><label>FILE</label><input type="text" name="PICTURE" accept=".png,.gif" data-value="PICTURE"/></div>
   <div class="row"><label>FOLDER</label><input type="text" directory="directory" name="OUT_DIR" data-value="OUT_DIR"/></div>
   <div class="row"><label>KEY</label><input type="text" name="HOTKEY" value="ctrl+r" data-value="HOTKEY"/></div>

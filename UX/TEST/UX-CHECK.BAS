@@ -20,7 +20,7 @@ check "<video>", INSTR(r, "line 14: <video> not supported") > 0, r
 check "<script> (once)", INSTR(r, "line 17: <script>") > 0 AND INSTR(INSTR(r, "line 17: <script>") + 1, r, "line 17: <script>") = 0, r
 check "the kit's ux.css is not checked", INSTR(r, "ux.css") = 0, r
 r = UX_check$(_STARTDIR$ + "/../SAMPLES/plasma.html")
-check "plasma.html: only the colour field (plasma.css checked too)", r = "line 24: <input type=" + CHR$(34) + "color" + CHR$(34) + "> is a text field for now" + CHR$(10), r
+check "plasma.html: nothing (its colour field is a COLOR now; plasma.css checked too)", r = "", r
 r = UX_check$(_STARTDIR$ + "/../SAMPLES/layout-flex.html")
 check "layout-flex.html: nothing", r = "", r
 r = UX_check$(_STARTDIR$ + "/source/missing.html")

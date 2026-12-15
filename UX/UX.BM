@@ -567,6 +567,11 @@ FUNCTION UX_poll%
             IF LEN(ask) THEN uxr_form_answer id, ask + CHR$(0)
             _CONTINUE
         END IF
+        IF k = UX_EV_PICK THEN ' a COLOR's swatch: the host's colour picker; "" = left alone
+            ask = _TRIM$(UX_host_pick_color$(uxr_event_label$(id), uxr_event_value$(id)))
+            IF LEN(ask) THEN uxr_form_answer id, ask + CHR$(0)
+            _CONTINUE
+        END IF
         EXIT DO
     LOOP
     UX_EVENT.kind = k

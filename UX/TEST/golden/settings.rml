@@ -48,6 +48,10 @@ button.ux-spin-down { decorator: text("▼" #8a8a8a center center); }
 button.ux-spin-up:hover, button.ux-spin-down:hover { background-color: #40434d; }
 button.ux-spin-up:active, button.ux-spin-down:active { background-color: #e08a2c; }
 input.ux-number-field:disabled + span.ux-spin-btns { opacity: 0.4; }
+span.ux-color { display: inline-flex; flex-direction: row; align-items: stretch; width: 10em; }
+span.ux-color > button.ux-swatch { flex: 0 0 auto; width: 20px; padding: 0; margin: 0 2px 0 0; border: 1px #4a4c55; background-color: #000000; }
+span.ux-color > button.ux-swatch:hover { border-color: #d8d8d8; }
+span.ux-color > input.ux-color-field { flex: 1 1 0; width: 1px; min-width: 2em; }
 textarea { height: 64px; }
 input.checkbox, input.radio { box-sizing: border-box; width: 14px; height: 14px; border: 1px #4a4c55; background-color: #121317; margin-right: 4px; }
 input.radio { border-radius: 7px; }
@@ -124,7 +128,7 @@ tab { padding: 8px; overflow-y: auto; }
       <div class="ux-details"><div class="ux-summary" data-class-open="uxD1" data-event-click="uxD1 = !uxD1"><span class="ux-twisty" data-if="!uxD1">▶ </span><span class="ux-twisty" data-if="uxD1">▼ </span>GRID</div><div class="ux-details-body" data-if="uxD1">
         
         <div class="row"><label>SIZE</label><span class="ux-number ux-spin"><input type="text" name="GRID" min="1" max="256" value="8" class="ux-number-field" data-value="GRID"/><span class="ux-spin-btns"><button class="ux-spin-up" tab-index="none"></button><button class="ux-spin-down" tab-index="none"></button></span></span></div>
-        <div class="row"><label>COLOR</label><input type="text" name="GRID_COLOR" value="#404040" class="ux-color" data-value="GRID_COLOR"/></div>
+        <div class="row"><label>COLOR</label><span class="ux-color"><button class="ux-swatch" tab-index="none"></button><input type="text" name="GRID_COLOR" value="#404040" class="ux-color-field" data-value="GRID_COLOR"/></span></div>
         <label><input type="checkbox" name="GRID_SNAP" data-checked="GRID_SNAP"/><span> SNAP TO GRID</span></label>
       </div></div>
     </div><div class="ux-tabpanel" data-if="TAB == 'PEN'">

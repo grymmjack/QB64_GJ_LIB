@@ -31,7 +31,7 @@ std::string ux_model_value_text(int id, const std::string& name, bool* found);
 std::string ux_model_default_text(int id, const std::string& name, bool* found);
 void ux_model_reset(int id);
 
-enum { EV_CHANGE = 1, EV_INPUT, EV_CLICK, EV_SUBMIT, EV_CANCEL, EV_FOCUS, EV_OPEN, EV_CLOSE, EV_CANVAS, EV_ACTION, EV_RESET, EV_STATUS, EV_SOUND, EV_ASK };
+enum { EV_CHANGE = 1, EV_INPUT, EV_CLICK, EV_SUBMIT, EV_CANCEL, EV_FOCUS, EV_OPEN, EV_CLOSE, EV_CANVAS, EV_ACTION, EV_RESET, EV_STATUS, EV_SOUND, EV_ASK, EV_PICK };
 
 struct Event { int kind = 0; std::string target, value, bound, label; int x = 0, y = 0, button = 0; };
 // bound: the value binding; its value is read when the program takes the event, because this
@@ -98,6 +98,32 @@ static bool is_value_input(Rml::Element* e) {
     if (e->GetTagName() != "input") return false;
     std::string ty = lower(attr(e, "type"));
     return ty == "range" || ty == "number" || e->IsClassSet("ux-number-field") || e->IsClassSet("ux-number"); // (the converter's number box)
+}
+
+// a COLOR's field (<input type=color>: <span class=ux-color> a swatch button, the field)
+// when b is its swatch
+static Rml::Element* swatch_field(Rml::Element* b) {
+    for (Rml::Element* e = b; e; e = e->GetParentNode()) {
+        if (e->IsClassSet("ux-swatch")) {
+            Rml::Element* p = e->GetParentNode();
+            if (!p) return nullptr;
+            for (int i = 0; i < p->GetNumChildren(); i++)
+                if (p->GetChild(i)->IsClassSet("ux-color-field")) return p->GetChild(i);
+            return nullptr;
+        }
+        if (e->GetTagName() == "body") break;
+    }
+    return nullptr;
+}
+
+// "#RGB" / "#RRGGBB" / "#RRGGBBAA" (the # optional) as an RCSS colour; "" = not one
+static std::string css_color(std::string t) {
+    while (!t.empty() && isspace((unsigned char)t.back())) t.pop_back();
+    while (!t.empty() && isspace((unsigned char)t.front())) t.erase(0, 1);
+    if (!t.empty() && t[0] == '#') t.erase(0, 1);
+    if (t.size() != 3 && t.size() != 6 && t.size() != 8) return "";
+    for (char c : t) if (!isxdigit((unsigned char)c)) return "";
+    return "#" + t;
 }
 
 // a SPINNER's field (<input type=number>: <span class=ux-spin> field, up / down buttons)
@@ -214,7 +240,8 @@ static void user_set(int id, Events* E, Rml::Element* e, const std::string& v) {
     if (!c || c->GetValue() == v) return;
     c->SetValue(v);
     Rml::Dictionary p;
-    p["value"] = Rml::Variant((float)strtod(v.c_str(), nullptr));
+    if (is_value_input(e)) p["value"] = Rml::Variant((float)strtod(v.c_str(), nullptr));
+    else p["value"] = Rml::Variant(v); // (a text field: the text - a COLOR's #RRGGBB)
     e->DispatchEvent(Rml::EventId::Change, p); // (setting it from code sends none: the binding needs one)
     commit(id, E, e);
 }
@@ -354,6 +381,14 @@ void Listener::ProcessEvent(Rml::Event& ev) {
         }
         int sd = 0;
         if (spin_field(t, &sd)) return; // (a SPINNER's button: it stepped on the press)
+        if (Rml::Element* f = swatch_field(t)) { // a COLOR's swatch: the host picks a colour (UX_poll% -> UX_host_pick_color$)
+            if (is_disabled(f)) return;
+            Event x; x.kind = EV_PICK; x.target = target_of(f); x.value = value_of(id, f, nullptr);
+            x.label = f->GetParentNode() ? label_of(f->GetParentNode()) : label_of(f);
+            if (x.label.empty() || x.label == target_of(f->GetParentNode())) x.label = target_of(f);
+            E->asking = f->GetObserverPtr(); E->queue.push_back(x);
+            return;
+        }
         // the clickable this click is on: a button, a link, or anything with action=
         Rml::Element* c = t;
         for (; c && c != E->doc; c = c->GetParentNode()) {
@@ -455,6 +490,17 @@ void ux_events_tick(int id) {
     auto it = all.find(id);
     if (it == all.end()) return;
     Events* E = it->second.get();
+    if (E->doc) { // a COLOR's swatch shows its field's colour (a colour it cannot read: as it was)
+        Rml::ElementList sw;
+        E->doc->QuerySelectorAll(sw, ".ux-swatch");
+        for (Rml::Element* s : sw) {
+            Rml::Element* f = swatch_field(s);
+            auto* fc = f ? dynamic_cast<Rml::ElementFormControl*>(f) : nullptr;
+            if (!fc) continue;
+            std::string col = css_color(fc->GetValue());
+            if (!col.empty() && attr(s, "data-shown") != col) { s->SetProperty("background-color", col); s->SetAttribute("data-shown", col); }
+        }
+    }
     Rml::Element* c = E->spin.get();
     if (!c || E->spin_dir == 0) return;
     double now = Rml::GetSystemInterface() ? Rml::GetSystemInterface()->GetElapsedTime() : 0;
@@ -588,7 +634,7 @@ const char* uxr_form_random_values(int32_t id, double amount, int32_t seed) {
             double v = cur + amount * (lo + U(rng) * (hi - lo) - cur), st = num_attr(e, "step", range ? 1 : 0);
             if (st > 0) v = lo + std::round((v - lo) / st) * st;
             add(b, num_txt(std::min(hi, std::max(lo, v))));
-        } else if (e->IsClassSet("ux-color")) {
+        } else if (e->IsClassSet("ux-color-field") || e->IsClassSet("ux-color")) {
             bool found = false; std::string t = ux_model_value_text(id, b, &found);
             if (!found) { auto* c = dynamic_cast<Rml::ElementFormControl*>(e); t = c ? c->GetValue() : ""; }
             if (!t.empty() && t[0] == '#') t.erase(0, 1);

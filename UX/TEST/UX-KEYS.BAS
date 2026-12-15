@@ -173,6 +173,23 @@ r = uxr_form_keyhit(id, 9, 0): r = uxr_form_keyhit(id, -9, 0): frames 1 ' (Tab: 
 over ".ux-spin + .ux-spin .ux-spin-down", 1: frames 1: over ".ux-spin + .ux-spin .ux-spin-down", 0: frames 1
 check "the second spinner's down: FINE 0.25 (its step)", ABS(num("fine") - 0.25) < 0.0001, STR$(num("fine"))
 
+' -- COLOR: <input type=color> = a swatch showing the colour + the #RRGGBB field; a click
+'    on the swatch is PICK (UX_poll% hands it to UX_host_pick_color$), the answer sets it
+html = "<label>INK</label><input type=color name=INK value=#102030>"
+id = uxr_form_new(400, 300)
+IF uxr_form_load_html(id, html + CHR$(0), "." + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+frames 3: ev = events$
+check "a COLOR: span.ux-color with a swatch and the field", uxr_form_box(id, "span.ux-color .ux-swatch" + CHR$(0), 2) > 0 AND uxr_form_box(id, "span.ux-color .ux-color-field" + CHR$(0), 2) > 0, ""
+check "the swatch shows the colour (#102030)", uxr_form_attr$(id, ".ux-swatch" + CHR$(0), "data-shown" + CHR$(0)) = "#102030", uxr_form_attr$(id, ".ux-swatch" + CHR$(0), "data-shown" + CHR$(0))
+over ".ux-swatch", 1: frames 1: over ".ux-swatch", 0: frames 1
+ev = events$
+check "a click on the swatch: PICK INK #102030 [INK], no CLICK", INSTR(ev, "PICK INK #102030 [INK] |") > 0 AND INSTR(ev, "KIND 3") = 0, ev
+uxr_form_answer id, "#FF8000" + CHR$(0): frames 2
+ev = events$
+check "the answer: INK #FF8000, a CHANGE, the swatch follows", txt("ink") = "#FF8000" AND INSTR(ev, "CHANGE INK #FF8000 |") > 0 AND uxr_form_attr$(id, ".ux-swatch" + CHR$(0), "data-shown" + CHR$(0)) = "#FF8000", txt("ink") + " / " + ev
+uxr_value_set_str id, "INK" + CHR$(0), "#XYZ" + CHR$(0): frames 2
+check "a colour it cannot read: the swatch stays (#FF8000)", uxr_form_attr$(id, ".ux-swatch" + CHR$(0), "data-shown" + CHR$(0)) = "#FF8000", uxr_form_attr$(id, ".ux-swatch" + CHR$(0), "data-shown" + CHR$(0))
+
 DO: l = uxr_log$: IF LEN(l) = 0 THEN EXIT DO
     PRINT "LOG: "; l
 LOOP
@@ -199,12 +216,13 @@ FUNCTION events$
         SELECT CASE k
             CASE UX_EV_CHANGE: n = "CHANGE"
             CASE UX_EV_ASK: n = "ASK"
+            CASE UX_EV_PICK: n = "PICK"
             CASE UX_EV_INPUT, UX_EV_FOCUS, UX_EV_STATUS: _CONTINUE
             CASE ELSE: n = "KIND" + STR$(k)
         END SELECT
         n = n + " " + uxr_event_target$(id)
         IF LEN(uxr_event_value$(id)) THEN n = n + " " + uxr_event_value$(id)
-        IF k = UX_EV_ASK THEN n = n + " [" + uxr_event_label$(id) + "]"
+        IF k = UX_EV_ASK OR k = UX_EV_PICK THEN n = n + " [" + uxr_event_label$(id) + "]"
         s = s + n + " |"
     LOOP
     events$ = s

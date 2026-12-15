@@ -75,3 +75,9 @@ END SUB
 FUNCTION UX_host_ask$ (label$, value$)
     UX_host_ask$ = _INPUTBOX$(label$, "Value:", value$)
 END FUNCTION
+
+' A click on a COLOR's swatch (<input type=color>): the colour picked as #RRGGBB, "" to
+' leave it. Here: the OS's input box for the hex (a host has a real picker).
+FUNCTION UX_host_pick_color$ (label$, value$)
+    UX_host_pick_color$ = _INPUTBOX$(label$, "Color (#RRGGBB):", value$)
+END FUNCTION

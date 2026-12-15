@@ -96,6 +96,7 @@ CONST UX_EV_CHANGE = 1, UX_EV_INPUT = 2, UX_EV_CLICK = 3, UX_EV_SUBMIT = 4, UX_E
 CONST UX_EV_OPEN = 7, UX_EV_CLOSE = 8, UX_EV_CANVAS = 9, UX_EV_ACTION = 10, UX_EV_RESET = 11
 CONST UX_EV_STATUS = 12, UX_EV_SOUND = 13 ' UX_poll% gives these to UX_host_status / UX_host_sound
 CONST UX_EV_ASK = 14 ' UX_poll% gives it to UX_host_ask$ (the value keys: a double-click on a slider's value)
+CONST UX_EV_PICK = 15 ' UX_poll% gives it to UX_host_pick_color$ (a click on a COLOR's swatch)
 CONST UX_ASK_VAR = 1, UX_ASK_COLOR = 2    ' what a load asks the host (UX_host_var$ / UX_host_color~&)
 
 CONST UX_OK = 1, UX_CANCEL = 2, UX_CLOSED = 3 ' UX_run% (and uxr_form_result)

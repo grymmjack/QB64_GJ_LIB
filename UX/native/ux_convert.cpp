@@ -753,13 +753,19 @@ struct Converter {
                     bool num = ty == "number";
                     if (ty != "text" && ty != "password") {
                         if (ty == "number") klass(n, "ux-number-field"); // (in a SPINNER: see below)
-                        else { if (ty == "color") klass(n, "ux-color"); note(n, "<input type=\"" + ty + "\"> is a text field for now"); }
+                        else if (ty == "color") klass(n, "ux-color-field"); // (in a COLOR: see below)
+                        else note(n, "<input type=\"" + ty + "\"> is a text field for now");
                         n->set("type", "text");
                     }
                     value(name, num, n->val("value"));
                     n->set("data-value", name);
                 }
                 if (n->has("checked") && ty != "checkbox" && ty != "radio") n->drop("checked");
+            }
+            if (ty == "color" && !name.empty()) { // a COLOR: a swatch (its colour, a click = the host's picker) and
+                // the #RRGGBB field in one box, which takes class ux-color (an author's .ux-color rules size it)
+                out += "<span class=\"ux-color\"><button class=\"ux-swatch\" tab-index=\"none\"></button><input" + attrs_out(n) + "/></span>";
+                return;
             }
             if (ty == "number" && !name.empty()) { // a SPINNER: the field and up / down buttons in one box,
                 // which takes class ux-number (an author's .ux-number rules size the whole thing)

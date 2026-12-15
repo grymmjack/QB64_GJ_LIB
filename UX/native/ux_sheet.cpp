@@ -86,6 +86,10 @@ button.ux-spin-down { decorator: text("▼" var(--ux-dim) center center); }
 button.ux-spin-up:hover, button.ux-spin-down:hover { background-color: var(--ux-button-hover); }
 button.ux-spin-up:active, button.ux-spin-down:active { background-color: var(--ux-accent); }
 input.ux-number-field:disabled + span.ux-spin-btns { opacity: 0.4; }
+span.ux-color { display: inline-flex; flex-direction: row; align-items: stretch; width: 10em; }
+span.ux-color > button.ux-swatch { flex: 0 0 auto; width: 20px; padding: 0; margin: 0 2px 0 0; border: 1px var(--ux-border); background-color: #000000; }
+span.ux-color > button.ux-swatch:hover { border-color: var(--ux-fg); }
+span.ux-color > input.ux-color-field { flex: 1 1 0; width: 1px; min-width: 2em; }
 textarea { height: 64px; }
 
 /* checkbox, radio, switch */

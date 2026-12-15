@@ -48,6 +48,10 @@ button.ux-spin-down { decorator: text("▼" #8a8a8a center center); }
 button.ux-spin-up:hover, button.ux-spin-down:hover { background-color: #40434d; }
 button.ux-spin-up:active, button.ux-spin-down:active { background-color: #e08a2c; }
 input.ux-number-field:disabled + span.ux-spin-btns { opacity: 0.4; }
+span.ux-color { display: inline-flex; flex-direction: row; align-items: stretch; width: 10em; }
+span.ux-color > button.ux-swatch { flex: 0 0 auto; width: 20px; padding: 0; margin: 0 2px 0 0; border: 1px #4a4c55; background-color: #000000; }
+span.ux-color > button.ux-swatch:hover { border-color: #d8d8d8; }
+span.ux-color > input.ux-color-field { flex: 1 1 0; width: 1px; min-width: 2em; }
 textarea { height: 64px; }
 input.checkbox, input.radio { box-sizing: border-box; width: 14px; height: 14px; border: 1px #4a4c55; background-color: #121317; margin-right: 4px; }
 input.radio { border-radius: 7px; }

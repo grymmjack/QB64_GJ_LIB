@@ -96,6 +96,7 @@ and settings (DRAW) defines them itself.
 | `UX_host_status text$` | the hovered element's `status="..."` (`""` = none) | `UX_STATUS` |
 | `UX_host_sound name$` | a click on `sound="NAME"` | plays the file |
 | `UX_host_action action$, target$` | an `action=` UX does not know (the program gets the ACTION event too) | logged |
+| `UX_host_pick_color$(label$, value$)` | a click on a COLOR's swatch (`<input type=color>`): the colour picked as `#RRGGBB` (`""` = leave it) | `_INPUTBOX$` for the hex |
 | `UX_host_ask$(label$, value$)` | the value keys' double-click on a slider's value: the value typed (`""` = leave it; not a number = left alone; clamped to the slider) | `_INPUTBOX$` |
 
 A load asks once per name and keeps the answers; `UX_host_forget ""` after the host's theme
