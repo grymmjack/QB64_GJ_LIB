@@ -345,7 +345,7 @@ frames 3: ev = events$
 check "two lists; FRUIT BANANA, TAGS GREEN, BANANA shown chosen", uxr_form_box(id, "div.ux-list" + CHR$(0), 2) > 0 AND txt("fruit") = "BANANA" AND txt("tags") = "GREEN" AND uxr_form_attr$(id, "div.ux-list .ux-sel" + CHR$(0), "data-opt" + CHR$(0)) = "BANANA", txt("fruit") + " " + txt("tags")
 overm "div[data-opt=APPLE]", 1, 0: overm "div[data-opt=APPLE]", 0, 0: frames 2
 ev = events$
-check "a click: FRUIT APPLE, a CHANGE, the list has the keyboard", txt("fruit") = "APPLE" AND INSTR(ev, "CHANGE FRUIT APPLE |") > 0 AND uxr_form_focused(id) = 1, txt("fruit") + " / " + ev
+check "a click: FRUIT APPLE, a CHANGE, the list has the keyboard (typing: a host gives it the keys)", txt("fruit") = "APPLE" AND INSTR(ev, "CHANGE FRUIT APPLE |") > 0 AND uxr_form_focused(id) = 1 AND uxr_form_typing(id) = 1, txt("fruit") + " / " + ev
 r = uxr_form_keyhit(id, 20480, 0): r = uxr_form_keyhit(id, -20480, 0): frames 1
 r = uxr_form_keyhit(id, 20480, 0): r = uxr_form_keyhit(id, -20480, 0): frames 2
 ev = events$

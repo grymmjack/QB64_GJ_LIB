@@ -485,8 +485,9 @@ SUB UX_menu (name$, x AS LONG, y AS LONG)
     IF UX_alive% THEN uxr_form_menu UX_FORMS(UX_CUR).id, name$ + CHR$(0), x, y
 END SUB
 
-' TRUE while a text field of the current form is being edited (a host with hotkeys of its
-' own gives the keys to the form only then; a slider or a checkbox with focus does not)
+' TRUE while a text field of the current form is being edited - a KEYBIND waiting for its
+' key and a LIST with the keyboard count too (a host with hotkeys of its own gives the keys
+' to the form only then; a slider or a checkbox with focus does not)
 FUNCTION UX_typing%
     IF UX_alive% THEN UX_typing% = uxr_form_typing(UX_FORMS(UX_CUR).id) <> 0
 END FUNCTION
