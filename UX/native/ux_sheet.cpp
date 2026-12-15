@@ -219,6 +219,9 @@ select selectbox option.ux-optgroup ~ option { padding-left: 10px; } /* (a group
 /* progress */
 progress { display: inline-block; width: 160px; height: 12px; background-color: var(--ux-field); border: 1px var(--ux-border); }
 progress fill { background-color: var(--ux-accent); }
+progress.ux-meter.ux-good fill { background-color: #3CB371; }
+progress.ux-meter.ux-fair fill { background-color: #E0B030; }
+progress.ux-meter.ux-poor fill { background-color: #D04848; }
 
 /* groups */
 fieldset { border: 1px var(--ux-border); margin: 6px 0; padding: 4px 8px; }

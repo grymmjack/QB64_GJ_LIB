@@ -99,6 +99,24 @@ UX_setn "ON", -1: k = UX_draw%
 click "y"
 check "and works once ON = -1", UX_num#("Y") = -1, UX_get$("Y")
 UX_free
+' value-if / checked-if (one way) and <meter> (a progress bar coloured by its region)
+f = UX_load_string%("<div><input id=place type=text readonly value-if=S*2>" + _
+    "<input id=hs type=checkbox disabled checked-if=S=80>" + _
+    "<meter id=m min=0 max=100 low=30 high=70 optimum=100 value={S}></meter>" + _
+    "<meter id=m2 min=10 max=20 value=15></meter><input type=number name=S value=5></div>")
+UX_size 200, 100: k = UX_draw%
+check "value-if: the field shows the expression", UX_attr$("#place", "value") = "10", UX_attr$("#place", "value")
+check "checked-if: off while S <> 80", UX_attr$("#hs", "checked") = "", UX_attr$("#hs", "checked")
+check "meter: a progress bar, value S - min", UX_attr$("#m", "value") = "5" AND UX_attr$("#m", "max") = "100", UX_attr$("#m", "value") + "/" + UX_attr$("#m", "max")
+check "meter: below low with the optimum high = ux-poor", INSTR(UX_attr$("#m", "class"), "ux-poor") > 0 AND INSTR(UX_attr$("#m", "class"), "ux-good") = 0, UX_attr$("#m", "class")
+check "a plain meter: value - min of max - min, its region's class", UX_attr$("#m2", "value") = "5" AND UX_attr$("#m2", "max") = "10" AND INSTR(UX_attr$("#m2", "class"), "ux-good") > 0, UX_attr$("#m2", "value") + "/" + UX_attr$("#m2", "max") + " " + UX_attr$("#m2", "class")
+UX_setn "S", 50: k = UX_draw%
+check "meter: between low and high = ux-fair", INSTR(UX_attr$("#m", "class"), "ux-fair") > 0 AND INSTR(UX_attr$("#m", "class"), "ux-poor") = 0, UX_attr$("#m", "class")
+UX_setn "S", 80: k = UX_draw%
+check "meter: in the optimum's region = ux-good", INSTR(UX_attr$("#m", "class"), "ux-good") > 0, UX_attr$("#m", "class")
+check "value-if follows: 160", UX_attr$("#place", "value") = "160", UX_attr$("#place", "value")
+check "checked-if follows: on", UX_attr$("#hs", "checked") = "checked", UX_attr$("#hs", "checked")
+UX_free
 f = UX_load%("no-such-form.html")
 check "UX_load% of a missing file: 0 + UX_LAST_ERROR", f = 0 AND LEN(UX_LAST_ERROR) > 0, UX_LAST_ERROR
 UX_shutdown

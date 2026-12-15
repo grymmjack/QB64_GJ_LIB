@@ -646,7 +646,10 @@ const char* uxr_form_rml(int32_t id, const char* eid) {
 const char* uxr_form_attr(int32_t id, const char* eid, const char* attr) {
     Form* f = form(id); if (!f || !f->doc || !attr) return ret("");
     Rml::Element* e = find_el(f, eid); if (!e) return ret("");
-    return ret(e->GetAttribute<Rml::String>(attr, ""));
+    if (Rml::String(attr) == "class") return ret(e->GetClassNames()); // (live: data-class-* bindings too)
+    Rml::String v = e->GetAttribute<Rml::String>(attr, "");
+    if (v.empty() && e->HasAttribute(attr)) v = attr; // a bare one (checked): its own name, as HTML's checked="checked"
+    return ret(v);
 }
 
 void uxr_form_mouse(int32_t id, int32_t x, int32_t y, int32_t buttons, int32_t mods) {

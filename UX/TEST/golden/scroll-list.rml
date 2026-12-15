@@ -170,6 +170,9 @@ select selectbox option.ux-optgroup, select selectbox option.ux-optgroup:hover {
 select selectbox option.ux-optgroup ~ option { padding-left: 10px; }
 progress { display: inline-block; width: 160px; height: 12px; background-color: #121317; border: 1px #4a4c55; }
 progress fill { background-color: #e08a2c; }
+progress.ux-meter.ux-good fill { background-color: #3CB371; }
+progress.ux-meter.ux-fair fill { background-color: #E0B030; }
+progress.ux-meter.ux-poor fill { background-color: #D04848; }
 fieldset { border: 1px #4a4c55; margin: 6px 0; padding: 4px 8px; }
 legend { padding: 0 4px; color: #8a8a8a; }
 .ux-details { margin: 4px 0; }

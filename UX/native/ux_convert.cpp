@@ -701,7 +701,9 @@ struct Converter {
                 out += " data-event-" + k.substr(3) + "=\"" + esc_attr(st) + "\"";
                 continue;
             }
-            if (k == "checked-if" || k == "value-if") { note(n, k + " is not supported yet"); continue; }
+            // one-way: the expression shows in the control, a click / typing never writes back
+            if (k == "checked-if") { std::string e = expr(n, k, v); if (!e.empty()) out += " data-attrif-checked=\"" + esc_attr(e) + "\""; continue; }
+            if (k == "value-if") { std::string e = expr(n, k, v); if (!e.empty()) out += " data-attr-value=\"" + esc_attr("str(" + e + ")") + "\""; continue; }
             if (k == "hidden") { out += " style=\"display: none;\""; continue; }
             if (k == "style") {
                 // a declaration with {expr} in it is bound (data-style-PROP), the rest is CSS
@@ -728,6 +730,42 @@ struct Converter {
             out += " " + k + "=\"" + esc_attr(n->bare.count(k) ? k : v) + "\"";
         }
         return out;
+    }
+
+    // <meter min max low high optimum value> -> <progress class="ux-meter ux-good|ux-fair|ux-poor">:
+    // its value less min over max less min; the class says how good the value's region is, as
+    // a browser colours it - the region (below low, low..high, above high) with the optimum in
+    // it is good, the next one fair, the far one poor. value="{expr}" follows the values.
+    void meter(Node* n) {
+        auto num = [&](const char* a, double d) { return n->has(a) && is_number(n->val(a)) ? std::atof(n->val(a).c_str()) : d; };
+        double lo = num("min", 0), hi = num("max", 1);
+        if (hi <= lo) hi = lo + 1;
+        double low = num("low", lo), high = num("high", hi), opt = num("optimum", (lo + hi) / 2);
+        auto region = [&](double x) { return x < low ? 0 : (x > high ? 2 : 1); };
+        int optR = region(opt);
+        std::string v = n->val("value", "0");
+        bool plain; std::string e = templ(n, "value", v, plain);
+        n->tag = "progress";
+        klass(n, "ux-meter");
+        n->set("max", num_text(hi - lo));
+        if (plain) {
+            double x = std::atof(v.c_str());
+            if (x < lo) x = lo;
+            if (x > hi) x = hi;
+            int d = std::abs(region(x) - optR);
+            klass(n, d == 0 ? "ux-good" : d == 1 ? "ux-fair" : "ux-poor");
+            n->set("value", num_text(x - lo));
+        } else if (!e.empty()) {
+            std::string x = "(" + e + ")";
+            std::string r = "(" + x + " < " + num_text(low) + " ? 0 : (" + x + " > " + num_text(high) + " ? 2 : 1))";
+            std::string dd = "((" + r + " - " + std::to_string(optR) + ") * (" + r + " - " + std::to_string(optR) + "))";
+            n->set("data-attr-value", lo == 0 ? x : "(" + x + " - " + num_text(lo) + ")");
+            n->set("data-class-ux-good", dd + " == 0");
+            n->set("data-class-ux-fair", dd + " == 1");
+            n->set("data-class-ux-poor", dd + " == 4");
+            n->drop("value");
+        }
+        for (const char* a : {"min", "low", "high", "optimum"}) n->drop(a);
     }
 
     void klass(Node* n, const std::string& c) { std::string k = trim(n->val("class") + " " + c); n->set("class", k); }
@@ -851,6 +889,7 @@ struct Converter {
             klass(n, "ux-segmented");
         }
         if (t == "output") { n->tag = "span"; klass(n, "ux-output"); }
+        if (t == "meter") meter(n);
         if (t == "details") { details(n, out); return; }
         if (t == "menu" && n->has("id")) { menu(n, out, false); return; }
         if (t == "table" && !name.empty()) table(n, name); // a TABLE (then written as any element)

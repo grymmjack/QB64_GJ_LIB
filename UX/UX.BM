@@ -760,7 +760,8 @@ FUNCTION UX_text$ (sel$)
     IF UX_alive% THEN UX_text$ = uxr_form_rml$(UX_FORMS(UX_CUR).id, sel$ + CHR$(0))
 END FUNCTION
 
-' the current form's element (an id, else a CSS selector): its attribute attr$ ("" = none)
+' the current form's element (an id, else a CSS selector): its attribute attr$ ("" = none; a
+' bare one such as checked = its own name; "class" = the classes it has now)
 FUNCTION UX_attr$ (sel$, attr$)
     IF UX_alive% THEN UX_attr$ = uxr_form_attr$(UX_FORMS(UX_CUR).id, sel$ + CHR$(0), attr$ + CHR$(0))
 END FUNCTION
