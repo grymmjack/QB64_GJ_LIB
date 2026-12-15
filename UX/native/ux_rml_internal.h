@@ -37,4 +37,5 @@ void ux_events_menu(int id, const std::string& name, float x, float y); // open 
 bool ux_events_keybind(int id, Rml::Element* focus, int k, int mods, bool down); // a KEYBIND has the keyboard: TRUE = taken
 void ux_events_tick(int id);                              // each frame, before the context updates (a held SPINNER button)
 void ux_events_free(int id);
+bool ux_canvas_size(const std::string& name, int& w, int& h); // a CANVAS's picture (ux_rml.cpp): FALSE = none yet
 } // namespace ux

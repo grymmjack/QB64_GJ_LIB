@@ -485,6 +485,22 @@ SUB UX_menu (name$, x AS LONG, y AS LONG)
     IF UX_alive% THEN uxr_form_menu UX_FORMS(UX_CUR).id, name$ + CHR$(0), x, y
 END SUB
 
+' a <canvas name=NAME>'s picture: a copy of img& (any form showing it; again each time it changes).
+' The mouse on it: UX_EV_CANVAS events, target NAME, value DOWN / DRAG / UP / MOVE / LEAVE, x / y
+' in the picture's px. <canvas zoom>: the wheel zooms, the middle button pans (a click: fit again)
+SUB UX_canvas (name$, img AS LONG)
+    DIM m AS _MEM
+    IF img >= -1 THEN EXIT SUB
+    m = _MEMIMAGE(img)
+    uxr_canvas_set UCASE$(name$) + CHR$(0), m.OFFSET, _WIDTH(img), _HEIGHT(img)
+    _MEMFREE m
+END SUB
+
+' a canvas's zoom on the current form: 0 = fit its box, else that zoom, the picture centred
+SUB UX_canvas_zoom (name$, zoom AS SINGLE)
+    IF UX_alive% THEN uxr_form_canvas_view UX_FORMS(UX_CUR).id, name$ + CHR$(0), zoom
+END SUB
+
 ' TRUE while a text field of the current form is being edited - a KEYBIND waiting for its
 ' key and a LIST with the keyboard count too (a host with hotkeys of its own gives the keys
 ' to the form only then; a slider or a checkbox with focus does not)

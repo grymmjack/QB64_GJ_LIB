@@ -10,7 +10,7 @@
 //   logic      show-if -> data-if, enable-if -> data-attrif-disabled, on-click / on-change
 //              statements -> data-event-*, {expr} in text -> {{ }}, in attributes -> data-attr-*
 //   structure  loose text beside elements wrapped in <span>, <output> -> <span>, <tabs> /
-//              <details> built from divs, <canvas> a sized placeholder, scripts dropped
+//              <details> built from divs, <canvas name> the program's picture (zoom / pan, CANVAS events), scripts dropped
 //   css        var(--x) substituted (RmlUi has no custom properties), border styles
 //              dropped (RmlUi draws solid borders only), linked sheets read and inlined
 // Everything it cannot carry over is reported (uxr_convert_report), never fatal.
@@ -854,12 +854,21 @@ struct Converter {
         if (t == "table" && !name.empty()) table(n, name); // a TABLE (then written as any element)
         if (t == "tree") { tree(n, name, out); return; } // a popup menu (menu= / contextmenu= open it)
         if (t == "tabs") { tabs(n, name, out); return; }
-        if (t == "canvas") {
-            note(n, "<canvas> is a placeholder for now");
+        if (t == "canvas") { // a named one shows the program's picture (UX_canvas); its mouse = CANVAS events
             std::string st = "width: " + n->val("width", "300") + "px; height: " + n->val("height", "150") + "px;";
+            std::string cn = upper(trim(n->val("name")));
             n->drop("width"); n->drop("height");
             n->set("style", st + " " + n->val("style"));
             n->tag = "div"; klass(n, "ux-canvas");
+            if (cn.empty()) note(n, "<canvas> without a name is an empty box");
+            else {
+                n->set("data-canvas", cn);
+                if (n->has("zoom")) { n->drop("zoom"); n->set("data-zoomable", "1"); }
+                if (n->has("pixelated")) { n->drop("pixelated"); n->set("data-pixelated", "1"); }
+                n->kids.clear(); // (fallback content)
+                out += "<div" + attrs_out(n) + "><img class=\"ux-canvas-img\" src=\"ux-canvas:" + cn + "\"/></div>";
+                return;
+            }
         }
         if (n->has("name") && t != "input" && t != "select" && t != "textarea" && t != "button" && t != "a") n->drop("name");
         out += "<" + n->tag + attrs_out(n);

@@ -46,7 +46,7 @@ anything not listed is reported by `ux-check`.
 | `<ul>`, `<ol>`, `<li>` | NATIVE + UX sheet | no list markers in RmlUi: the sheet draws `•` / numbers are LATER |
 | `<a href>` | UX | an `action` / link: `href` goes to `UX_host_action "open", href` |
 | `<output>` | CONVERTED | its `{expr}` text becomes `{{ }}` |
-| `<img>` | NATIVE / HOST | `src`: a file path (PNG etc. through the texture loader), `canvas:NAME` (UX), any other `scheme:NAME` -> `UX_host_image&` |
+| `<img>` | NATIVE / HOST | `src`: a file path (PNG etc. through the texture loader), `ux-canvas:NAME` (a `<canvas>`'s picture), any other `scheme:NAME` -> `UX_host_image&` |
 | `<table>`, `<tr>`, `<td>`, `<th>`, `<thead>`, `<tbody>`, `<col>` | NATIVE (layout) | RmlUi lays tables out (`thead` / `tbody` / `tfoot` are row groups in the UX sheet) |
 | `<table name>` (TABLE) | UX | `table.ux-table`: its rows (`tr.ux-row`, `data-key` = the row's `value=`, else its first cell) are chosen by a click or Up / Down / Home / End / PgUp / PgDn (the table takes the keys); its value is the chosen row's key (`selected` on a `<tr>` = at first), each choice one CHANGE; a double-click on a row = CLICK (target the table, value the key). `sortable`: a click on a header sorts the rows by that column (numbers as numbers; again = descending; `th.ux-asc` / `.ux-desc`). `resizable`: a header's right edge drags that column's width (the table grows). `data-rows="NAME"`: the body comes from value NAME - rows by LF, cells by TAB - and follows it |
 
@@ -86,7 +86,7 @@ anything not listed is reported by `ux-check`.
 | `<dialog>` | UX (M4) | `UX_run%` |
 | `<menu id>` + `<li>` / `<menuitem>` | UX | a popup menu (`div.ux-menu`, hidden; on top while open): items (`div.ux-item`) - `action=` = ACTION, else CLICK with `name=` / `id`; `disabled`; `shortcut="CTRL+S"` (shown at the right); `type=checkbox name=` / `type=radio name= value=` are values (as toggle buttons: the click flips the value, `uxr_value_changed`), `checked` = on (`.ux-on`: a check mark / dot); `<hr>` a separator; a `<menu label>` inside = a submenu (on hover). An item closes it, so do a press outside and Esc; it is kept in the form. A program opens one with `UX_menu name$, x, y` |
 | `<tree name>` + `<node>` (TREE) | UX | `div.ux-tree` (scrolls) of `div.ux-node` (nested): `<node label= value= open selected>` - the label may be the node's own text. A row shows a twisty when it has children: a click on it, a double-click, Right / Left or Space / Enter open and close it; a click or Up / Down / Home / End / PgUp / PgDn choose a node (Right on an open one: its first child, Left on a closed one: its parent). The value: the chosen node's `value=`, else its label - each choice one CHANGE; a program set chooses it and opens its parents; a double-click is also CLICK (target the tree, value the key) |
-| `<canvas>` | UX (M3) | a program image as a texture; mouse events in canvas coordinates |
+| `<canvas>` | UX | `name=`: the program's picture (`UX_canvas`), fitted (`pixelated`: whole pixels), `zoom`: the wheel / middle-button pan; the mouse = CANVAS events in picture px (DOWN / DRAG / UP / MOVE / LEAVE). `width` / `height` = its inside (as HTML). No name: an empty box |
 | `<browser>` | HOST (M3+) | the host's file browser |
 
 ## 3. Attributes

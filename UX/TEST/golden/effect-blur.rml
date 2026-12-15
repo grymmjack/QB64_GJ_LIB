@@ -139,7 +139,8 @@ label { display: inline-block; }
 .ux-tab:hover { background-color: #40434d; }
 .ux-tab.active { background-color: #1e1f24; border-color: #e08a2c; }
 .ux-tabpanel { display: block; flex: 1 1 auto; }
-.ux-canvas { display: block; background-color: #121317; border: 1px #4a4c55; }
+.ux-canvas { display: block; box-sizing: content-box; position: relative; overflow: hidden; background-color: #121317; border: 1px #4a4c55; }
+.ux-canvas-img { display: none; position: absolute; left: 0; top: 0; }
 scrollbarvertical { width: 10px; }
 scrollbarhorizontal { height: 10px; }
 scrollbarvertical slidertrack, scrollbarhorizontal slidertrack { background-color: #121317; }
@@ -164,7 +165,7 @@ form { display: flex; gap: 8px; padding: 8px; width: 520px; }
 
 
 <form id="BLUR" title="BLUR">
-  <div class="preview ux-canvas" style="width: 256px; height: 192px;"></div>
+  <div class="preview ux-canvas" name="PREVIEW" style="width: 256px; height: 192px;" data-canvas="PREVIEW"><img class="ux-canvas-img" src="ux-canvas:PREVIEW"/></div>
   <div class="controls">
     <div class="row"><label>RADIUS</label><input type="range" name="RADIUS" min="0" max="32" value="4" live="live" data-value="RADIUS"/><span class="ux-output">{{ str(RADIUS) }} PX</span></div>
     <div class="row"><label>KIND</label><select name="KIND" data-value="KIND"><option value="BOX">BOX</option><option value="GAUSS" selected="selected">GAUSSIAN</option><option value="MOTION">MOTION</option></select></div>

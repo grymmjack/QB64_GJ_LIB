@@ -65,6 +65,12 @@ struct Events {
     float col_x0 = 0, col_w0 = 0, col_t0 = 0; // width, the table's; moved (the click after it does not sort)
     bool col_moved = false;
     std::string menu_shut; double menu_shut_t = 0;     // the menu a press outside just closed
+    struct View { bool fit = true; float z = 1, ox = 0, oy = 0; std::string shown; int lx = -1 << 30, ly = -1 << 30; };
+    std::map<std::string, View> views;     // CANVAS: each one's zoom / pan (fit = the picture fits the box), the
+    Rml::ObserverPtr<Rml::Element> cv;     // style last set, the pixel last sent; the canvas under the mouse /
+    int cv_buttons = 0;                    // pressed (held: DRAG until let go), the buttons last frame,
+    bool cv_held = false, cv_pan = false, cv_pan_moved = false; // a middle-button pan
+    float pan_x0 = 0, pan_y0 = 0, pan_ox0 = 0, pan_oy0 = 0;
 };
 
 static std::map<int, std::unique_ptr<Events>> all;
@@ -159,6 +165,126 @@ static Rml::Element* up_with(Rml::Element* e, Rml::Element* stop, const char* a)
 // ---- LIST (<select size=N> / multiple -> div.ux-list of div.ux-opt): the value is the chosen
 // option's value, with multiple the chosen values joined by | (in the list's order)
 static void push(Events* E, int kind, Rml::Element* e, const std::string& value);
+
+// ---------------------------------------------------------------- CANVAS
+static Rml::Element* canvas_of(Rml::Element* e, Rml::Element* stop) {
+    for (; e && e != stop; e = e->GetParentNode()) if (e->IsClassSet("ux-canvas") && e->HasAttribute("data-canvas")) return e;
+    return nullptr;
+}
+// its picture placed: fitted (whole pixels when pixelated and 1:1 or more) or as zoomed / panned
+static void canvas_layout(Events* E, Rml::Element* c) {
+    std::string nm = attr(c, "data-canvas");
+    auto& v = E->views[nm];
+    Rml::Element* img = c->GetFirstChild();
+    if (!img) return;
+    int iw = 0, ih = 0;
+    std::string st;
+    if (!ux_canvas_size(nm, iw, ih)) st = "none";
+    else {
+        Rml::Vector2f b = c->GetBox().GetSize(Rml::BoxArea::Content);
+        if (v.fit && b.x > 0 && b.y > 0) {
+            v.z = std::min(b.x / iw, b.y / ih);
+            if (c->HasAttribute("data-pixelated") && v.z >= 1) v.z = std::floor(v.z);
+            v.ox = std::floor((b.x - iw * v.z) / 2); v.oy = std::floor((b.y - ih * v.z) / 2);
+        }
+        st = std::to_string((int)std::lround(v.ox)) + " " + std::to_string((int)std::lround(v.oy)) + " " +
+            std::to_string((int)std::lround(iw * v.z)) + " " + std::to_string((int)std::lround(ih * v.z));
+    }
+    if (st == v.shown) return;
+    v.shown = st;
+    if (st == "none") { img->SetProperty("display", "none"); return; }
+    int l, t, w, h;
+    if (sscanf(st.c_str(), "%d %d %d %d", &l, &t, &w, &h) != 4) return;
+    img->SetProperty("display", "block");
+    img->SetProperty("left", std::to_string(l) + "px"); img->SetProperty("top", std::to_string(t) + "px");
+    img->SetProperty("width", std::to_string(w) + "px"); img->SetProperty("height", std::to_string(h) + "px");
+}
+static void canvas_px(Events* E, Rml::Element* c, float mx, float my, int& x, int& y) { // the mouse in picture px
+    auto& v = E->views[attr(c, "data-canvas")];
+    Rml::Vector2f o = c->GetAbsoluteOffset(Rml::BoxArea::Content);
+    float z = v.z > 0 ? v.z : 1;
+    x = (int)std::floor((mx - o.x - v.ox) / z); y = (int)std::floor((my - o.y - v.oy) / z);
+}
+static int button_no(int bits) { return bits & 1 ? 1 : bits & 2 ? 2 : bits & 4 ? 3 : 0; } // 1 left 2 right 3 middle
+static void canvas_send(Events* E, Rml::Element* c, const char* what, int x, int y, int button) {
+    Event ev; ev.kind = EV_CANVAS; ev.target = attr(c, "data-canvas"); ev.value = what; ev.x = x; ev.y = y; ev.button = button;
+    E->queue.push_back(ev);
+    if (E->queue.size() > 1000) E->queue.pop_front();
+}
+// the mouse over / pressed on a CANVAS: DOWN, DRAG (a new pixel, held), UP, MOVE (a new pixel), LEAVE;
+// the middle button on a zoomable one pans it (a click without moving fits it again)
+static void canvas_mouse(Events* E, Rml::Element* hover, float mx, float my, int buttons) {
+    Rml::Element* over = hover ? canvas_of(hover, E->doc) : nullptr;
+    int was = E->cv_buttons; E->cv_buttons = buttons;
+    Rml::Element* cv = E->cv.get();
+    int x = 0, y = 0;
+    if (E->cv_pan) {
+        if (!cv || !(buttons & 4)) {
+            if (cv && !E->cv_pan_moved) { E->views[attr(cv, "data-canvas")].fit = true; canvas_layout(E, cv); }
+            E->cv_pan = false;
+            if (cv) E->views[attr(cv, "data-canvas")].lx = -1 << 30;
+            if (cv && over != cv) canvas_send(E, cv, "LEAVE", -1, -1, 0);
+            E->cv = over ? over->GetObserverPtr() : nullptr;
+            return;
+        }
+        auto& v = E->views[attr(cv, "data-canvas")];
+        if (std::fabs(mx - E->pan_x0) > 2 || std::fabs(my - E->pan_y0) > 2) E->cv_pan_moved = true;
+        if (E->cv_pan_moved) { v.fit = false; v.ox = E->pan_ox0 + mx - E->pan_x0; v.oy = E->pan_oy0 + my - E->pan_y0; canvas_layout(E, cv); }
+        return;
+    }
+    if (cv && E->cv_held) {
+        auto& v = E->views[attr(cv, "data-canvas")];
+        canvas_px(E, cv, mx, my, x, y);
+        if (!(buttons & was)) { // the button that pressed it let go
+            canvas_send(E, cv, "UP", x, y, button_no(was & ~buttons));
+            E->cv_held = false; v.lx = v.ly = -1 << 30;
+            if (over != cv) canvas_send(E, cv, "LEAVE", -1, -1, 0); // (let go off it)
+            E->cv = over ? over->GetObserverPtr() : nullptr;
+            return;
+        }
+        if (x != v.lx || y != v.ly) { v.lx = x; v.ly = y; canvas_send(E, cv, "DRAG", x, y, button_no(buttons)); }
+        return;
+    }
+    if (over && buttons && !was) {
+        auto& v = E->views[attr(over, "data-canvas")];
+        if (buttons == 4 && over->HasAttribute("data-zoomable")) {
+            E->cv = over->GetObserverPtr(); E->cv_pan = true; E->cv_pan_moved = false;
+            E->pan_x0 = mx; E->pan_y0 = my; E->pan_ox0 = v.ox; E->pan_oy0 = v.oy;
+            return;
+        }
+        canvas_px(E, over, mx, my, x, y);
+        E->cv = over->GetObserverPtr(); E->cv_held = true; v.lx = x; v.ly = y;
+        canvas_send(E, over, "DOWN", x, y, button_no(buttons));
+        return;
+    }
+    if (over != cv) {
+        if (cv) { E->views[attr(cv, "data-canvas")].lx = -1 << 30; canvas_send(E, cv, "LEAVE", -1, -1, 0); }
+        E->cv = over ? over->GetObserverPtr() : nullptr;
+    }
+    if (over && !buttons) {
+        auto& v = E->views[attr(over, "data-canvas")];
+        canvas_px(E, over, mx, my, x, y);
+        if (x != v.lx || y != v.ly) { v.lx = x; v.ly = y; canvas_send(E, over, "MOVE", x, y, 0); }
+    }
+}
+// the wheel over a zoomable CANVAS: zoom about the mouse (pixelated: whole steps from 1:1 up)
+static bool canvas_wheel(Events* E, Rml::Element* hover, float dy) {
+    Rml::Element* c = canvas_of(hover, E->doc);
+    if (!c || !c->HasAttribute("data-zoomable")) return false;
+    auto& v = E->views[attr(c, "data-canvas")];
+    int iw, ih;
+    if (!ux_canvas_size(attr(c, "data-canvas"), iw, ih)) return true;
+    Rml::Vector2f o = c->GetAbsoluteOffset(Rml::BoxArea::Content);
+    float px = E->tip_x - o.x, py = E->tip_y - o.y, z = v.z > 0 ? v.z : 1, nz;
+    float u = (px - v.ox) / z, w = (py - v.oy) / z;
+    if (c->HasAttribute("data-pixelated") && (dy < 0 ? z >= 1 : z > 1)) nz = dy < 0 ? std::floor(z) + 1 : std::ceil(z) - 1;
+    else nz = dy < 0 ? z * 1.25f : z / 1.25f;
+    nz = std::clamp(nz, 0.05f, 64.f);
+    v.fit = false; v.z = nz; v.ox = px - u * nz; v.oy = py - w * nz;
+    canvas_layout(E, c);
+    return true;
+}
+
 static Rml::Element* list_of(Rml::Element* e) {
     for (; e; e = e->GetParentNode()) { if (e->IsClassSet("ux-list")) return e; if (e->GetTagName() == "body") break; }
     return nullptr;
@@ -921,6 +1047,7 @@ void ux_events_hover(int id, Rml::Element* hover, float mx, float my, int button
             if (Rml::Element* tb = table_of(th)) tb->SetProperty("width", std::to_string((int)(E->col_t0 + w - E->col_w0)) + "px");
         }
     }
+    canvas_mouse(E, hover, mx, my, buttons);
     std::string s;
     for (Rml::Element* e = hover; e && e != E->doc; e = e->GetParentNode())
         if (e->HasAttribute("status")) { s = attr(e, "status"); break; }
@@ -933,8 +1060,10 @@ void ux_events_hover(int id, Rml::Element* hover, float mx, float my, int button
 // control took it (with the value keys on), else the form should scroll
 bool ux_events_wheel(int id, Rml::Element* hover, float dy, int mods) {
     auto it = all.find(id);
-    if (it == all.end() || !value_keys[id] || !hover || dy == 0) return false;
+    if (it == all.end() || !hover || dy == 0) return false;
     Events* E = it->second.get();
+    if (canvas_wheel(E, hover, dy)) return true;
+    if (!value_keys[id]) return false;
     bool beside = false;
     Rml::Element* c = value_control(hover, E->doc, &beside);
     if (!c) return false;
@@ -967,6 +1096,9 @@ void ux_events_tick(int id) {
             std::string col = css_color(fc->GetValue());
             if (!col.empty() && attr(s, "data-shown") != col) { s->SetProperty("background-color", col); s->SetAttribute("data-shown", col); }
         }
+        Rml::ElementList cvs; // a CANVAS's picture: placed as fitted / zoomed / panned
+        E->doc->QuerySelectorAll(cvs, ".ux-canvas");
+        for (Rml::Element* c : cvs) if (c->HasAttribute("data-canvas")) canvas_layout(E, c);
     }
     // a tooltip: its bubble after 0.5 s over the element, in the form (flipped above the
     // mouse / moved left at its edges); title= lines: a newline or &#10;
@@ -1137,6 +1269,24 @@ const char* uxr_event_detail(int32_t id) { Event* e = cur(id); return ret(e ? e-
 
 void uxr_form_value_keys(int32_t id, int32_t on) { value_keys[id] = on != 0; }
 void uxr_form_menu(int32_t id, const char* name, int32_t x, int32_t y) { ux_events_menu(id, name ? name : "", (float)x, (float)y); }
+// a CANVAS's view: zoom 0 = fit the box, else that zoom with the picture centred
+void uxr_form_canvas_view(int32_t id, const char* name, float zoom) {
+    auto it = all.find(id);
+    if (it == all.end() || !name) return;
+    Events* E = it->second.get();
+    std::string nm = upper(name);
+    auto& v = E->views[nm];
+    v.fit = zoom <= 0;
+    if (!v.fit && E->doc) {
+        Rml::ElementList cvs; E->doc->QuerySelectorAll(cvs, ".ux-canvas");
+        int iw, ih;
+        for (Rml::Element* c : cvs) if (attr(c, "data-canvas") == nm && ux_canvas_size(nm, iw, ih)) {
+            Rml::Vector2f b = c->GetBox().GetSize(Rml::BoxArea::Content);
+            v.z = std::clamp(zoom, 0.05f, 64.f); v.ox = std::floor((b.x - iw * v.z) / 2); v.oy = std::floor((b.y - ih * v.z) / 2);
+        }
+    }
+    v.shown.clear();
+}
 
 // the answer to the last ASK: the control takes it (clamped) as if the user set it
 void uxr_form_answer(int32_t id, const char* v) {

@@ -63,6 +63,7 @@ void uxr_font_add(const char* family, int32_t style, int32_t weight, int32_t siz
 int32_t uxr_fonts(void);                        // faces loaded
 // an image for a source UX asked for (32-bit QB64 image memory, straight alpha)
 void uxr_image_add(const char* name, intptr_t pixels, int32_t w, int32_t h);
+void uxr_canvas_set(const char* name, intptr_t pixels, int32_t w, int32_t h); // a CANVAS's picture (0xAARRGGBB)
 
 // HTML -> RML (the last conversion's report: one line per thing outside the subset)
 const char* uxr_convert(const char* html, const char* base_dir);
@@ -119,6 +120,7 @@ const char* uxr_event_label(int32_t id);                // ASK: the control's la
 const char* uxr_event_detail(int32_t id);               // BROWSE: "OPEN" / "SAVE" / "FOLDER", LF, the patterns ("*.png|*.jpg"); KEYNAME: "code mods"
 void uxr_form_value_keys(int32_t id, int32_t on);       // wheel steps, middle-click resets, double-click asks
 void uxr_form_menu(int32_t id, const char* name, int32_t x, int32_t y); // open the popup menu <menu id=name> at x, y ("": close it)
+void uxr_form_canvas_view(int32_t id, const char* name, float zoom); // a CANVAS's zoom (0 = fit the box)
 void uxr_form_answer(int32_t id, const char* v);        // the answer to the last ASK
 const char* uxr_form_random_values(int32_t id, double amount, int32_t seed); // RANDOMIZE: NAME=value lines (amount 0..1)
 const char* uxr_form_choices(int32_t id, const char* name); // a select's / radio group's values, one a line ("" = neither)

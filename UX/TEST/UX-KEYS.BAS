@@ -433,6 +433,51 @@ over "div[data-key=FONTS] > .ux-node-row", 1: frames 1: over "div[data-key=FONTS
 ev = events$
 check "a double-click on FONTS: CLICK PICKT FONTS, it closes", INSTR(ev, "KIND 3 PICKT FONTS") > 0 AND uxr_form_box(id, "div[data-key=f1]" + CHR$(0), 4) = 0, ev
 
+' -- CANVAS: <canvas name> shows the program's picture (UX_canvas), fitted (pixelated: whole
+'    pixels); the mouse on it = CANVAS events in picture px; zoom: the wheel, a middle click fits
+DIM pic AS LONG, cx0 AS LONG, cy0 AS LONG, od AS LONG
+pic = _NEWIMAGE(20, 10, 32): od = _DEST: _DEST pic: CLS , _RGB32(0, 0, 255): PSET (5, 3), _RGB32(255, 0, 0): _DEST od
+html = "<canvas name=pic width=200 height=100 zoom pixelated></canvas>"
+id = uxr_form_new(400, 300)
+IF uxr_form_load_html(id, html + CHR$(0), "." + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+frames 2
+check "a CANVAS with no picture yet: nothing shown", uxr_form_box(id, "img.ux-canvas-img" + CHR$(0), 4) = 0, ""
+UX_canvas "pic", pic: frames 3: ev = events$
+cx0 = uxr_form_box(id, "div.ux-canvas" + CHR$(0), 0) + 1: cy0 = uxr_form_box(id, "div.ux-canvas" + CHR$(0), 1) + 1
+check "UX_canvas: shown fitted, 10x (200 x 100)", uxr_form_box(id, "img.ux-canvas-img" + CHR$(0), 2) = 200 AND uxr_form_box(id, "img.ux-canvas-img" + CHR$(0), 3) = 100, STR$(uxr_form_box(id, "img.ux-canvas-img" + CHR$(0), 2))
+check "its pixels drawn (5,3 red, 0,0 blue)", shown~&(cx0 + 55, cy0 + 35) = _RGB32(255, 0, 0) AND shown~&(cx0 + 5, cy0 + 5) = _RGB32(0, 0, 255), HEX$(shown~&(cx0 + 55, cy0 + 35))
+uxr_form_mouse id, cx0 + 55, cy0 + 35, 0, 0: frames 1
+uxr_form_mouse id, cx0 + 57, cy0 + 36, 0, 0: frames 1
+ev = events$
+check "the mouse over it: one MOVE for the pixel (5,3)", ev = "KIND 9 PIC MOVE @5,3 b0 |", ev
+uxr_form_mouse id, cx0 + 55, cy0 + 35, 1, 0: frames 1
+uxr_form_mouse id, cx0 + 75, cy0 + 35, 1, 0: frames 1
+uxr_form_mouse id, cx0 + 250, cy0 + 35, 1, 0: frames 1
+uxr_form_mouse id, cx0 + 250, cy0 + 35, 0, 0: frames 1
+ev = events$
+check "press, drag (past its edge), let go there: DOWN, DRAG, DRAG, UP, LEAVE", ev = "KIND 9 PIC DOWN @5,3 b1 |KIND 9 PIC DRAG @7,3 b1 |KIND 9 PIC DRAG @25,3 b1 |KIND 9 PIC UP @25,3 b1 |KIND 9 PIC LEAVE @-1,-1 b0 |", ev
+_DEST pic: PSET (5, 3), _RGB32(0, 255, 0): _DEST od
+UX_canvas "pic", pic: frames 1
+check "UX_canvas again (same size): repainted", shown~&(cx0 + 55, cy0 + 35) = _RGB32(0, 255, 0), HEX$(shown~&(cx0 + 55, cy0 + 35))
+uxr_form_mouse id, cx0 + 55, cy0 + 35, 0, 0: frames 1: ev = events$
+uxr_form_wheel id, -1, 0: frames 2
+check "the wheel up: 11x about the mouse (220 wide, 5,3 still under it)", uxr_form_box(id, "img.ux-canvas-img" + CHR$(0), 2) = 220 AND shown~&(cx0 + 55, cy0 + 35) = _RGB32(0, 255, 0), STR$(uxr_form_box(id, "img.ux-canvas-img" + CHR$(0), 2))
+uxr_form_mouse id, cx0 + 55, cy0 + 35, 4, 0: frames 1
+uxr_form_mouse id, cx0 + 85, cy0 + 45, 4, 0: frames 1
+uxr_form_mouse id, cx0 + 85, cy0 + 45, 0, 0: frames 2
+check "a middle drag pans it (+30, +10: left 30 - 5.5)", ABS(uxr_form_box(id, "img.ux-canvas-img" + CHR$(0), 0) - cx0 - 24.5) <= 1 AND shown~&(cx0 + 85, cy0 + 45) = _RGB32(0, 255, 0), STR$(uxr_form_box(id, "img.ux-canvas-img" + CHR$(0), 0) - cx0)
+uxr_form_mouse id, cx0 + 85, cy0 + 45, 4, 0: frames 1
+uxr_form_mouse id, cx0 + 85, cy0 + 45, 0, 0: frames 2
+check "a middle click: fitted again", uxr_form_box(id, "img.ux-canvas-img" + CHR$(0), 2) = 200 AND uxr_form_box(id, "img.ux-canvas-img" + CHR$(0), 0) = cx0, STR$(uxr_form_box(id, "img.ux-canvas-img" + CHR$(0), 0))
+ev = events$
+check "pans send no events", INSTR(ev, "DOWN") = 0, ev
+uxr_form_canvas_view id, "pic" + CHR$(0), 2: frames 2
+check "uxr_form_canvas_view 2: 40 x 20, centred", uxr_form_box(id, "img.ux-canvas-img" + CHR$(0), 2) = 40 AND uxr_form_box(id, "img.ux-canvas-img" + CHR$(0), 0) = cx0 + 80, STR$(uxr_form_box(id, "img.ux-canvas-img" + CHR$(0), 0) - cx0)
+uxr_form_mouse id, cx0 + 300, cy0 + 150, 0, 0: frames 1
+ev = events$
+check "the mouse off it: LEAVE", ev = "KIND 9 PIC LEAVE @-1,-1 b0 |", ev
+_FREEIMAGE pic
+
 DO: l = uxr_log$: IF LEN(l) = 0 THEN EXIT DO
     PRINT "LOG: "; l
 LOOP
@@ -470,9 +515,16 @@ FUNCTION events$
         IF k = UX_EV_ASK OR k = UX_EV_PICK OR k = UX_EV_BROWSE THEN n = n + " [" + uxr_event_label$(id) + "]"
         IF k = UX_EV_BROWSE OR k = UX_EV_KEYNAME THEN n = n + " {" + uxr_event_detail$(id) + "}"
         IF k = UX_EV_KEYNAME THEN n = n + " [" + uxr_event_label$(id) + "]"
+        IF k = UX_EV_CANVAS THEN n = n + " @" + _TRIM$(STR$(uxr_event_x(id))) + "," + _TRIM$(STR$(uxr_event_y(id))) + " b" + _TRIM$(STR$(uxr_event_button(id)))
         s = s + n + " |"
     LOOP
     events$ = s
+END FUNCTION
+
+' the rendered form's pixel at x, y
+FUNCTION shown~& (x AS LONG, y AS LONG)
+    DIM os AS LONG
+    os = _SOURCE: _SOURCE img: shown~& = POINT(x, y): _SOURCE os
 END FUNCTION
 
 SUB check (what AS STRING, ok AS LONG, got AS STRING)

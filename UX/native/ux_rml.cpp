@@ -101,6 +101,7 @@ class Render : public Rml::RenderInterface {
 public:
     std::unordered_map<uintptr_t, std::unique_ptr<Geo>> geos;
     std::unordered_map<uintptr_t, std::unique_ptr<Tex>> texs;
+    std::unordered_map<uintptr_t, std::string> tex_src; // a host image's texture: its name (a CANVAS repaints it in place)
     uintptr_t next = 1;
     std::vector<Cmd>* rec = nullptr; // where Render() calls are recorded
 
@@ -124,7 +125,7 @@ public:
         auto t = std::make_unique<Tex>(); t->w = dim.x; t->h = dim.y; t->rgba.assign(src.begin(), src.end());
         uintptr_t id = next++; texs[id] = std::move(t); return id;
     }
-    void ReleaseTexture(Rml::TextureHandle h) override { texs.erase(h); }
+    void ReleaseTexture(Rml::TextureHandle h) override { texs.erase(h); tex_src.erase(h); }
     void EnableScissorRegion(bool e) override { if (rec) rec->push_back(Cmd{e ? Cmd::SCISSOR_ON : Cmd::SCISSOR_OFF}); }
     void SetScissorRegion(Rml::Rectanglei r) override {
         if (rec) { Cmd c{Cmd::SCISSOR_RECT}; c.r[0] = r.Left(); c.r[1] = r.Top(); c.r[2] = r.Right(); c.r[3] = r.Bottom(); rec->push_back(c); }
@@ -265,6 +266,7 @@ Rml::TextureHandle Render::LoadTexture(Rml::Vector2i& dim, const Rml::String& so
     std::vector<uint8_t> rgba; int iw = 0, ih = 0;
     auto hi = host_images.find(source);
     if (hi != host_images.end()) { iw = hi->second.w; ih = hi->second.h; rgba = hi->second.rgba; }
+    else if (source.rfind("ux-canvas:", 0) == 0) { dim = {0, 0}; return 0; } // a CANVAS the program has not filled yet
     else if (has_scheme(source)) { request(2, source, "", 0, 0, 0); dim = {0, 0}; return 0; }
     else {
         int n = 0;
@@ -279,7 +281,15 @@ Rml::TextureHandle Render::LoadTexture(Rml::Vector2i& dim, const Rml::String& so
     }
     auto t = std::make_unique<Tex>(); t->w = iw; t->h = ih; t->rgba = std::move(rgba);
     dim = {iw, ih};
-    uintptr_t id = next++; texs[id] = std::move(t); return id;
+    uintptr_t id = next++; texs[id] = std::move(t);
+    if (hi != host_images.end()) tex_src[id] = source;
+    return id;
+}
+
+bool ux_canvas_size(const std::string& name, int& w, int& h) {
+    auto hi = host_images.find("ux-canvas:" + name);
+    if (hi == host_images.end()) return false;
+    w = hi->second.w; h = hi->second.h; return true;
 }
 
 // ======================================================================== system
@@ -731,7 +741,7 @@ void uxr_font_add(const char* family, int32_t style, int32_t weight, int32_t siz
 }
 int32_t uxr_fonts(void) { return F ? (int32_t)F->faces.size() : 0; }
 
-void uxr_image_add(const char* name, intptr_t pixels, int32_t w, int32_t h) {
+static HostImage host_image_of(intptr_t pixels, int32_t w, int32_t h) { // QB64's 0xAARRGGBB -> premultiplied RGBA
     HostImage im{w, h, std::vector<uint8_t>((size_t)w * h * 4)};
     const uint32_t* s = (const uint32_t*)pixels;
     for (size_t k = 0; k < (size_t)w * h; k++) {
@@ -741,8 +751,24 @@ void uxr_image_add(const char* name, intptr_t pixels, int32_t w, int32_t h) {
         im.rgba[k * 4 + 2] = (uint8_t)(((p & 255) * a + 127) / 255);
         im.rgba[k * 4 + 3] = (uint8_t)a;
     }
-    host_images[name ? name : ""] = std::move(im);
+    return im;
+}
+void uxr_image_add(const char* name, intptr_t pixels, int32_t w, int32_t h) {
+    host_images[name ? name : ""] = host_image_of(pixels, w, h);
     images_changed = true;
+}
+// a CANVAS's picture: its textures repainted where they are (the same size), else loaded again
+void uxr_canvas_set(const char* name, intptr_t pixels, int32_t w, int32_t h) {
+    if (!pixels || w < 1 || h < 1) return;
+    std::string src = std::string("ux-canvas:") + (name ? name : "");
+    auto old = host_images.find(src);
+    bool fresh = old == host_images.end() || old->second.w != w || old->second.h != h;
+    HostImage& im = host_images[src] = host_image_of(pixels, w, h);
+    if (fresh) { images_changed = true; return; } // (its element asked for it and got nothing / another size)
+    if (!R) return;
+    for (auto& [tid, ts] : R->tex_src)
+        if (ts == src) { auto t = R->texs.find(tid); if (t != R->texs.end() && t->second->w == w && t->second->h == h) t->second->rgba = im.rgba; }
+    for (auto& g : forms) if (g) g->force = true;
 }
 
 } // extern "C"

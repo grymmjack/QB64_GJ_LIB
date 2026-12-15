@@ -50,6 +50,7 @@ DECLARE LIBRARY "native/ux_rml"
     SUB uxr_font_add (family AS STRING, BYVAL style AS LONG, BYVAL weight AS LONG, BYVAL size AS LONG, BYVAL atlas AS _OFFSET, BYVAL aw AS LONG, BYVAL ah AS LONG, glyphs AS STRING, BYVAL n AS LONG, BYVAL ascent AS LONG, BYVAL descent AS LONG, BYVAL line_spacing AS LONG, BYVAL x_height AS LONG, BYVAL ul_pos AS LONG, BYVAL ul_thick AS LONG)
     FUNCTION uxr_fonts& ()
     SUB uxr_image_add (nm AS STRING, BYVAL pixels AS _OFFSET, BYVAL w AS LONG, BYVAL h AS LONG)
+    SUB uxr_canvas_set (nm AS STRING, BYVAL pixels AS _OFFSET, BYVAL w AS LONG, BYVAL h AS LONG)
     FUNCTION uxr_check$ (html AS STRING, base_dir AS STRING)
     FUNCTION uxr_check_fix$ (html AS STRING)
     FUNCTION uxr_source_form$ (path AS STRING)
@@ -84,6 +85,7 @@ DECLARE LIBRARY "native/ux_rml"
     FUNCTION uxr_event_detail$ (BYVAL id AS LONG)
     SUB uxr_form_value_keys (BYVAL id AS LONG, BYVAL keysOn AS LONG)
     SUB uxr_form_menu (BYVAL id AS LONG, menuName AS STRING, BYVAL x AS LONG, BYVAL y AS LONG)
+    SUB uxr_form_canvas_view (BYVAL id AS LONG, canvasName AS STRING, BYVAL zoom AS SINGLE)
     SUB uxr_form_answer (BYVAL id AS LONG, v AS STRING)
     FUNCTION uxr_form_random_values$ (BYVAL id AS LONG, BYVAL amount AS DOUBLE, BYVAL seed AS LONG)
     FUNCTION uxr_form_choices$ (BYVAL id AS LONG, nm AS STRING)
@@ -110,9 +112,9 @@ TYPE UX_EVENT_OBJ
     kind AS INTEGER
     target AS STRING  ' the element's name=, else its id (upper-case)
     value AS STRING   ' the value as text; ACTION: the action
-    x AS LONG         ' clicks: the mouse in form px
+    x AS LONG         ' clicks: the mouse in form px; CANVAS: in the picture's px
     y AS LONG
-    button AS INTEGER ' 1 left 2 right 3 middle
+    button AS INTEGER ' 1 left 2 right 3 middle (CANVAS: DOWN / UP the one pressed / let go, DRAG the one held)
 END TYPE
 
 ' a form (the handle UX_ routines take is its slot here; 0 = none)

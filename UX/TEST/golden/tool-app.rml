@@ -139,7 +139,8 @@ label { display: inline-block; }
 .ux-tab:hover { background-color: #40434d; }
 .ux-tab.active { background-color: #1e1f24; border-color: #e08a2c; }
 .ux-tabpanel { display: block; flex: 1 1 auto; }
-.ux-canvas { display: block; background-color: #121317; border: 1px #4a4c55; }
+.ux-canvas { display: block; box-sizing: content-box; position: relative; overflow: hidden; background-color: #121317; border: 1px #4a4c55; }
+.ux-canvas-img { display: none; position: absolute; left: 0; top: 0; }
 scrollbarvertical { width: 10px; }
 scrollbarhorizontal { height: 10px; }
 scrollbarvertical slidertrack, scrollbarhorizontal slidertrack { background-color: #121317; }
@@ -177,7 +178,7 @@ footer { display: flex; gap: 12px; padding: 2px 6px; border-top: 1px #444; }
       <div class="item">IDLE 1</div><div class="item">IDLE 2</div><div class="item">RUN 1</div><div class="item">RUN 2</div>
       <div class="item">RUN 3</div><div class="item">JUMP</div><div class="item">FALL</div><div class="item">HURT</div>
     </aside>
-    <div class="work"><div style="width: 64px; height: 64px;" class="ux-canvas"></div></div>
+    <div class="work"><div name="SPRITE" style="width: 64px; height: 64px;" class="ux-canvas" data-canvas="SPRITE"><img class="ux-canvas-img" src="ux-canvas:SPRITE"/></div></div>
   </div>
   <footer><span>FRAME {{ str(FRAME) }} / {{ str(FRAMES) }}</span><span>ZOOM {{ str(ZOOM) }}X</span><span data-if="DIRTY">MODIFIED</span></footer>
   

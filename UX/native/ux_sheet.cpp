@@ -193,8 +193,9 @@ label { display: inline-block; }
 .ux-tab.active { background-color: var(--ux-bg); border-color: var(--ux-accent); }
 .ux-tabpanel { display: block; flex: 1 1 auto; }
 
-/* canvas placeholder (the program draws into it) */
-.ux-canvas { display: block; background-color: var(--ux-field); border: 1px var(--ux-border); }
+/* canvas: the program's picture (UX_canvas), placed by the library (fit / zoom / pan) */
+.ux-canvas { display: block; box-sizing: content-box; position: relative; overflow: hidden; background-color: var(--ux-field); border: 1px var(--ux-border); }
+.ux-canvas-img { display: none; position: absolute; left: 0; top: 0; }
 
 /* scrollbars (overflow: auto / scroll) */
 scrollbarvertical { width: var(--ux-scrollbar); }
