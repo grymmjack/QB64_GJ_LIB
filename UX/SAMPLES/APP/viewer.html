@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>PICTURE VIEWER</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<style>
+  body { margin: 0; height: 100%; }
+  form { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 4px; }
+  .bar { display: flex; gap: 4px; flex: 0 0 auto; margin-bottom: 4px; }
+  .main { display: flex; gap: 4px; flex: 1 1 0; min-height: 0; }
+  .main .ux-browser, .main browser { width: 230px; flex: 0 0 auto; height: auto; }
+  .view { flex: 1 1 0; min-width: 0; display: flex; }
+  .view .ux-canvas, .view canvas { flex: 1 1 0; min-width: 0; }
+  .status { flex: 0 0 auto; margin-top: 4px; color: #8a8a8a; white-space: nowrap; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+  .row label { width: 6em; }
+  .row input[type=range] { flex: 1 1 0; }
+  .buttons { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+</style>
+</head><body>
+<!-- A standalone app (VIEWER.BAS): pick a picture in the browser, see it on a zoomable
+     canvas (the wheel zooms, the middle button pans), adjust it in a floating panel. -->
+<form id="VIEWER">
+  <div class="bar">
+    <button name="FILEB" menu="FILEMENU">FILE</button>
+    <button name="VIEWB" menu="VIEWMENU">VIEW</button>
+    <button name="ADJUSTB" title="BRIGHTNESS, CONTRAST, INVERT, GRAY">ADJUST</button>
+    <button name="ABOUTB">ABOUT</button>
+  </div>
+  <menu id="FILEMENU"><li name="OPENDIR">OPEN FOLDER...</li><li name="SAVEAS">SAVE ADJUSTED AS PNG</li><hr><li name="QUIT">QUIT</li></menu>
+  <menu id="VIEWMENU"><li name="FIT">FIT</li><li name="ONE">1:1</li><li name="TWO">2:1</li><hr><li type="checkbox" name="DETAILS">DETAILS LIST</li></menu>
+  <div class="main">
+    <browser name="FILES" accept=".png, .jpg, .jpeg, .bmp, .gif, .tga" places></browser>
+    <div class="view"><canvas name="PIC" width="400" height="300" zoom pixelated style="width: auto; height: auto;"></canvas></div>
+  </div>
+  <div class="status">{STATUS}</div>
+  <input type="hidden" name="STATUS" value="PICK A PICTURE">
+  <panel id="ADJUST" title="ADJUST" x="420" y="60" width="250" closed>
+    <div class="row"><label>BRIGHTNESS</label><input type="range" name="BRIGHT" min="-100" max="100" value="0"></div>
+    <div class="row"><label>CONTRAST</label><input type="range" name="CONTRAST" min="-100" max="100" value="0"></div>
+    <div class="row"><label><input type="checkbox" name="INVERT"> INVERT</label><label><input type="checkbox" name="GRAY"> GRAY</label></div>
+    <div class="buttons"><button name="RESETADJ">RESET</button></div>
+  </panel>
+  <dialog id="ABOUT" title="ABOUT" modal width="260">
+    <p>PICTURE VIEWER - A QB64_GJ_LIB UX SAMPLE: ONE HTML FORM, A FEW DOZEN LINES OF BASIC.</p>
+    <div class="buttons"><button action="close" name="OK">OK</button></div>
+  </dialog>
+</form>
+</body></html>

@@ -16,3 +16,10 @@ parts their look and behaviour), or load it with `UX_load%`.
 | `scroll-list.html` | A vertical scrolling list and a sideways scroll box |
 | `layout-flex.html` | Flex cases (grow, ratios, wrap, centring, space-between, column, min / max) and positioned boxes |
 | `layout-text.html` | Inline text: wrapping, alignment, ellipsis, text-transform, sizes, `pre` |
+
+## Programs
+
+| File | What it is |
+|------|-----------|
+| `DEMO.BAS` | A standalone program whose form (`plasma.html`) drives a live plasma |
+| `APP/VIEWER.BAS` + `APP/viewer.html` | A picture viewer app: a file BROWSER, a zoomable / pannable CANVAS, FILE / VIEW popup menus (a check item switches the browser to DETAILS), a floating ADJUST `<panel>` (brightness, contrast, invert, gray - live), a modal ABOUT `<dialog>`, a status line the program sets (`{STATUS}`). Build: `qb64pe -x -o viewer VIEWER.BAS` (after `native/build.sh`); `UX_APP_SHOT=file.png` takes a picture of the window after a second and quits |

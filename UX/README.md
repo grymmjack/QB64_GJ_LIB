@@ -135,7 +135,7 @@ those widgets.
 | `UX-HOST-DEFAULT.BM` | Host functions for a standalone program |
 | `native/` | The C++ side: `vendor.sh` (RmlUi at a pinned release), `build.sh` (the archive `libux_link.a` + `ux_link.bi`, which names it by absolute path - run it once per checkout), the wrapper `ux_rml.*` |
 | `docs/SUPPORT.md` | What HTML / CSS is supported, converted, drawn by UX or not supported |
-| `SAMPLES/` | Sample forms (each opens in a browser; `widgets.html` the M3 widgets, `windows.html` panels and dialogs); `DEMO.BAS`, a standalone program whose form drives a live plasma |
+| `SAMPLES/` | Sample forms (each opens in a browser; `widgets.html` the M3 widgets, `windows.html` panels and dialogs); `DEMO.BAS`, a standalone program whose form drives a live plasma; `APP/VIEWER.BAS`, a picture viewer app (browser, canvas, menus, a panel, a dialog) |
 | `BROWSER-KIT/` | `ux.css` + `ux.js` for designing forms in a browser |
 | `TOOLS/` | `ux-check`, `ux-gen` (below) |
 | `TEST/` | Headless tests: `TEST/run.sh [NAME...]` builds and runs them (each a `$CONSOLE:ONLY` program, exit code = failures). `UX-TEST.BAS` checks every sample against `TEST/golden/` (its RML exactly, its first frame within 0.2% of the pixels) and drives the samples with scripted input; after a change meant to alter them, `UX_TEST_UPDATE=1` rewrites the goldens - look at the PNGs before committing |
