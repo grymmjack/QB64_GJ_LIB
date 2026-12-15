@@ -1,0 +1,25 @@
+' QAGEN.BM - the form QAGEN's values (ux-gen --bm gen.html).
+' Generated: do not edit - run ux-gen again when the form changes. Needs QAGEN.BI.
+$INCLUDEONCE
+
+' the current form's values into v (UX_use the form first)
+SUB QAGEN_get (v AS QAGEN_VALUES)
+    v.COLOR_V = UX_get$(QAGEN_COLOR_V)
+    v.MODE = UX_get$(QAGEN_MODE)
+    v.NOTE = UX_get$(QAGEN_NOTE)
+    v.SPEED = UX_num#(QAGEN_SPEED)
+    v.MY_NAME = UX_get$(QAGEN_MY_NAME)
+    v.V2X = UX_num#(QAGEN_V2X)
+    v.WIDTH_V = UX_num#(QAGEN_WIDTH_V)
+END SUB
+
+' v's values into the current form (each one that differs is set)
+SUB QAGEN_put (v AS QAGEN_VALUES)
+    UX_set QAGEN_COLOR_V, v.COLOR_V
+    UX_set QAGEN_MODE, v.MODE
+    UX_set QAGEN_NOTE, v.NOTE
+    UX_setn QAGEN_SPEED, v.SPEED
+    UX_set QAGEN_MY_NAME, v.MY_NAME
+    UX_setn QAGEN_V2X, v.V2X
+    UX_setn QAGEN_WIDTH_V, v.WIDTH_V
+END SUB

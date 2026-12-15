@@ -83,6 +83,23 @@ Build after `native/build.sh`: `qb64pe -x -o ux-check UX-CHECK.BAS`, `qb64pe -x 
 - **`ux-gen --html SOURCE.bas [--kit DIR] > NAME.html`** - a source's `'$UX:INPUT` lines (or its
   `'$UX:FORM` block) as an HTML page with the browser kit linked: open it in a browser, restyle it,
   keep it beside the source as its sidecar.
+- **`ux-gen --bi FORM [--prefix P] > P.BI`**, **`ux-gen --bm FORM [--prefix P] > P.BM`** - a form's
+  values as QB64 code, so a typo in a name is a compile error, not a silent 0. FORM: an `.html`
+  form, or a source (its `'$UX:INPUT` lines / `'$UX:FORM` block / sidecar). `P.BI`: `CONST P_FORM_ID`,
+  a `CONST P_NAME = "NAME"` per value and `TYPE P_VALUES` (a `STRING` field per text / choice /
+  colour, `DOUBLE` per number / slider / checkbox); `P.BM`: `P_get v` (the current form -> `v`) and
+  `P_put v` (back). P: the form's id. A name that is a QB64 word gets `_V` (`COLOR` -> `COLOR_V`).
+  Include `P.BI` after `UX.BI` and `P.BM` after `UX.BM`; run ux-gen again when the form changes.
+  In code: `UX-GEN.BM`'s `UX_gen_bi$(prefix$, src$)` / `UX_gen_bm$` (the current form).
+
+```basic
+'$INCLUDE:'SETTINGS.BI'                 ' ux-gen --bi settings.html > SETTINGS.BI
+DIM v AS SETTINGS_VALUES
+f = UX_load%("settings.html")
+SETTINGS_get v: PRINT v.SPEED, v.TINT   ' typed, by name
+v.SPEED = 50: SETTINGS_put v
+'$INCLUDE:'SETTINGS.BM'                 ' ux-gen --bm settings.html > SETTINGS.BM
+```
 
 ## The host
 

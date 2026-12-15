@@ -1,9 +1,12 @@
-' ux-gen - forms from QB64 sources.
+' ux-gen - forms from QB64 sources, QB64 code from forms.
 '   ux-gen --html SOURCE.bas [--kit DIR] > SOURCE.html
 '       the source's '$UX:INPUT lines (or its '$UX:FORM block) as an HTML page with the
 '       browser kit linked: open it in a browser, restyle it, keep it as the sidecar.
 '       --kit: where ux.css / ux.js are (default: this library's BROWSER-KIT/)
-' (The .BI generator - a TYPE per form - comes later.)
+'   ux-gen --bi FORM [--prefix P] > P.BI      ux-gen --bm FORM [--prefix P] > P.BM
+'       a form's values as QB64 code (FORM: an .html form, or a source with '$UX lines /
+'       a sidecar): P.BI = a CONST per value's name + TYPE P_VALUES (STRING / DOUBLE
+'       fields), P.BM = P_get v (the current form -> v) / P_put v. P: the form's id.
 ' Build: qb64pe -x -o ux-gen UX-GEN.BAS (after ../native/build.sh)
 $CONSOLE:ONLY
 OPTION _EXPLICIT
@@ -11,19 +14,34 @@ OPTION _EXPLICIT
 ON ERROR GOTO toolErr
 
 DIM a AS STRING, i AS LONG, html AS INTEGER, file AS STRING, kit AS STRING, text AS STRING
-DIM title AS STRING, form AS STRING, notes AS STRING
+DIM title AS STRING, form AS STRING, notes AS STRING, code AS INTEGER, prefix AS STRING, f AS LONG, ext AS STRING
 FOR i = 1 TO _COMMANDCOUNT
     a = COMMAND$(i)
     SELECT CASE LCASE$(a)
         CASE "--html": html = -1
         CASE "--kit": i = i + 1: kit = COMMAND$(i)
+        CASE "--bi": code = 1
+        CASE "--bm": code = 2
+        CASE "--prefix": i = i + 1: prefix = COMMAND$(i)
         CASE "-h", "--help": usage: SYSTEM 0
         CASE ELSE: file = a
     END SELECT
 NEXT
-IF html = 0 THEN usage: PRINT "ux-gen: only --html so far": SYSTEM 2
+IF html = 0 AND code = 0 THEN usage: SYSTEM 2
 IF file = "" THEN usage: SYSTEM 2
 file = from_start$(file)
+IF code THEN ' the form's values as QB64 code
+    IF _FILEEXISTS(file) = 0 THEN PRINT "ux-gen: no file "; file: SYSTEM 2
+    _DEST _NEWIMAGE(640, 480, 32) ' (the form is laid out at this size: its values do not depend on it)
+    IF UX_start% = 0 THEN _DEST _CONSOLE: PRINT "ux-gen: "; UX_LAST_ERROR: SYSTEM 2
+    ext = LCASE$(MID$(file, _INSTRREV(file, ".") + 1))
+    IF ext = "bas" OR ext = "bi" OR ext = "bm" THEN f = UX_from_source%(file) ELSE f = UX_load%(file)
+    _DEST _CONSOLE
+    IF f = 0 THEN PRINT "ux-gen: "; file; ": "; UX_LAST_ERROR: SYSTEM 1
+    IF code = 1 THEN PRINT UX_gen_bi$(prefix, file); ELSE PRINT UX_gen_bm$(prefix, file);
+    UX_free
+    SYSTEM 0
+END IF
 text = UX_read_file$(file)
 IF LEN(UX_LAST_ERROR) THEN PRINT "ux-gen: "; UX_LAST_ERROR: SYSTEM 2
 ' the title: the file name up to its first dot
@@ -51,6 +69,8 @@ SYSTEM 2
 
 SUB usage
     PRINT "ux-gen --html SOURCE.bas [--kit DIR] > SOURCE.html - a source's '$UX:INPUT lines as an HTML page"
+    PRINT "ux-gen --bi FORM [--prefix P] > P.BI - a form's values: a CONST per name + TYPE P_VALUES"
+    PRINT "ux-gen --bm FORM [--prefix P] > P.BM - P_get v / P_put v (the current form <-> v)"
 END SUB
 
 FUNCTION quoted$ (s$)
@@ -76,3 +96,4 @@ END FUNCTION
 
 '$INCLUDE:'../UX.BM'
 '$INCLUDE:'../UX-HOST-DEFAULT.BM'
+'$INCLUDE:'../UX-GEN.BM'

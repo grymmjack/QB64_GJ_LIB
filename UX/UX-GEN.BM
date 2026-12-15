@@ -1,0 +1,155 @@
+$INCLUDEONCE
+' UX-GEN.BM - QB64 code for the current form's values: a .BI of CONSTs (each value's name)
+' and a TYPE (a field per value: STRING, or DOUBLE for a number / checkbox), a .BM of
+' SUBs that read the form into one and put one back. The ux-gen tool (TOOLS/UX-GEN.BAS)
+' prints them; a program includes the files it wrote:
+'     '$INCLUDE:'SETTINGS.BI'     ... UX_use f: SETTINGS_get v: PRINT v.SPEED
+'     '$INCLUDE:'SETTINGS.BM'
+' Include this file (after UX.BM) only in a program that generates code.
+
+' prefix$: the generated names' start (CONSTs prefix_NAME, TYPE prefix_VALUES, SUBs
+' prefix_get / prefix_put); "" = the form's id. src$: the form's file, for the header.
+FUNCTION UX_gen_bi$ (prefix$, src$)
+    DIM p AS STRING, o AS STRING, v AS STRING, i AS LONG, nm AS STRING, cur AS STRING, w AS LONG
+    p = UX_gen_prefix$(prefix$)
+    v = UX_values$
+    o = "' " + p + ".BI - the form " + UX_form_id$ + "'s values (ux-gen --bi " + UX_gen_file_name$(src$) + ")." + CHR$(10)
+    o = o + "' Generated: do not edit - run ux-gen again when the form changes. " + p + ".BM (ux-gen --bm)" + CHR$(10)
+    o = o + "' has " + p + "_get / " + p + "_put (the current form <-> a " + p + "_VALUES)." + CHR$(10)
+    o = o + "$INCLUDEONCE" + CHR$(10)
+    o = o + "CONST " + p + "_FORM_ID = " + CHR$(34) + UX_form_id$ + CHR$(34) + CHR$(10)
+    w = 0
+    FOR i = 1 TO UX_gen_count&(v)
+        w = _MAX(w, LEN(UX_gen_field$(UX_gen_name$(v, i))))
+    NEXT
+    FOR i = 1 TO UX_gen_count&(v)
+        nm = UX_gen_name$(v, i)
+        o = o + "CONST " + p + "_" + UX_gen_pad$(UX_gen_field$(nm), w) + " = " + CHR$(34) + nm + CHR$(34) + CHR$(10)
+    NEXT
+    o = o + "TYPE " + p + "_VALUES" + CHR$(10)
+    FOR i = 1 TO UX_gen_count&(v)
+        nm = UX_gen_name$(v, i)
+        cur = UX_get$(nm)
+        IF LEN(cur) > 40 THEN cur = LEFT$(cur, 37) + "..."
+        o = o + "    " + UX_gen_pad$(UX_gen_field$(nm), w) + " AS " + _IIF(UX_gen_numeric%(nm), "DOUBLE", "STRING") + " ' " + _IIF(LEN(cur), cur, CHR$(34) + CHR$(34)) + CHR$(10)
+    NEXT
+    o = o + "END TYPE" + CHR$(10)
+    UX_gen_bi$ = o
+END FUNCTION
+
+FUNCTION UX_gen_bm$ (prefix$, src$)
+    DIM p AS STRING, o AS STRING, v AS STRING, i AS LONG, nm AS STRING, fl AS STRING
+    p = UX_gen_prefix$(prefix$)
+    v = UX_values$
+    o = "' " + p + ".BM - the form " + UX_form_id$ + "'s values (ux-gen --bm " + UX_gen_file_name$(src$) + ")." + CHR$(10)
+    o = o + "' Generated: do not edit - run ux-gen again when the form changes. Needs " + p + ".BI." + CHR$(10)
+    o = o + "$INCLUDEONCE" + CHR$(10) + CHR$(10)
+    o = o + "' the current form's values into v (UX_use the form first)" + CHR$(10)
+    o = o + "SUB " + p + "_get (v AS " + p + "_VALUES)" + CHR$(10)
+    FOR i = 1 TO UX_gen_count&(v)
+        nm = UX_gen_name$(v, i): fl = UX_gen_field$(nm)
+        IF UX_gen_numeric%(nm) THEN
+            o = o + "    v." + fl + " = UX_num#(" + p + "_" + fl + ")" + CHR$(10)
+        ELSE
+            o = o + "    v." + fl + " = UX_get$(" + p + "_" + fl + ")" + CHR$(10)
+        END IF
+    NEXT
+    o = o + "END SUB" + CHR$(10) + CHR$(10)
+    o = o + "' v's values into the current form (each one that differs is set)" + CHR$(10)
+    o = o + "SUB " + p + "_put (v AS " + p + "_VALUES)" + CHR$(10)
+    FOR i = 1 TO UX_gen_count&(v)
+        nm = UX_gen_name$(v, i): fl = UX_gen_field$(nm)
+        IF UX_gen_numeric%(nm) THEN
+            o = o + "    UX_setn " + p + "_" + fl + ", v." + fl + CHR$(10)
+        ELSE
+            o = o + "    UX_set " + p + "_" + fl + ", v." + fl + CHR$(10)
+        END IF
+    NEXT
+    o = o + "END SUB" + CHR$(10)
+    UX_gen_bm$ = o
+END FUNCTION
+
+' the prefix: as given, else the form's id, else FORM - a QB64 name
+FUNCTION UX_gen_prefix$ (prefix$)
+    DIM p AS STRING
+    p = prefix$: IF p = "" THEN p = UX_form_id$
+    IF p = "" THEN p = "FORM"
+    UX_gen_prefix$ = UX_gen_ident$(p)
+END FUNCTION
+
+' a value's name as a field / CONST name: A-Z 0-9 _ (others become _), not starting with a
+' digit, a QB64 keyword given _V (COLOR -> COLOR_V: a field cannot be called COLOR)
+FUNCTION UX_gen_field$ (nm$)
+    DIM f AS STRING
+    f = UX_gen_ident$(nm$)
+    IF INSTR(UX_gen_keywords$, "@" + LCASE$(f) + "@") THEN f = f + "_V"
+    UX_gen_field$ = f
+END FUNCTION
+
+FUNCTION UX_gen_ident$ (s$)
+    DIM r AS STRING, i AS LONG, c AS STRING
+    r = UCASE$(s$)
+    FOR i = 1 TO LEN(r)
+        c = MID$(r, i, 1)
+        IF INSTR("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_", c) = 0 THEN MID$(r, i, 1) = "_"
+    NEXT
+    IF r = "" THEN r = "X"
+    IF INSTR("0123456789_", LEFT$(r, 1)) THEN r = "N" + r
+    UX_gen_ident$ = r
+END FUNCTION
+
+' TRUE when the value is a number (a slider, a number box, a checkbox ...)
+FUNCTION UX_gen_numeric% (nm$)
+    IF UX_alive% THEN UX_gen_numeric% = uxr_value_type(UX_FORMS(UX_CUR).id, nm$ + CHR$(0)) = 1
+END FUNCTION
+
+' the NAME=value lines: how many, the i-th's name
+FUNCTION UX_gen_count& (v$)
+    DIM n AS LONG, p AS LONG
+    p = 1
+    DO WHILE p <= LEN(v$)
+        n = n + 1
+        p = INSTR(p, v$, CHR$(10)): IF p = 0 THEN EXIT DO
+        p = p + 1
+    LOOP
+    UX_gen_count& = n
+END FUNCTION
+
+FUNCTION UX_gen_name$ (v$, i AS LONG)
+    DIM n AS LONG, p AS LONG, e AS LONG, l AS STRING
+    p = 1
+    DO WHILE p <= LEN(v$)
+        e = INSTR(p, v$, CHR$(10)): IF e = 0 THEN e = LEN(v$) + 1
+        n = n + 1
+        IF n = i THEN
+            l = MID$(v$, p, e - p)
+            IF INSTR(l, "=") THEN UX_gen_name$ = LEFT$(l, INSTR(l, "=") - 1) ELSE UX_gen_name$ = l
+            EXIT FUNCTION
+        END IF
+        p = e + 1
+    LOOP
+END FUNCTION
+
+FUNCTION UX_gen_pad$ (s$, w AS LONG)
+    UX_gen_pad$ = s$ + SPACE$(_MAX(0, w - LEN(s$)))
+END FUNCTION
+
+FUNCTION UX_gen_file_name$ (f$)
+    DIM i AS LONG
+    FOR i = LEN(f$) TO 1 STEP -1
+        IF MID$(f$, i, 1) = "/" OR MID$(f$, i, 1) = "\" THEN EXIT FOR
+    NEXT
+    UX_gen_file_name$ = MID$(f$, i + 1)
+END FUNCTION
+
+' QB64's own words a name cannot be (lower case, @-separated)
+FUNCTION UX_gen_keywords$
+    STATIC k AS STRING
+    IF LEN(k) THEN UX_gen_keywords$ = k: EXIT FUNCTION
+    k = "@abs@absolute@access@alias@and@any@append@as@asc@atn@base@beep@binary@bload@bsave@byval@call@calls@case@cdbl@cdecl@chain@chdir@chr@cint@circle@clear@clng@close@cls@color@com@command@common@console@const@cos@csng@csrlin@customtype@cvd@cvdmbf@cvi@cvl@cvs@cvsmbf"
+    k = k + "@data@date@declare@def@defdbl@defint@deflng@defsng@defstr@dim@do@double@draw@dynamic@else@elseif@end@endif@environ@eof@eqv@erase@erdev@erl@err@error@everycase@exit@exp@field@fileattr@files@fix@fn@for@fre@free@freefile@function@get@gosub@goto@hex@if@imp@inkey@inp@input@instr@int@integer@interrupt@interruptx@ioctl@is"
+    k = k + "@key@kill@lbound@lcase@left@len@let@library@line@list@loc@locate@lock@lof@log@long@loop@lpos@lprint@lset@ltrim@mid@mkd@mkdir@mkdmbf@mki@mkl@mks@mksmbf@mod@name@next@not@oct@off@on@only@open@option@or@out@output@paint@palette@pcopy@peek@pen@play@pmap@point@poke@pos@preset@print@pset@put"
+    k = k + "@random@randomize@read@redim@rem@reset@restore@resume@return@right@rmdir@rnd@rset@rtrim@run@sadd@screen@seek@seg@select@setmem@sgn@shared@shell@signal@sin@single@sleep@smooth@sound@space@spc@sqr@static@step@stick@stop@str@stretch@strig@string@sub@swap@system@tab@tan@then@time@timer@to@troff@tron@type"
+    k = k + "@ubound@ucase@uevent@unlock@until@using@val@varptr@varseg@view@wait@wend@while@width@window@write@xor@"
+    UX_gen_keywords$ = k
+END FUNCTION
