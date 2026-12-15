@@ -76,14 +76,20 @@ FUNCTION UXI_label$ (n AS LONG)
     IF n >= 1 THEN UXI_label$ = UXI_field$(UXI_line$(UXI.tree, n), 3)
 END FUNCTION
 
-' the target's element under its point x, y (0 = none)
+' the target's element under its point x, y (0 = none): the deepest visible one whose box
+' holds it (the last in the depth-first list) - from the tree, so what the list shows
 FUNCTION UXI_at& (x AS LONG, y AS LONG)
-    DIM keep AS LONG
-    IF UXI.target <= 0 THEN EXIT FUNCTION
-    keep = UX_CUR
-    UX_use UXI.target
-    UXI_at& = UX_el_at&(x, y)
-    IF keep > 0 THEN UX_use keep
+    DIM n AS LONG, ln AS STRING, bx AS LONG, by AS LONG, r AS LONG
+    n = 0
+    DO
+        n = n + 1: ln = UXI_line$(UXI.tree, n)
+        IF LEN(ln) = 0 THEN EXIT DO
+        IF UXI_field$(ln, 8) = "1" THEN
+            bx = VAL(UXI_field$(ln, 4)): by = VAL(UXI_field$(ln, 5))
+            IF x >= bx _ANDALSO y >= by _ANDALSO x < bx + VAL(UXI_field$(ln, 6)) _ANDALSO y < by + VAL(UXI_field$(ln, 7)) THEN r = n
+        END IF
+    LOOP
+    UXI_at& = r
 END FUNCTION
 
 SUB UXI_pick (x AS LONG, y AS LONG)
@@ -105,7 +111,7 @@ FUNCTION UXI_html$
     h = "<style>form { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 4px; }" + _
         " .ux-list { height: auto; }" + _
         " .row { display: flex; flex-direction: row; align-items: center; margin-top: 3px; flex: 0 0 auto; }" + _
-        " .row input { flex: 1 1 0; width: 1px; margin-right: 3px; } .row button { padding: 1px 5px; margin-left: 2px; }" + _
+        " .row .fld { flex: 1 1 0; width: 1px; margin-right: 3px; } .row button { padding: 1px 5px; margin-left: 2px; }" + _
         " .row label { width: auto; margin-right: 6px; } .hd { flex: 0 0 auto; margin-top: 3px; }" + _
         " .msg { white-space: nowrap; overflow: hidden; }</style>"
     h = h + "<form id='UXINSPECT'><label class='hd'>ELEMENTS</label>"
@@ -135,8 +141,8 @@ FUNCTION UXI_html$
         h = h + "<option value='" + UXI_esc$(UXI_field$(ln, 1)) + "'>" + UXI_esc$(k + UXI_field$(ln, 1) + ": " + UXI_field$(ln, 2)) + "</option>"
     LOOP
     h = h + "</select>"
-    h = h + "<div class='row'><input type='text' name='PNAME' placeholder='property' status='A CSS PROPERTY'>" + _
-            "<input type='text' name='PVAL' placeholder='value' status='ITS VALUE - ENTER SETS IT'>" + _
+    h = h + "<div class='row'><input type='text' class='fld' name='PNAME' placeholder='property' status='A CSS PROPERTY'>" + _
+            "<input type='text' class='fld' name='PVAL' placeholder='value' status='ITS VALUE - ENTER SETS IT'>" + _
             "<button id='SET' status='SET IT ON THE PICKED ELEMENT, LIVE'>SET</button>" + _
             "<button id='CLEAR' status='TAKE AWAY THE VALUE SET ON THE ELEMENT ITSELF'>CLEAR</button></div>"
     h = h + "<div class='row'><span class='msg'>{STATUS}</span></div>"

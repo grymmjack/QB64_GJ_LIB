@@ -51,6 +51,8 @@ it knows about the program that uses it.
 | `UX_run%(file$)` | A modal dialog: its form in a window of its own (a title bar from the form's `title` / the page's `<title>` to move it by; x = `UX_CLOSED`, Esc = `UX_CANCEL`), the screen behind kept. `UX_OK` / `UX_CANCEL` / `UX_CLOSED` (0 = did not load); the form stays current so its values can be read, then `UX_free` |
 | `UX_result%` | 0 while open, else what `UX_run%` would return |
 | `UX_let n$, v$`, `UX_let_get$(n$, found%)` | The program's own variables, which the default host answers from |
+| `UX_focus%(sel$)`, `UX_focused$`, `UX_typing%`, `UX_blur` | Give an element the keyboard (an id, else a CSS selector; TRUE when it has it); the name of the one that has it (its `name=`, a LIST's / TABLE's / TREE's name, else its id); a text field or a list has it; let go of it |
+| `UX_tree$`, `UX_el_at&(x, y)`, `UX_el_props$(n, every%)`, `UX_el_set%(n, prop$, value$)`, `UX_el_rml$(n)` | Devtools on the current form: its elements numbered depth-first from 1, a line each (`n` TAB depth TAB `tag#id.class[name=]` TAB x y w h TAB visible); the one under a point; element n's styles A-Z (`name` TAB value TAB `L` its own - a rule for it or set on it -, `C` inherited, `D` the default when `every%`); a style set live (`""` takes it away; FALSE = not a value for it); its inner RML. `UX-INSPECT.BI/BM` builds an inspector on them (below) |
 
 ## A form in a QB64 source
 
@@ -133,6 +135,7 @@ those widgets.
 |------|----------|
 | `UX.BI` / `UX.BM` | The QB64 API (`UX_`) |
 | `UX-HOST-DEFAULT.BM` | Host functions for a standalone program |
+| `UX-INSPECT.BI` / `.BM` | The inspector (`UXI_`): a form of its own for another form - its elements (a click on the form picks one: `UXI_pick`), the picked one's box and styles, a style set live (NAME + VALUE + SET / Enter, CLEAR). The host draws both forms, routes the mouse and keys (`UXI_key%` first for Enter), calls `UXI_tick` each frame and outlines `UXI_box%` of `UXI.sel` / `UXI_at&` over the target. Test `UX-INSPECT` |
 | `native/` | The C++ side: `vendor.sh` (RmlUi at a pinned release), `build.sh` (the archive `libux_link.a` + `ux_link.bi`, which names it by absolute path - run it once per checkout), the wrapper `ux_rml.*` |
 | `docs/SUPPORT.md` | What HTML / CSS is supported, converted, drawn by UX or not supported |
 | `SAMPLES/` | Sample forms (each opens in a browser; `widgets.html` the M3 widgets, `windows.html` panels and dialogs); `DEMO.BAS`, a standalone program whose form drives a live plasma; `APP/VIEWER.BAS`, a picture viewer app (browser, canvas, menus, a panel, a dialog) |
