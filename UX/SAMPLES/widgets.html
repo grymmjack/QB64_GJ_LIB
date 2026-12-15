@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>WIDGETS</title>
+<link rel="stylesheet" href="../BROWSER-KIT/ux.css">
+<script src="../BROWSER-KIT/ux.js" defer></script>
+<style>
+  form { width: 470px; padding: 6px; }
+  h2 { margin: 6px 0 3px 0; }
+  .cols { display: flex; gap: 8px; }
+  .col { flex: 1 1 0; min-width: 0; }
+  .row { display: flex; gap: 6px; align-items: center; margin: 3px 0; }
+  .lists { display: flex; gap: 6px; }
+  .lists > div.ux-list, .lists > select { flex: 1 1 0; min-width: 0; }
+  tree, .ux-tree { height: 92px; }
+  table { width: 100%; }
+</style>
+</head><body>
+<!-- The M3 widgets gallery.html does not show: tooltips, menus, LIST, TABLE, TREE, CANVAS,
+     BROWSER (the spinner, colour, file / folder and key fields are in gallery.html).
+     A program fills the canvas with UX_canvas "PREVIEW", img&. -->
+<form id="WIDGETS" title="M3 WIDGETS">
+ <div class="cols">
+  <div class="col">
+   <h2>TIPS + MENUS</h2>
+   <div class="row">
+    <button name="HELP" title="A TOOLTIP&#10;ON TWO LINES">HOVER</button>
+    <button name="EDITB" menu="EDIT">EDIT</button>
+    <span contextmenu="EDIT" title="RIGHT-CLICK FOR THE MENU">RIGHT-CLICK</span>
+   </div>
+   <menu id="EDIT">
+    <li name="UNDO" shortcut="CTRL+Z">UNDO</li><li name="REDO" shortcut="CTRL+Y">REDO</li><hr>
+    <li type="checkbox" name="SNAP" checked>SNAP</li>
+    <li type="radio" name="MODE" value="DRAW" checked>DRAW</li><li type="radio" name="MODE" value="ERASE">ERASE</li>
+    <menu label="MORE"><li name="ABOUT">ABOUT</li></menu>
+   </menu>
+   <h2>LISTS</h2>
+   <div class="lists">
+    <select name="TOOL" size="4"><option>BRUSH</option><option selected>LINE</option><option>RECT</option><option>FILL</option><option>TEXT</option></select>
+    <select name="TAGS" multiple size="4"><optgroup label="KIND"><option selected>SPRITE</option><option>TILE</option></optgroup><option selected>UI</option><option>FONT</option></select>
+   </div>
+   <h2>TREE</h2>
+   <tree name="NODE">
+    <node label="ASSETS" open><node label="ICONS"><node value="i16">16 PX</node><node value="i32">32 PX</node></node><node selected>PALETTES</node></node>
+    <node label="SAMPLES"><node>PLASMA</node><node>GALLERY</node></node>
+    <node>README</node>
+   </tree>
+  </div>
+  <div class="col">
+   <h2>TABLE</h2>
+   <table name="LAYER" sortable resizable>
+    <thead><tr><th>LAYER</th><th>OPACITY</th></tr></thead>
+    <tbody><tr><td>SKY</td><td>100</td></tr><tr><td>HILLS</td><td>80</td></tr><tr><td>TREES</td><td>65</td></tr></tbody>
+   </table>
+   <h2>CANVAS</h2>
+   <canvas name="PREVIEW" width="214" height="64" zoom pixelated title="WHEEL: ZOOM, MIDDLE: PAN"></canvas>
+   <h2>BROWSER</h2>
+   <browser name="FILE" path="." accept=".png" style="width: 100%; height: 96px;"></browser>
+  </div>
+ </div>
+</form>
+</body></html>

@@ -364,6 +364,56 @@
     for (const el of form.querySelectorAll("[on-change]")) el.addEventListener("change", () => { runStatements(el, "on-change"); collect(); refresh(); });
     for (const c of form.querySelectorAll("canvas")) { c.width = c.getAttribute("width") || 64; c.height = c.getAttribute("height") || 64; }
 
+    // popup menus: menu="ID" opens <menu id> under the element, contextmenu="ID" at the mouse;
+    // an item: CLICK (check / radio items flip), a click outside or Esc closes it
+    const closeMenus = () => { for (const m of form.querySelectorAll("menu[id].ux-open")) m.classList.remove("ux-open"); };
+    const openMenu = (m, x, y) => { closeMenus(); m.style.left = x + "px"; m.style.top = y + "px"; m.classList.add("ux-open"); };
+    for (const m of form.querySelectorAll("menu[id]")) document.body.appendChild(m); // (positioned in the page)
+    document.addEventListener("click", (e) => {
+      const o = e.target.closest && e.target.closest("[menu]");
+      const m = o && document.getElementById(o.getAttribute("menu"));
+      if (m) { const r = o.getBoundingClientRect(); openMenu(m, r.left + scrollX, r.bottom + scrollY); e.stopPropagation(); return; }
+      const li = e.target.closest && e.target.closest("menu[id] li");
+      if (li && !li.hasAttribute("disabled")) {
+        const ty = li.getAttribute("type"), nm = (li.getAttribute("name") || li.textContent.trim()).toUpperCase();
+        if (ty === "checkbox") li.toggleAttribute("checked");
+        if (ty === "radio") for (const r of li.closest("menu[id]").querySelectorAll("li[type=radio]")) r.toggleAttribute("checked", r === li || (r.getAttribute("name") !== li.getAttribute("name") && r.hasAttribute("checked")));
+        log("CLICK", nm, ty ? "= " + (ty === "radio" ? li.getAttribute("value") : li.hasAttribute("checked") ? "-1" : "0") : "");
+      }
+      if (!(e.target.closest && e.target.closest("menu[id] menu[label]"))) closeMenus();
+    });
+    document.addEventListener("contextmenu", (e) => {
+      const o = e.target.closest && e.target.closest("[contextmenu]");
+      const m = o && document.getElementById(o.getAttribute("contextmenu"));
+      if (m) { e.preventDefault(); openMenu(m, e.pageX + 1, e.pageY + 1); }
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenus(); });
+    // TREE: a click on a node chooses it (a branch: opens / closes too)
+    for (const t of form.querySelectorAll("tree")) {
+      t.addEventListener("click", (e) => {
+        const n = e.target.closest("node"); if (!n) return;
+        if (n.querySelector(":scope > node")) n.toggleAttribute("open");
+        for (const x of t.querySelectorAll("node.ux-sel")) x.classList.remove("ux-sel");
+        n.classList.add("ux-sel");
+        log("CHANGE", (t.getAttribute("name") || "TREE").toUpperCase(), "= " + (n.getAttribute("value") || n.getAttribute("label") || n.textContent.trim()));
+      });
+      const s0 = t.querySelector("node[selected]"); if (s0) s0.classList.add("ux-sel");
+    }
+    // TABLE sortable: a click on a header sorts by it (again: the other way)
+    for (const tb of form.querySelectorAll("table[sortable]")) {
+      for (const th of tb.querySelectorAll("th")) th.addEventListener("click", () => {
+        const col = th.cellIndex, desc = th.dataset.dir === "asc";
+        for (const h of tb.querySelectorAll("th")) delete h.dataset.dir;
+        th.dataset.dir = desc ? "desc" : "asc";
+        for (const body of tb.tBodies) {
+          const rows = Array.from(body.rows);
+          rows.sort((a, b) => { const x = a.cells[col]?.textContent.trim() || "", y = b.cells[col]?.textContent.trim() || "";
+            const c = (isNaN(x) || isNaN(y)) ? x.localeCompare(y) : x - y; return desc ? -c : c; });
+          for (const r of rows) body.appendChild(r);
+        }
+      });
+    }
+
     findTemplates();
     collect();
     for (const el of named("input, select, textarea")) {

@@ -359,11 +359,12 @@ static std::string home_dir() {
     if (!h || !*h) h = std::getenv("USERPROFILE");
     return h ? h : "";
 }
-static std::string norm_path(std::string p) { // absolute, "/" separators, no trailing "/" (but the root's)
-    if (p.empty()) return p;
-    if (p[0] == '~') p = home_dir() + p.substr(1);
+static std::string norm_path(std::string p, const std::string& base = "") { // absolute (a relative one from base,
+    if (p.empty()) return p;                                                  // else the working folder), "/"
+    if (p[0] == '~') p = home_dir() + p.substr(1);                            // separators, no trailing "/" (but the root's)
     std::error_code ec;
     std::filesystem::path fp(p);
+    if (!fp.is_absolute() && !base.empty()) fp = std::filesystem::path(base) / fp;
     if (!fp.is_absolute()) { auto a = std::filesystem::absolute(fp, ec); if (!ec) fp = a; }
     std::string r = fp.lexically_normal().generic_string();
     while (r.size() > 1 && r.back() == '/' && !(r.size() == 3 && r[1] == ':')) r.pop_back();
@@ -421,7 +422,7 @@ static bool is_picture(const std::string& ext) {
 }
 // to another folder (a click on a crumb / place / the up button / a folder; Backspace): OPEN
 static void browser_go(Events* E, Rml::Element* b, const std::string& path, bool tell) {
-    std::string p = norm_path(path);
+    std::string p = norm_path(path, attr(b, "data-path")); // (a relative one: from the folder shown)
     if (!is_dir(p) || p == attr(b, "data-path")) return;
     b->SetAttribute("data-path", p);
     if (tell) { Event x; x.kind = EV_OPEN; x.target = target_of(b); x.value = p; E->queue.push_back(x); }
@@ -435,7 +436,12 @@ static void browser_fill(int id, Rml::Element* b) {
         std::vector<std::string> on = split_bar(v);
         if (!on.empty() && !on[0].empty()) { std::string pp = parent_path(norm_path(on[0])); if (is_dir(pp)) b->SetAttribute("data-path", pp); }
     }
-    std::string path = norm_path(attr(b, "data-path"));
+    std::string path = attr(b, "data-path");
+    if (!b->HasAttribute("data-filled")) { // the first time: a relative path= is from the form's folder
+        Rml::ElementDocument* d = b->GetOwnerDocument();
+        std::string url = d ? d->GetSourceURL() : "";
+        path = norm_path(path.empty() ? "." : path, url.empty() ? "" : std::filesystem::path(url).parent_path().generic_string());
+    } else path = norm_path(path);
     if (!is_dir(path)) { std::error_code ec; path = norm_path(std::filesystem::current_path(ec).generic_string()); } // (none / gone: here)
     if (path != attr(b, "data-path")) b->SetAttribute("data-path", path);
     std::string view = attr(b, "data-view"), sort = attr(b, "data-sort"), accept = attr(b, "data-accept");

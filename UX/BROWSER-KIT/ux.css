@@ -86,6 +86,38 @@ tab.ux-active { display: block; }
 canvas { background: repeating-conic-gradient(var(--ux-checker-a) 0 25%, var(--ux-checker-b) 0 50%) 0 0 / 16px 16px; image-rendering: pixelated; }
 img { image-rendering: pixelated; }
 
+/* popup menus: <menu id> hidden until menu= (a click) / contextmenu= (a right-click) opens it */
+menu[id] { display: none; position: absolute; z-index: 100; margin: 0; padding: 2px 0; list-style: none; min-width: 10em;
+  background: var(--ux-bg); border: 1px solid var(--ux-border); }
+menu[id].ux-open { display: block; }
+menu[id] li, menu[id] menu[label] { display: block; padding: 1px 8px 1px 18px; position: relative; white-space: nowrap; }
+menu[id] li:hover { background: var(--ux-accent); color: var(--ux-accent-fg); }
+menu[id] li[disabled] { color: var(--ux-dim); background: transparent; }
+menu[id] li[shortcut]::after { content: attr(shortcut); float: right; margin-left: 2em; color: var(--ux-dim); }
+menu[id] li[type=checkbox][checked]::before { content: "\221A"; position: absolute; left: 5px; }
+menu[id] li[type=radio][checked]::before { content: "\2022"; position: absolute; left: 6px; }
+menu[id] hr { margin: 2px 4px; border: 0; border-top: 1px solid var(--ux-border); }
+menu[id] menu[label] { margin: 0; list-style: none; }
+menu[id] menu[label]::before { content: attr(label) " \25BA"; }
+menu[id] menu[label] > li { display: none; }
+menu[id] menu[label]:hover > li { display: block; }
+
+/* LIST (<select size> / multiple), TABLE, TREE (<tree><node label open selected>) */
+select[size], select[multiple] { background: var(--ux-field); }
+table[sortable] th { cursor: pointer; }
+tree { display: block; overflow: auto; background: var(--ux-field); border: 1px solid var(--ux-border); padding: 1px 0; }
+node { display: block; padding-left: 14px; white-space: nowrap; cursor: default; }
+tree > node { padding-left: 4px; }
+node > node { display: none; }
+node[open] > node { display: block; }
+node[label]::before { content: "\25BA  " attr(label); }
+node[label][open]::before { content: "\25BC  " attr(label); }
+node.ux-sel:not([label]), node.ux-sel[label]::before { background: var(--ux-accent); color: var(--ux-accent-fg); }
+
+/* BROWSER: the library lists the folder; here, a box saying so */
+browser { display: block; width: 28em; height: 16em; background: var(--ux-field); border: 1px solid var(--ux-border); }
+browser::before { content: "FILE BROWSER: " attr(path) " (" attr(accept) ")"; display: block; padding: 4px; color: var(--ux-dim); }
+
 /* hidden by show-if (takes no space) */
 .ux-hidden { display: none !important; }
 
