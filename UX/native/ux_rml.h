@@ -119,6 +119,7 @@ const char* uxr_event_label(int32_t id);                // ASK: the control's la
 void uxr_form_value_keys(int32_t id, int32_t on);       // wheel steps, middle-click resets, double-click asks
 void uxr_form_answer(int32_t id, const char* v);        // the answer to the last ASK
 const char* uxr_form_random_values(int32_t id, double amount, int32_t seed); // RANDOMIZE: NAME=value lines (amount 0..1)
+const char* uxr_form_choices(int32_t id, const char* name); // a select's / radio group's values, one a line ("" = neither)
 int32_t uxr_form_result(int32_t id);                    // 0 open, 1 submitted, 2 cancelled, 3 closed
 
 #ifdef __cplusplus

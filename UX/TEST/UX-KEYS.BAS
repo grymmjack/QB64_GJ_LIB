@@ -131,6 +131,15 @@ uxr_form_wheel id, 1, 0: frames 1
 check "the wheel steps past the ALIEN header: DESERT -> ICE", txt("climate") = "ICE", txt("climate")
 uxr_form_wheel id, -1, 0: frames 1
 check "and back past it: DESERT", txt("climate") = "DESERT", txt("climate")
+check "uxr_form_choices$: the options, not the headers", uxr_form_choices$(id, "CLIMATE" + CHR$(0)) = "TEMPERATE" + CHR$(10) + "DESERT" + CHR$(10) + "ICE" + CHR$(10), uxr_form_choices$(id, "CLIMATE" + CHR$(0))
+
+' -- a radio group's choices
+html = "<input type=radio name=ALIGN value=LEFT checked><input type=radio name=ALIGN value=MIDDLE><input type=radio name=ALIGN value=RIGHT><input type=range name=LEVEL>"
+id = uxr_form_new(400, 300)
+IF uxr_form_load_html(id, html + CHR$(0), "." + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+frames 2
+check "uxr_form_choices$ of a radio group: its values in order", uxr_form_choices$(id, "align" + CHR$(0)) = "LEFT" + CHR$(10) + "MIDDLE" + CHR$(10) + "RIGHT" + CHR$(10), uxr_form_choices$(id, "align" + CHR$(0))
+check "uxr_form_choices$ of a slider: none", uxr_form_choices$(id, "LEVEL" + CHR$(0)) = "", uxr_form_choices$(id, "LEVEL" + CHR$(0))
 
 DO: l = uxr_log$: IF LEN(l) = 0 THEN EXIT DO
     PRINT "LOG: "; l

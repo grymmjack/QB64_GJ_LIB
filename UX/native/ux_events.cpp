@@ -452,6 +452,30 @@ static bool random_off(Rml::Element* e, Rml::Element* doc) {
         if (lower(attr(s, "random")) == "off" || lower(attr(s, "random")) == "no") return true;
     return false;
 }
+// The choices of the value named name (as the form gives it outward): a select's options
+// (not disabled - an optgroup header is one), a radio group's values; one a line, in the
+// form's order. "" when it is neither.
+const char* uxr_form_choices(int32_t id, const char* name) {
+    auto it = all.find(id);
+    if (it == all.end() || !it->second->doc || !name) return ret("");
+    Rml::ElementDocument* doc = it->second->doc;
+    std::string want = lower(name), out;
+    Rml::ElementList els;
+    doc->GetElementsByTagName(els, "select");
+    for (Rml::Element* e : els) {
+        if (lower(ux_outer_name(binding(e))) != want) continue;
+        auto* sel = dynamic_cast<Rml::ElementFormControlSelect*>(e);
+        if (!sel) continue;
+        for (int i = 0; i < sel->GetNumOptions(); i++) { Rml::Element* o = sel->GetOption(i); if (o && !o->HasAttribute("disabled")) out += attr(o, "value") + "\n"; }
+        return ret(out);
+    }
+    els.clear();
+    doc->GetElementsByTagName(els, "input");
+    for (Rml::Element* e : els)
+        if (lower(attr(e, "type")) == "radio" && lower(ux_outer_name(binding(e))) == want) out += attr(e, "value") + "\n";
+    return ret(out);
+}
+
 static std::string hex2(int v) { char b[4]; snprintf(b, sizeof b, "%02X", std::clamp(v, 0, 255)); return b; }
 
 const char* uxr_form_random_values(int32_t id, double amount, int32_t seed) {

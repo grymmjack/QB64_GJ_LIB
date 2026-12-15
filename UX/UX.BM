@@ -717,6 +717,12 @@ FUNCTION UX_random_values$ (amount!, seed&)
 END FUNCTION
 
 ' NAME=value lines (as UX_values$ gives them) set into the form
+' the choices of value n$ - a dropdown's options, a radio group's values - one a line in
+' the form's order ("" = it is neither)
+FUNCTION UX_choices$ (n$)
+    IF UX_alive% THEN UX_choices$ = uxr_form_choices$(UX_FORMS(UX_CUR).id, n$ + CHR$(0))
+END FUNCTION
+
 SUB UX_set_values (s$)
     DIM p AS LONG, e AS LONG, l AS STRING, q AS LONG
     p = 1

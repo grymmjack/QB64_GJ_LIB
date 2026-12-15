@@ -84,6 +84,7 @@ DECLARE LIBRARY "native/ux_rml"
     SUB uxr_form_value_keys (BYVAL id AS LONG, BYVAL keysOn AS LONG)
     SUB uxr_form_answer (BYVAL id AS LONG, v AS STRING)
     FUNCTION uxr_form_random_values$ (BYVAL id AS LONG, BYVAL amount AS DOUBLE, BYVAL seed AS LONG)
+    FUNCTION uxr_form_choices$ (BYVAL id AS LONG, nm AS STRING)
     FUNCTION uxr_form_result& (BYVAL id AS LONG)
 END DECLARE
 ' The archive itself, by absolute path: native/build.sh writes this file.
