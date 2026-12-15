@@ -410,9 +410,13 @@ struct Parser {
             size_t e = s.find('<', i + 1);
             if (s[i] != '<') e = s.find('<', i);
             if (e == std::string::npos) e = s.size();
-            auto n = std::make_unique<Node>();
-            n->text = true; n->line = line; n->data = entities(s.substr(i, e - i));
+            std::string piece = entities(s.substr(i, e - i));
+            int ln = line;
             adv(e - i);
+            Node* p = open.back(); // a '<' that starts no tag ({A <> B}, a < b) is text: one node with what came before
+            if (!p->kids.empty() && p->kids.back()->text) { p->kids.back()->data += piece; continue; }
+            auto n = std::make_unique<Node>();
+            n->text = true; n->line = ln; n->data = piece;
             add(std::move(n));
         }
         return root;
