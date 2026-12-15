@@ -516,7 +516,7 @@ const char* uxr_value_name(int32_t id, int32_t i) {
     if (!m || i < 1 || i > (int32_t)m->order.size()) return "";
     const std::string& k = m->order[i - 1];
     auto sp = m->spellings.find(k);
-    return ret((sp != m->spellings.end() && !sp->second.empty()) ? *sp->second.begin() : k);
+    return ret(ux_outer_name((sp != m->spellings.end() && !sp->second.empty()) ? *sp->second.begin() : k));
 }
 
 int32_t uxr_value_type(int32_t id, const char* name) {
@@ -584,7 +584,7 @@ const char* uxr_value_changed(int32_t id) {
     if (m && !m->changed.empty()) {
         std::string k = m->changed.front(); m->changed.pop_front();
         auto sp = m->spellings.find(k);
-        return ret((sp != m->spellings.end() && !sp->second.empty()) ? *sp->second.begin() : k);
+        return ret(ux_outer_name((sp != m->spellings.end() && !sp->second.empty()) ? *sp->second.begin() : k));
     }
     return ret("");
 }

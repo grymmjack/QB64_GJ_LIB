@@ -16,6 +16,7 @@ Rml::Context* form_context(int id);
 
 // conversion (ux_convert.cpp), the default sheet (ux_sheet.cpp)
 std::string ux_name(const std::string& basic_name);  // a BASIC name -> an RmlUi variable name
+std::string ux_outer_name(const std::string& n);     // and back: what the program sees (SIZE, not SIZE_)
 std::string convert_html(const std::string& html, const std::string& base_dir);
 const char* ux_default_sheet();
 

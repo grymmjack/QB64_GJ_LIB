@@ -40,6 +40,10 @@ bool host_known(int kind, const std::string& name);
 
 // ------------------------------------------------------------------ names
 // a BASIC name -> an RmlUi variable name: letters, digits, _ ; type sigils dropped
+static bool rml_reserved(const std::string& lower_name) { // names RmlUi's data expressions keep for themselves
+    static const std::set<std::string> reserved = {"it", "it_index", "ev", "true", "false", "size", "literal"};
+    return reserved.count(lower_name) != 0;
+}
 std::string ux_name(const std::string& in) {
     std::string r;
     for (char c : in) {
@@ -48,10 +52,17 @@ std::string ux_name(const std::string& in) {
         else r += '_';
     }
     if (r.empty() || !std::isalpha((unsigned char)r[0])) r = "v" + r;
-    static const std::set<std::string> reserved = {"it", "it_index", "ev", "true", "false", "size", "literal"}; // RmlUi's
     std::string l; for (char c : r) l += (char)std::tolower((unsigned char)c);
-    if (reserved.count(l)) r += "_";
+    if (rml_reserved(l)) r += "_";
     return r;
+}
+
+// the name a program sees for a store name: a reserved word's "_" taken off again
+// (a form's SIZE is size_ inside RmlUi, SIZE to the program)
+std::string ux_outer_name(const std::string& n) {
+    if (n.size() < 2 || n.back() != '_') return n;
+    std::string l; for (size_t i = 0; i + 1 < n.size(); i++) l += (char)std::tolower((unsigned char)n[i]);
+    return rml_reserved(l) ? n.substr(0, n.size() - 1) : n;
 }
 
 static std::string lower(std::string s) { for (auto& c : s) c = (char)std::tolower((unsigned char)c); return s; }
