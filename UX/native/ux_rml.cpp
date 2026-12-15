@@ -712,6 +712,12 @@ void uxr_form_blur(int32_t id) {
     Rml::Element* e = f->ctx->GetFocusElement();
     if (e && e != f->doc && e != f->ctx->GetRootElement()) e->Blur();
 }
+int32_t uxr_form_focus(int32_t id, const char* eid) {
+    Form* f = form(id); if (!f || !f->doc || !eid || !*eid) return 0;
+    Rml::Element* e = find_el(f, eid); if (!e) return 0;
+    e->Focus();
+    return f->ctx->GetFocusElement() == e ? 1 : 0;
+}
 const char* uxr_cursor(void) { return cursor_name.c_str(); }
 void uxr_clipboard_in(const char* t) { clip_in = t ? t : ""; }
 const char* uxr_clipboard_out(void) { std::string c = clip_out; clip_out.clear(); return ret(c); }

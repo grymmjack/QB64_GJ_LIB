@@ -72,6 +72,9 @@ check "a text field with focus is typing", UX_typing%, ""
 k = UX_key%(98): k = UX_key%(-98)
 UX_blur
 check "UX_blur: not typing, the edit is a CHANGE", UX_typing% = 0 AND INSTR(polled_all$, "|" + _TRIM$(STR$(UX_EV_CHANGE)) + " TAG ab") > 0, UX_get$("TAG")
+check "UX_focus%: the text field takes the keyboard again", UX_focus%("nm") AND UX_typing%, ""
+UX_blur
+check "UX_focus% of no such element: FALSE", UX_focus%("no-such-id") = 0 AND UX_typing% = 0, ""
 click "go"
 check "a plain button -> CLICK GO", polled$ = "CLICK GO", ""
 check "still open", UX_result% = 0, ""

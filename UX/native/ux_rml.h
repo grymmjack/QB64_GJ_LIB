@@ -40,6 +40,7 @@ int32_t uxr_form_hovering(int32_t id);          // 1 = the mouse is over an elem
 int32_t uxr_form_focused(int32_t id);           // 1 = a form element has keyboard focus
 int32_t uxr_form_typing(int32_t id);            // 1 = a text field has it (text, number, password, search ... / textarea)
 void    uxr_form_blur(int32_t id);              // the focused element lets go of the keyboard (a change it held is reported)
+int32_t uxr_form_focus(int32_t id, const char* eid); // the element (an id, else a CSS selector) takes the keyboard: 1 = it has it
 const char* uxr_cursor(void);                   // the cursor RmlUi asks for ("" = default)
 void uxr_clipboard_in(const char* text);        // the host's clipboard, before a paste
 const char* uxr_clipboard_out(void);            // text a copy / cut left ("" = none); reading clears it

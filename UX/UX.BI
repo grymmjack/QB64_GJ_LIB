@@ -36,6 +36,7 @@ DECLARE LIBRARY "native/ux_rml"
     FUNCTION uxr_form_focused& (BYVAL id AS LONG)
     FUNCTION uxr_form_typing& (BYVAL id AS LONG)
     SUB uxr_form_blur (BYVAL id AS LONG)
+    FUNCTION uxr_form_focus& (BYVAL id AS LONG, element_id AS STRING)
     FUNCTION uxr_cursor$ ()
     SUB uxr_clipboard_in (text AS STRING)
     FUNCTION uxr_clipboard_out$ ()

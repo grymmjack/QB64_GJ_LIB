@@ -525,6 +525,12 @@ SUB UX_blur
     IF UX_alive% THEN uxr_form_blur UX_FORMS(UX_CUR).id
 END SUB
 
+' the current form's element (an id, else a CSS selector) takes the keyboard - a field
+' to type in, a LIST for its arrow keys; TRUE when it has it
+FUNCTION UX_focus% (sel$)
+    IF UX_alive% THEN UX_focus% = uxr_form_focus(UX_FORMS(UX_CUR).id, sel$ + CHR$(0)) <> 0
+END FUNCTION
+
 ' a standalone program's input: the mouse and keys QB64 has, for the current form
 SUB UX_input
     DIM wheel AS SINGLE, b AS LONG, k AS LONG, r AS INTEGER
