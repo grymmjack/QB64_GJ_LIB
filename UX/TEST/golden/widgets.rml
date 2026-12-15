@@ -193,7 +193,7 @@ tree, .ux-tree { height: 92px; }
 table { width: 100%; }
 </style>
 </head>
-<body data-model="ux" ux-init="MODE=s:DRAW;SNAP=n:-1;TOOL=s:LINE;TAGS=s:SPRITE|UI;NODE=s:PALETTES;LAYER=s:;FILE=s:">
+<body data-model="ux" ux-init="MODE=s:PAINT;SNAP=n:-1;TOOL=s:LINE;TAGS=s:SPRITE|UI;NODE=s:PALETTES;LAYER=s:;FILE=s:">
 
 
 <form id="WIDGETS" title="M3 WIDGETS">
@@ -206,7 +206,7 @@ ON TWO LINES">HOVER</button>
     <button name="EDITB" menu="EDIT">EDIT</button>
     <span contextmenu="EDIT" title="RIGHT-CLICK FOR THE MENU">RIGHT-CLICK</span>
    </div>
-   <div id="EDIT" class="ux-menu"><div name="UNDO" class="ux-item"><span class="ux-mark">√</span><span class="ux-hint">CTRL+Z</span>UNDO</div><div name="REDO" class="ux-item"><span class="ux-mark">√</span><span class="ux-hint">CTRL+Y</span>REDO</div><div class="ux-sep"></div><div name="SNAP" data-event-click="SNAP = !SNAP" data-class-ux-on="SNAP" class="ux-item"><span class="ux-mark">√</span>SNAP</div><div name="MODE" value="DRAW" data-event-click="MODE = 'DRAW'" data-class-ux-on="MODE == 'DRAW'" data-radio="1" class="ux-item"><span class="ux-mark">•</span>DRAW</div><div name="MODE" value="ERASE" data-event-click="MODE = 'ERASE'" data-class-ux-on="MODE == 'ERASE'" data-radio="1" class="ux-item"><span class="ux-mark">•</span>ERASE</div><div class="ux-item ux-sub"><span class="ux-arrow">►</span>MORE<div class="ux-menu ux-submenu"><div name="ABOUT" class="ux-item"><span class="ux-mark">√</span>ABOUT</div></div></div></div>
+   <div id="EDIT" class="ux-menu"><div name="UNDO" class="ux-item"><span class="ux-mark">√</span><span class="ux-hint">CTRL+Z</span>UNDO</div><div name="REDO" class="ux-item"><span class="ux-mark">√</span><span class="ux-hint">CTRL+Y</span>REDO</div><div class="ux-sep"></div><div name="SNAP" data-event-click="SNAP = !SNAP" data-class-ux-on="SNAP" class="ux-item"><span class="ux-mark">√</span>SNAP</div><div name="MODE" value="PAINT" data-event-click="MODE = 'PAINT'" data-class-ux-on="MODE == 'PAINT'" data-radio="1" class="ux-item"><span class="ux-mark">•</span>PAINT</div><div name="MODE" value="ERASE" data-event-click="MODE = 'ERASE'" data-class-ux-on="MODE == 'ERASE'" data-radio="1" class="ux-item"><span class="ux-mark">•</span>ERASE</div><div class="ux-item ux-sub"><span class="ux-arrow">►</span>MORE<div class="ux-menu ux-submenu"><div name="ABOUT" class="ux-item"><span class="ux-mark">√</span>ABOUT</div></div></div></div>
    <h2>LISTS</h2>
    <div class="lists">
     <div class="ux-list" data-list="TOOL" style="height: 5.5em;"><div class="ux-opt" data-opt="BRUSH">BRUSH</div><div class="ux-opt ux-sel" data-opt="LINE">LINE</div><div class="ux-opt" data-opt="RECT">RECT</div><div class="ux-opt" data-opt="FILL">FILL</div><div class="ux-opt" data-opt="TEXT">TEXT</div></div>

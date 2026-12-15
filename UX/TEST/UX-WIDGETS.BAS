@@ -18,7 +18,8 @@ settle
 ev = polled$
 
 ' -- the values each widget starts with
-check "values: TOOL LINE, TAGS SPRITE|UI, NODE PALETTES, SNAP on, MODE DRAW", UX_get$("TOOL") = "LINE" AND UX_get$("TAGS") = "SPRITE|UI" AND UX_get$("NODE") = "PALETTES" AND UX_num#("SNAP") = -1 AND UX_get$("MODE") = "DRAW", UX_values$
+check "only the form's names (no TREE / LIST keys)", INSTR(UX_values$, "ASSETS=") = 0 AND INSTR(UX_values$, "BRUSH=") = 0 AND INSTR(UX_values$, "SKY=") = 0, UX_values$
+check "values: TOOL LINE, TAGS SPRITE|UI, NODE PALETTES, SNAP on, MODE PAINT", UX_get$("TOOL") = "LINE" AND UX_get$("TAGS") = "SPRITE|UI" AND UX_get$("NODE") = "PALETTES" AND UX_num#("SNAP") = -1 AND UX_get$("MODE") = "PAINT", UX_values$
 
 ' -- the EDIT menu: hidden, a click on EDIT opens it under the button, an item is a CLICK
 check "the EDIT menu is hidden", UX_box&("#EDIT", 4) = 0, ""

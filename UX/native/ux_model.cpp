@@ -262,6 +262,13 @@ static void scan(const std::string& rml, std::set<std::string>& names, std::map<
         for (auto& a : t.attrs) {
             if (a.first.rfind("data-", 0) != 0) continue;
             if (a.first == "data-model" || a.first == "data-for" || a.first.rfind("data-alias-", 0) == 0) continue;
+            // the widgets' own attributes hold keys, paths and settings, not names (a TREE node's
+            // data-key, a LIST row's data-opt, a BROWSER's data-path / data-sort ...)
+            static const std::set<std::string> plain = {"data-key", "data-opt", "data-canvas", "data-shown", "data-path",
+                "data-sort", "data-filled", "data-cur", "data-at", "data-hidden", "data-go", "data-browser", "data-anchor",
+                "data-zoomable", "data-view", "data-thumb", "data-serial", "data-pixelated", "data-col", "data-accept",
+                "data-want", "data-vseen", "data-places", "data-browse", "data-radio"};
+            if (plain.count(a.first)) continue;
             std::set<std::string> found;
             expr_names(a.second, skip, found);
             names.insert(found.begin(), found.end());
