@@ -245,7 +245,7 @@ label { display: inline-block; }
 .ux-tabpanel { display: block; flex: 1 1 auto; }
 
 /* canvas: the program's picture (UX_canvas), placed by the library (fit / zoom / pan) */
-.ux-canvas { display: block; box-sizing: content-box; position: relative; overflow: hidden; background-color: var(--ux-field); border: 1px var(--ux-border); }
+.ux-canvas { display: block; box-sizing: content-box; position: relative; overflow: hidden; clip: always; /* (RmlUi does not count an absolute child as overflow: without this a zoomed picture is not clipped) */ background-color: var(--ux-field); border: 1px var(--ux-border); }
 .ux-canvas-img { display: none; position: absolute; left: 0; top: 0; }
 
 /* scrollbars (overflow: auto / scroll) */

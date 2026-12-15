@@ -462,6 +462,9 @@ check "UX_canvas again (same size): repainted", shown~&(cx0 + 55, cy0 + 35) = _R
 uxr_form_mouse id, cx0 + 55, cy0 + 35, 0, 0: frames 1: ev = events$
 uxr_form_wheel id, -1, 0: frames 2
 check "the wheel up: 11x about the mouse (220 wide, 5,3 still under it)", uxr_form_box(id, "img.ux-canvas-img" + CHR$(0), 2) = 220 AND shown~&(cx0 + 55, cy0 + 35) = _RGB32(0, 255, 0), STR$(uxr_form_box(id, "img.ux-canvas-img" + CHR$(0), 2))
+FOR r = 1 TO 12: uxr_form_wheel id, -1, 0: frames 1: NEXT r: frames 1
+check "zoomed far in: the picture stays inside the canvas's box (none right of it / below it)", shown~&(cx0 + 215, cy0 + 50) <> _RGB32(0, 0, 255) AND shown~&(cx0 + 100, cy0 + 115) <> _RGB32(0, 0, 255) AND shown~&(cx0 - 8, cy0 + 50) <> _RGB32(0, 0, 255), HEX$(shown~&(cx0 + 215, cy0 + 50)) + " " + HEX$(shown~&(cx0 + 100, cy0 + 115))
+FOR r = 1 TO 12: uxr_form_wheel id, 1, 0: frames 1: NEXT r: frames 1
 uxr_form_mouse id, cx0 + 55, cy0 + 35, 4, 0: frames 1
 uxr_form_mouse id, cx0 + 85, cy0 + 45, 4, 0: frames 1
 uxr_form_mouse id, cx0 + 85, cy0 + 45, 0, 0: frames 2
