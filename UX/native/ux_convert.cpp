@@ -565,6 +565,7 @@ struct Css {
 };
 
 // ------------------------------------------------------------------ the conversion
+extern bool run_wrap;
 struct Converter {
     std::vector<std::string> report;
     std::vector<std::string> init;      // NAME=k:value entries
@@ -572,6 +573,7 @@ struct Converter {
     std::set<std::string> init_names;
     std::string head_title, styles, base_dir;
     int serial = 0;
+    bool wrapped = false, wrapped_open = false; // UX_run%: the first <form> wrapped as a modal window
     Css css;
 
     Converter() { css.report = &report; }
@@ -853,7 +855,17 @@ struct Converter {
         if (t == "menu" && n->has("id")) { menu(n, out, false); return; }
         if (t == "table" && !name.empty()) table(n, name); // a TABLE (then written as any element)
         if (t == "tree") { tree(n, name, out); return; }
-        if (t == "browser") { browser(n, name, out); return; } // a popup menu (menu= / contextmenu= open it)
+        if (t == "browser") { browser(n, name, out); return; }
+        if (t == "dialog" || t == "panel") { window(n, t == "dialog", out); return; }
+        if (t == "form" && run_wrap && !wrapped) { // (UX_run%: the form is a modal window of its own)
+            wrapped = true;
+            std::string title = n->has("title") ? n->val("title") : head_title;
+            out += "<div class=\"ux-backdrop ux-open\" data-for-win=\"UXRUN\"></div>";
+            out += "<div id=\"UXRUN\" class=\"ux-window ux-dialog ux-modal ux-open ux-run\" data-movable=\"1\" data-closable=\"1\">";
+            out += "<div class=\"ux-win-bar\"><span class=\"ux-win-title\">" + esc_text(title) + "</span><button class=\"ux-win-close\" tab-index=\"none\">x</button></div>";
+            out += "<div class=\"ux-win-body\">";
+            wrapped_open = true;
+        }
         if (t == "tabs") { tabs(n, name, out); return; }
         if (t == "canvas") { // a named one shows the program's picture (UX_canvas); its mouse = CANVAS events
             std::string st = "width: " + n->val("width", "300") + "px; height: " + n->val("height", "150") + "px;";
@@ -877,6 +889,7 @@ struct Converter {
         out += ">";
         children(n, out);
         out += "</" + n->tag + ">";
+        if (t == "form" && wrapped_open) { wrapped_open = false; out += "</div></div>"; }
     }
 
     // <menu id> = a popup menu, hidden until a menu="ID" (click) or contextmenu="ID" (right
@@ -964,6 +977,41 @@ struct Converter {
         nodes(n, 0);
         out += "</div>";
         value(tn, false, chosen);
+    }
+
+    // <dialog> / <panel> = a window in the form (UX-WINDOWS): a title bar (drag it; a double-click
+    // folds it to the bar), a close button, its body; resizable = its edges drag its size. A
+    // dialog is shown by open= (else UX_window_open), modal = a backdrop stops the page behind;
+    // a panel is shown unless closed=. x / y = its place (else centred), width / height.
+    void window(Node* n, bool dialog, std::string& out) {
+        std::string wid = n->has("id") ? n->val("id") : "uxW" + std::to_string(++serial);
+        std::string title = n->val("title");
+        auto off = [&](const char* a) { std::string v = lower(trim(n->val(a))); return n->has(a) && (v == "off" || v == "false" || v == "0" || v == "no"); };
+        bool modal = dialog && n->has("modal") && !off("modal");
+        bool open = dialog ? n->has("open") : !n->has("closed");
+        bool resizable = n->has("resizable") ? !off("resizable") : !dialog;
+        bool closable = !off("closable"), movable = !off("movable");
+        std::string cls = std::string("ux-window ") + (dialog ? "ux-dialog" : "ux-panel") + (modal ? " ux-modal" : "") + (open ? " ux-open" : "");
+        n->set("id", wid);
+        klass(n, cls);
+        if (movable) n->set("data-movable", "1");
+        if (closable) n->set("data-closable", "1");
+        if (resizable) n->set("data-resizable", "1");
+        if (n->has("x")) n->set("data-x", n->val("x"));
+        if (n->has("y")) n->set("data-y", n->val("y"));
+        if (n->has("dock")) n->set("data-dock", lower(n->val("dock"))); // (a host that docks may take it; here it floats)
+        std::string st;
+        if (n->has("width")) st += "width: " + n->val("width") + (is_number(n->val("width")) ? "px; " : "; ");
+        if (n->has("height")) st += "height: " + n->val("height") + (is_number(n->val("height")) ? "px; " : "; ");
+        if (!st.empty()) n->set("style", st + n->val("style"));
+        for (const char* a : {"title", "open", "modal", "closed", "resizable", "closable", "movable", "x", "y", "width", "height", "dock", "name"}) n->drop(a);
+        n->tag = "div";
+        if (modal) out += "<div class=\"ux-backdrop" + std::string(open ? " ux-open" : "") + "\" data-for-win=\"" + esc_attr(wid) + "\"></div>";
+        out += "<div" + attrs_out(n) + "><div class=\"ux-win-bar\"><span class=\"ux-win-title\">" + esc_text(title) + "</span>";
+        if (closable) out += "<button class=\"ux-win-close\" tab-index=\"none\">x</button>";
+        out += "</div><div class=\"ux-win-body\">";
+        children(n, out);
+        out += "</div></div>";
     }
 
     // <browser name path accept view sort thumb-size show-hidden places path-bar multiple> = a
@@ -1201,6 +1249,7 @@ struct Converter {
 
 static std::string last_report;
 
+bool run_wrap = false; // uxr_run_wrap: the next loads wrap their form in a modal window (UX_run%)
 std::string convert_html(const std::string& html, const std::string& base_dir) {
     Converter c;
     c.base_dir = base_dir;
@@ -1220,6 +1269,7 @@ const char* uxr_convert(const char* html, const char* base_dir) {
     return ret(convert_html(html ? html : "", base_dir ? base_dir : ""));
 }
 const char* uxr_convert_report(void) { return ret(last_report); }
+void uxr_run_wrap(int32_t on) { run_wrap = on != 0; }
 const char* uxr_expr(const char* basic) {
     std::string err, r = translate_expr(basic ? basic : "", err);
     return ret(err.empty() ? r : "ERROR: " + err);

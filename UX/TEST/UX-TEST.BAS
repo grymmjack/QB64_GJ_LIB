@@ -10,7 +10,7 @@ OPTION _EXPLICIT
 ON ERROR GOTO uxTestErr ' an error ends the test; it never becomes a dialog
 
 DIM SHARED fails AS LONG, update AS INTEGER, golden AS STRING, samplesDir AS STRING
-DIM names(1 TO 10) AS STRING, i AS LONG, f AS LONG, s AS STRING, k AS LONG
+DIM names(1 TO 11) AS STRING, i AS LONG, f AS LONG, s AS STRING, k AS LONG
 update = ENVIRON$("UX_TEST_UPDATE") = "1"
 golden = _STARTDIR$ + "/golden/"
 samplesDir = _STARTDIR$ + "/../SAMPLES/"
@@ -21,8 +21,8 @@ IF UX_start% = 0 THEN PRINT "UX_start% failed: "; UX_LAST_ERROR: SYSTEM 99
 ' ------------------------------------------------------------------ golden files
 names(1) = "plasma": names(2) = "effect-blur": names(3) = "settings": names(4) = "tool-app"
 names(5) = "dialog-confirm": names(6) = "gallery": names(7) = "scroll-list": names(8) = "layout-flex": names(9) = "layout-text"
-names(10) = "widgets"
-FOR i = 1 TO 10
+names(10) = "widgets": names(11) = "windows"
+FOR i = 1 TO 11
     s = uxr_convert$(UX_read_file$(samplesDir + names(i) + ".html") + CHR$(0), samplesDir + CHR$(0))
     same_text names(i) + ".rml", s
     f = UX_load%(samplesDir + names(i) + ".html")

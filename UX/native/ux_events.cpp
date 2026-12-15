@@ -74,6 +74,9 @@ struct Events {
     int cv_buttons = 0;                    // pressed (held: DRAG until let go), the buttons last frame,
     bool cv_held = false, cv_pan = false, cv_pan_moved = false; // a middle-button pan
     float pan_x0 = 0, pan_y0 = 0, pan_ox0 = 0, pan_oy0 = 0;
+    Rml::ObserverPtr<Rml::Element> win;    // a window (<dialog> / <panel>) dragged: 1 = moved by its bar, else
+    int win_mode = 0, zc = 0;              // its edges resized (2 left 4 right 8 top 16 bottom); the z counter
+    float win_x0 = 0, win_y0 = 0, win_l0 = 0, win_t0 = 0, win_w0 = 0, win_h0 = 0;
 };
 
 static std::map<int, std::unique_ptr<Events>> all;
@@ -341,6 +344,130 @@ static void list_pick(int id, Events* E, Rml::Element* l, const std::vector<Rml:
     list_show(l, nv);
 }
 
+
+
+// ---- WINDOWS (<dialog> / <panel> -> div.ux-window: a bar, a close button, its body; a modal one
+// has a div.ux-backdrop before it): shown / hidden, raised on a press, moved by the bar, resized
+// by the edges (resizable), folded to the bar by a double-click on it, kept in the form
+static Rml::Element* window_of(Rml::Element* e) {
+    for (; e; e = e->GetParentNode()) { if (e->IsClassSet("ux-window")) return e; if (e->GetTagName() == "body") break; }
+    return nullptr;
+}
+static bool within_class(Rml::Element* e, Rml::Element* stop, const char* cls) {
+    for (; e && e != stop; e = e->GetParentNode()) if (e->IsClassSet(cls)) return true;
+    return false;
+}
+static Rml::Element* backdrop_of(Events* E, Rml::Element* w) {
+    if (!E->doc) return nullptr;
+    Rml::ElementList bs; E->doc->QuerySelectorAll(bs, "div.ux-backdrop");
+    for (Rml::Element* b : bs) if (attr(b, "data-for-win") == w->GetId()) return b;
+    return nullptr;
+}
+static void win_raise(Events* E, Rml::Element* w) {
+    if (!E->doc) return;
+    if (!w->IsClassSet("ux-front")) {
+        Rml::ElementList ws; E->doc->QuerySelectorAll(ws, "div.ux-window.ux-front");
+        for (Rml::Element* o : ws) o->SetClass("ux-front", false);
+        w->SetClass("ux-front", true);
+    }
+    int k = std::min(++E->zc, 390);
+    bool modal = w->IsClassSet("ux-modal");
+    int z = modal ? 800 + 2 * (k % 50) : 10 + k; // (modal: below the menus at 900)
+    w->SetProperty("z-index", std::to_string(z));
+    if (modal) if (Rml::Element* b = backdrop_of(E, w)) b->SetProperty("z-index", std::to_string(z - 1));
+}
+static void win_show(Events* E, Rml::Element* w, bool show, bool tell) {
+    if (w->IsClassSet("ux-open") == show) return;
+    w->SetClass("ux-open", show);
+    if (Rml::Element* b = backdrop_of(E, w)) b->SetClass("ux-open", show);
+    if (show) { if (!w->HasAttribute("data-placed")) w->SetClass("ux-unplaced", true); win_raise(E, w); }
+    else w->SetClass("ux-front", false);
+    if (tell) { Event x; x.kind = show ? EV_OPEN : EV_CLOSE; x.target = upper(w->GetId()); E->queue.push_back(x); }
+}
+// the user closes it (its x, Esc): CLOSE (UX_run%'s window: the form's result too)
+static void win_close_user(Events* E, Rml::Element* w, bool esc) {
+    if (w->IsClassSet("ux-run")) {
+        Event x; x.kind = esc ? EV_CANCEL : EV_CLOSE; x.target = upper(w->GetId()); E->queue.push_back(x);
+        E->result = esc ? 2 : 3;
+        return;
+    }
+    win_show(E, w, false, true);
+}
+static float bar_h(Rml::Element* w) {
+    Rml::Element* b = w->GetNumChildren() ? w->GetChild(0) : nullptr;
+    return b ? b->GetBox().GetSize(Rml::BoxArea::Border).y : 16.f;
+}
+// left / top kept so its bar stays in the form (40 px of it at least)
+static void win_put(Events* E, Rml::Element* w, float l, float t) {
+    Rml::Vector2i d = E->doc && E->doc->GetContext() ? E->doc->GetContext()->GetDimensions() : Rml::Vector2i(4096, 4096);
+    float wd = w->GetBox().GetSize(Rml::BoxArea::Border).x;
+    Rml::Vector2f po(0, 0); // (left / top are its offset parent's: kept in the form's own px)
+    if (Rml::Element* op = w->GetOffsetParent()) po = op->GetAbsoluteOffset(Rml::BoxArea::Padding);
+    l = std::clamp(l, std::min(40.f - wd, 0.f) - po.x, std::max(0.f, (float)d.x - 40.f) - po.x);
+    t = std::clamp(t, -po.y, std::max(0.f, (float)d.y - bar_h(w)) - po.y);
+    std::string L = std::to_string((int)std::lround(l)) + "px", T = std::to_string((int)std::lround(t)) + "px";
+    if (attr(w, "data-at") != L + " " + T) { w->SetProperty("left", L); w->SetProperty("top", T); w->SetAttribute("data-at", L + " " + T); }
+}
+static int win_edges(Rml::Element* w, float mx, float my) { // the edges under the mouse (resizable ones)
+    if (!w->HasAttribute("data-resizable")) return 0;
+    Rml::Vector2f o = w->GetAbsoluteOffset(Rml::BoxArea::Border), sz = w->GetBox().GetSize(Rml::BoxArea::Border);
+    int m = 0;
+    if (mx < o.x + 5) m |= 2; else if (mx > o.x + sz.x - 6) m |= 4;
+    if (!w->IsClassSet("ux-min")) { if (my < o.y + 3) m |= 8; else if (my > o.y + sz.y - 6) m |= 16; }
+    return m;
+}
+static const char* edge_cursor(int m) {
+    if (m == (2 | 8) || m == (4 | 16)) return "nwse-resize";
+    if (m == (4 | 8) || m == (2 | 16)) return "nesw-resize";
+    if (m & 6) return "ew-resize";
+    if (m & 24) return "ns-resize";
+    return "";
+}
+static void win_fold(Rml::Element* w) { // a double-click on the bar: folded to it / back
+    bool fold = !w->IsClassSet("ux-min");
+    if (fold) {
+        const Rml::Property* p = w->GetLocalProperty("height");
+        w->SetAttribute("data-h", p ? p->ToString() : std::string(""));
+        w->SetProperty("height", "auto");
+    } else {
+        std::string h = attr(w, "data-h");
+        if (h.empty()) w->RemoveProperty("height"); else w->SetProperty("height", h);
+    }
+    w->SetClass("ux-min", fold);
+}
+
+static Rml::Element* top_modal(Events* E) { // the open modal window on top (Esc closes it)
+    if (!E->doc) return nullptr;
+    Rml::ElementList ws; E->doc->QuerySelectorAll(ws, "div.ux-window.ux-modal.ux-open");
+    Rml::Element* best = nullptr; float bz = -1;
+    for (Rml::Element* w : ws) { float z = w->GetProperty<float>("z-index"); if (z >= bz) { bz = z; best = w; } }
+    return best;
+}
+static Rml::Element* window_named(Events* E, const std::string& name) {
+    if (!E->doc || name.empty()) return nullptr;
+    Rml::ElementList ws; E->doc->QuerySelectorAll(ws, "div.ux-window");
+    for (Rml::Element* w : ws) if (upper(w->GetId()) == upper(name)) return w;
+    return nullptr;
+}
+// placed once it has a size: x / y, else centred in the form; kept in it
+static void windows_place(Events* E) {
+    if (!E->doc) return;
+    Rml::Vector2i d = E->doc->GetContext() ? E->doc->GetContext()->GetDimensions() : Rml::Vector2i(0, 0);
+    Rml::ElementList ws; E->doc->QuerySelectorAll(ws, "div.ux-window.ux-open");
+    for (Rml::Element* w : ws) {
+        if (w->HasAttribute("data-placed")) continue;
+        Rml::Vector2f sz = w->GetBox().GetSize(Rml::BoxArea::Border);
+        if (sz.x <= 0 || d.x <= 0) continue;
+        Rml::Vector2f po(0, 0);
+        if (Rml::Element* op = w->GetOffsetParent()) po = op->GetAbsoluteOffset(Rml::BoxArea::Padding);
+        float l = w->HasAttribute("data-x") ? (float)std::atof(attr(w, "data-x").c_str()) : std::floor((d.x - sz.x) / 2);
+        float tp = w->HasAttribute("data-y") ? (float)std::atof(attr(w, "data-y").c_str()) : std::floor((d.y - sz.y) / 2);
+        win_put(E, w, l - po.x, std::max(0.f, tp) - po.y);
+        w->SetAttribute("data-placed", "1");
+        w->SetClass("ux-unplaced", false);
+        if (!w->HasAttribute("data-raised")) { w->SetAttribute("data-raised", "1"); win_raise(E, w); } // (open from the start: the last one in front)
+    }
+}
 
 static std::string accept_patterns(const std::string& a);
 // ---- BROWSER (<browser> -> div.ux-browser: a path bar, places, the files as a LIST keyed by
@@ -960,6 +1087,21 @@ void Listener::ProcessEvent(Rml::Event& ev) {
             E->menu_shut = m0 ? m0->GetId() : ""; E->menu_shut_t = now_s();
             menus_close(E);
         }
+        if (Rml::Element* w = inMenu ? nullptr : window_of(t)) { // a WINDOW: raised; its bar moves it, its edges size it
+            if (w->IsClassSet("ux-open") && !w->IsClassSet("ux-front")) win_raise(E, w);
+            if (ev.GetParameter<int>("button", 0) == 0 && !within_class(t, w, "ux-win-close")) {
+                float mx = ev.GetParameter<float>("mouse_x", 0.f), my = ev.GetParameter<float>("mouse_y", 0.f);
+                int m = win_edges(w, mx, my);
+                if (m || (within_class(t, w, "ux-win-bar") && w->HasAttribute("data-movable"))) {
+                    Rml::Vector2f o = w->GetRelativeOffset(Rml::BoxArea::Border), sz = w->GetBox().GetSize(Rml::BoxArea::Border);
+                    E->win = w->GetObserverPtr(); E->win_mode = m ? m : 1;
+                    E->win_x0 = mx; E->win_y0 = my; E->win_l0 = o.x; E->win_t0 = o.y; E->win_w0 = sz.x; E->win_h0 = sz.y;
+                    w->SetAttribute("data-placed", "1"); w->SetClass("ux-unplaced", false);
+                    if (m) { ev.StopPropagation(); return; } // (an edge: not the content's press; the bar's goes on - a double-click folds it)
+                    return;
+                }
+            }
+        }
         if (ev.GetParameter<int>("button", 0) == 1 && !inMenu) { // a right press on contextmenu="ID"
             if (Rml::Element* o = up_with(t, E->doc, "contextmenu")) {
                 Rml::Element* m = menu_named(E, attr(o, "contextmenu"));
@@ -1070,6 +1212,8 @@ void Listener::ProcessEvent(Rml::Event& ev) {
         } else push(E, EV_CHANGE, t, value_of(id, t, &ev));
     } else if (type == "keydown" && !E->menus.empty() && ev.GetParameter<int>("key_identifier", 0) == Rml::Input::KI_ESCAPE) {
         menus_close(E); ev.StopPropagation(); // (Esc: the menu closes, nothing else)
+    } else if (type == "dblclick" && window_of(t) && within_class(t, window_of(t), "ux-win-bar") && !within_class(t, window_of(t), "ux-win-close")) {
+        win_fold(window_of(t)); // a double-click on a window's bar: folded to it / back
     } else if (type == "dblclick") { // a TABLE row / TREE node: CLICK with its name and the key (a branch opens / closes)
         if (Rml::Element* b = browser_of(t)) { // a BROWSER's row: a folder is gone into, a file is a CLICK
             Rml::Element* r = t;
@@ -1182,6 +1326,10 @@ void Listener::ProcessEvent(Rml::Event& ev) {
             if (!s->IsPseudoClassSet("disabled") && !s->HasAttribute("disabled")) { Event x; x.kind = EV_SOUND; x.value = attr(s, "sound"); E->queue.push_back(x); }
             break;
         }
+        if (within_class(t, nullptr, "ux-win-close")) { // a window's close button
+            if (Rml::Element* w = window_of(t)) win_close_user(E, w, false);
+            return;
+        }
         int sd = 0;
         if (spin_field(t, &sd)) return; // (a SPINNER's button: it stepped on the press)
         if (Rml::Element* f = browse_field(t)) { // a FILE / FOLDER's browse: the host's dialog (UX_poll% -> UX_host_browse$)
@@ -1241,16 +1389,23 @@ void Listener::ProcessEvent(Rml::Event& ev) {
             else if (c->GetTagName() == "a" && c->HasAttribute("href")) action = "open " + attr(c, "href");
         }
         Event x; x.target = target_of(c);
+        Rml::Element* cw = window_of(c); // (in a window of the form - not UX_run%'s -: it closes the window, not the form)
+        if (cw && cw->IsClassSet("ux-run")) cw = nullptr;
+        bool ends = action == "submit" || action == "cancel" || action == "close";
         if (action.empty() || action == "button") x.kind = EV_CLICK;
-        else if (action == "submit") { x.kind = EV_SUBMIT; E->result = 1; }
-        else if (action == "cancel") { x.kind = EV_CANCEL; E->result = 2; }
-        else if (action == "close") { x.kind = EV_CLOSE; E->result = 3; }
+        else if (action == "submit") { x.kind = EV_SUBMIT; if (!cw) E->result = 1; }
+        else if (action == "cancel") { x.kind = EV_CANCEL; if (!cw) E->result = 2; }
+        else if (action == "close") { x.kind = EV_CLOSE; if (!cw) E->result = 3; }
         else if (action == "reset") { x.kind = EV_RESET; ux_model_reset(id); }
         else { x.kind = EV_ACTION; x.value = attr(c, "action"); if (x.value.empty()) x.value = action; }
         x.button = ev.GetParameter<int>("button", 0) + 1;
         x.x = (int)ev.GetParameter<float>("mouse_x", 0.f);
         x.y = (int)ev.GetParameter<float>("mouse_y", 0.f);
         E->queue.push_back(x);
+        if (cw && ends) { // the window closes: CLOSE, target its id, value the button
+            win_show(E, cw, false, false);
+            Event z; z.kind = EV_CLOSE; z.target = upper(cw->GetId()); z.value = x.target; E->queue.push_back(z);
+        }
     }
 }
 
@@ -1278,6 +1433,7 @@ void ux_events_mouse_up(int id) {
     Events* E = it->second.get();
     E->spin = nullptr; E->spin_dir = 0; // (a SPINNER button stops repeating)
     E->col = nullptr;                   // (a TABLE column drag ends; col_moved stays for the click)
+    E->win = nullptr;                   // (a window move / size ends)
     E->pending.erase(std::remove_if(E->pending.begin(), E->pending.end(),
         [](const Rml::ObserverPtr<Rml::Element>& p) { return !p; }), E->pending.end());
     std::vector<Rml::Element*> done;
@@ -1314,6 +1470,34 @@ void ux_events_hover(int id, Rml::Element* hover, float mx, float my, int button
             float w = std::max(12.f, E->col_w0 + mx - E->col_x0);
             th->SetProperty("width", std::to_string((int)w) + "px");
             if (Rml::Element* tb = table_of(th)) tb->SetProperty("width", std::to_string((int)(E->col_t0 + w - E->col_w0)) + "px");
+        }
+    }
+    if (Rml::Element* w = E->win.get()) { // a WINDOW moved by its bar / sized by its edges
+        if (!(buttons & 1)) E->win = nullptr;
+        else {
+            float dx = mx - E->win_x0, dy = my - E->win_y0;
+            int m = E->win_mode;
+            if (m == 1) win_put(E, w, E->win_l0 + dx, E->win_t0 + dy);
+            else {
+                float l = E->win_l0, tp = E->win_t0, wd = E->win_w0, ht = E->win_h0, minh = bar_h(w) + 12;
+                if (m & 4) wd = std::max(60.f, E->win_w0 + dx);
+                if (m & 2) { wd = std::max(60.f, E->win_w0 - dx); l = E->win_l0 + E->win_w0 - wd; }
+                if (m & 16) ht = std::max(minh, E->win_h0 + dy);
+                if (m & 8) { ht = std::max(minh, E->win_h0 - dy); tp = E->win_t0 + E->win_h0 - ht; }
+                if (m & 6) w->SetProperty("width", std::to_string((int)wd) + "px");
+                if (m & 24) w->SetProperty("height", std::to_string((int)ht) + "px");
+                if (m & 10) win_put(E, w, l, tp);
+            }
+        }
+    }
+    { // the edge under the mouse: its resize cursor
+        Rml::Element* w = E->win.get() ? E->win.get() : window_of(hover);
+        static Rml::ObserverPtr<Rml::Element> shown; // (the window whose cursor was set)
+        if (Rml::Element* o = shown.get(); o && o != w) { o->RemoveProperty("cursor"); o->SetAttribute("data-edge", ""); shown = nullptr; }
+        if (w) {
+            std::string c = edge_cursor(E->win.get() && E->win_mode != 1 ? E->win_mode : win_edges(w, mx, my));
+            if (attr(w, "data-edge") != c) { if (c.empty()) w->RemoveProperty("cursor"); else w->SetProperty("cursor", c); w->SetAttribute("data-edge", c); }
+            shown = w->GetObserverPtr();
         }
     }
     canvas_mouse(E, hover, mx, my, buttons);
@@ -1365,6 +1549,7 @@ void ux_events_tick(int id) {
             std::string col = css_color(fc->GetValue());
             if (!col.empty() && attr(s, "data-shown") != col) { s->SetProperty("background-color", col); s->SetAttribute("data-shown", col); }
         }
+        windows_place(E); // a window shown: placed once it has a size
         Rml::ElementList cvs; // a CANVAS's picture: placed as fitted / zoomed / panned
         E->doc->QuerySelectorAll(cvs, ".ux-canvas");
         for (Rml::Element* c : cvs) if (c->HasAttribute("data-canvas")) canvas_layout(E, c);
@@ -1494,6 +1679,17 @@ void ux_events_menu(int id, const std::string& name, float x, float y) {
     if (Rml::Element* m = menu_named(E, name)) menu_open(E, m, x, y);
 }
 
+// Esc (no modifiers): an open popup menu closes, else the modal window on top (UX_run%'s: CANCEL);
+// TRUE when it was taken (sent here before the context: with nothing focused its keydown
+// would reach the root, not the form)
+bool ux_events_escape(int id) {
+    auto it = all.find(id);
+    if (it == all.end()) return false;
+    Events* E = it->second.get();
+    if (!E->menus.empty()) { menus_close(E); return true; }
+    if (Rml::Element* w = top_modal(E)) { win_close_user(E, w, true); return true; }
+    return false;
+}
 bool ux_events_keybind(int id, Rml::Element* f, int k, int mods, bool down) {
     if (!f || !f->IsClassSet("ux-key-field") || is_disabled(f)) return false;
     auto it = all.find(id);
@@ -1548,6 +1744,16 @@ const char* uxr_event_label(int32_t id) { Event* e = cur(id); return ret(e ? e->
 const char* uxr_event_detail(int32_t id) { Event* e = cur(id); return ret(e ? e->detail : ""); }
 
 void uxr_form_value_keys(int32_t id, int32_t on) { value_keys[id] = on != 0; }
+// a window (<dialog> / <panel> id): show 1 shows it, 0 hides it, -1 asks; it answers 1 shown / 0 hidden / -1 none
+int32_t uxr_form_window(int32_t id, const char* name, int32_t show) {
+    auto it = all.find(id);
+    if (it == all.end()) return -1;
+    Events* E = it->second.get();
+    Rml::Element* w = window_named(E, name ? name : "");
+    if (!w) return -1;
+    if (show >= 0) win_show(E, w, show != 0, false);
+    return w->IsClassSet("ux-open") ? 1 : 0;
+}
 void uxr_form_menu(int32_t id, const char* name, int32_t x, int32_t y) { ux_events_menu(id, name ? name : "", (float)x, (float)y); }
 // a BROWSER: PATH (go there), VIEW (list / details / thumbs), SORT (name / date / size / type
 // [desc]), FILTER (accept=), THUMB (px), HIDDEN (1 / 0), REFRESH (list it again)

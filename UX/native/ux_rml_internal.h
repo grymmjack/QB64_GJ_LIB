@@ -35,6 +35,7 @@ void ux_events_hover(int id, Rml::Element* hover, float x, float y, int buttons)
 bool ux_events_wheel(int id, Rml::Element* hover, float dy, int mods); // the value keys' wheel: TRUE = taken
 void ux_events_menu(int id, const std::string& name, float x, float y); // open a popup menu ("" closes it)
 bool ux_events_keybind(int id, Rml::Element* focus, int k, int mods, bool down); // a KEYBIND has the keyboard: TRUE = taken
+bool ux_events_escape(int id); // Esc: an open menu / the modal window on top closes - TRUE = taken
 void ux_events_tick(int id);                              // each frame, before the context updates (a held SPINNER button)
 void ux_events_free(int id);
 bool ux_canvas_size(const std::string& name, int& w, int& h); // a CANVAS's picture (ux_rml.cpp): FALSE = none yet

@@ -85,6 +85,8 @@ DECLARE LIBRARY "native/ux_rml"
     FUNCTION uxr_event_detail$ (BYVAL id AS LONG)
     SUB uxr_form_value_keys (BYVAL id AS LONG, BYVAL keysOn AS LONG)
     SUB uxr_form_menu (BYVAL id AS LONG, menuName AS STRING, BYVAL x AS LONG, BYVAL y AS LONG)
+    FUNCTION uxr_form_window& (BYVAL id AS LONG, winName AS STRING, BYVAL show AS LONG)
+    SUB uxr_run_wrap (BYVAL wrapOn AS LONG)
     SUB uxr_form_canvas_view (BYVAL id AS LONG, canvasName AS STRING, BYVAL zoom AS SINGLE)
     SUB uxr_form_browser (BYVAL id AS LONG, browserName AS STRING, what AS STRING, v AS STRING)
     SUB uxr_browser_place (label AS STRING, folder AS STRING)

@@ -118,6 +118,24 @@ node.ux-sel:not([label]), node.ux-sel[label]::before { background: var(--ux-acce
 browser { display: block; width: 28em; height: 16em; background: var(--ux-field); border: 1px solid var(--ux-border); }
 browser::before { content: "FILE BROWSER: " attr(path) " (" attr(accept) ")"; display: block; padding: 4px; color: var(--ux-dim); }
 
+/* WINDOWS: <panel> (shown unless closed) / <dialog> (shown when open; modal = a backdrop):
+   a title bar (drag it; a double-click folds it), x closes it, edges size it (resizable) */
+panel, dialog { position: absolute; display: flex; flex-direction: column; margin: 0; padding: 0; min-width: 6em; z-index: 10;
+  background: var(--ux-bg); color: var(--ux-fg); border: 1px solid var(--ux-border); }
+dialog:not([open]), panel[closed] { display: none; }
+dialog[modal] { z-index: 800; }
+.ux-win-bar { display: flex; align-items: center; padding: 1px 2px 1px 6px; background: var(--ux-field); color: var(--ux-dim); white-space: nowrap; cursor: default; user-select: none; }
+.ux-win-front { border-color: var(--ux-accent); }
+.ux-win-front > .ux-win-bar { background: var(--ux-accent); color: var(--ux-accent-fg); }
+.ux-win-title { flex: 1 1 0; overflow: hidden; }
+.ux-win-close { min-width: 0; min-height: 0; padding: 0 4px; margin-left: 4px; border: 0; background: transparent; color: inherit; }
+.ux-win-close:hover { background: var(--ux-danger); color: var(--ux-fg); }
+.ux-win-body { flex: 1 1 auto; min-height: 0; overflow: hidden auto; padding: 6px; }
+.ux-win-resizable { resize: both; overflow: hidden; }
+.ux-win-min { height: auto !important; resize: none; }
+.ux-win-min > .ux-win-body { display: none; }
+.ux-backdrop { position: fixed; inset: 0; z-index: 799; background: #00000073; }
+
 /* hidden by show-if (takes no space) */
 .ux-hidden { display: none !important; }
 

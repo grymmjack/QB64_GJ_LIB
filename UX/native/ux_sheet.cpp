@@ -167,6 +167,22 @@ div.ux-item > span.ux-arrow { float: right; margin-left: 1em; }
 div.ux-sub > div.ux-menu { position: absolute; left: 100%; top: -3px; }
 div.ux-sub:hover > div.ux-menu { display: block; }
 div.ux-sep { display: block; height: 1px; margin: 3px 4px; background-color: var(--ux-border); }
+/* windows (<dialog> / <panel>): page < floating panels (10+) < modal dialogs (800+, a backdrop
+   under each) < popup menus (900) < tooltips (1000) */
+div.ux-window { display: none; position: absolute; flex-direction: column; z-index: 10; min-width: 6em; background-color: var(--ux-bg); border: 1px var(--ux-border); }
+div.ux-window.ux-open { display: flex; }
+div.ux-window.ux-unplaced { visibility: hidden; }
+div.ux-window.ux-modal { z-index: 800; }
+div.ux-window.ux-front { border-color: var(--ux-accent); }
+div.ux-win-bar { display: flex; flex-direction: row; align-items: center; flex: 0 0 auto; padding: 1px 2px 1px 6px; background-color: var(--ux-field); color: var(--ux-dim); white-space: nowrap; overflow: hidden; }
+div.ux-window.ux-front > div.ux-win-bar { background-color: var(--ux-accent); color: var(--ux-accent-fg); }
+span.ux-win-title { display: block; flex: 1 1 0; min-width: 0; overflow: hidden; }
+button.ux-win-close { flex: 0 0 auto; min-width: 0; min-height: 0; padding: 0 4px; margin-left: 4px; border-width: 0; background-color: transparent; color: inherit; }
+button.ux-win-close:hover { background-color: var(--ux-danger); color: var(--ux-fg); }
+div.ux-win-body { display: block; flex: 1 1 auto; min-height: 0; overflow: auto; padding: 6px; }
+div.ux-window.ux-min > div.ux-win-body { display: none; }
+div.ux-backdrop { display: none; position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 799; background-color: #00000073; }
+div.ux-backdrop.ux-open { display: block; }
 div.ux-tip { position: fixed; z-index: 1000; max-width: 24em; padding: 2px 5px; background-color: var(--ux-field); color: var(--ux-fg); border: 1px var(--ux-border); pointer-events: none; }
 input.ux-key-field { width: 8em; }
 input.ux-key-field:focus { color: transparent; caret-color: transparent; border-color: var(--ux-accent); decorator: text("PRESS A KEY..." var(--ux-accent) left center); }

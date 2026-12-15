@@ -286,9 +286,80 @@
     catch (e) { errors.push(attr + ": " + e.message); }
   }
 
+  // ------------------------------------------------------------------ windows
+  let zc = 0;
+  const winOff = (w, a) => ["off", "false", "0", "no"].includes((w.getAttribute(a) || "").toLowerCase());
+  function winRaise(w) {
+    for (const o of document.querySelectorAll(".ux-win-front")) o.classList.remove("ux-win-front");
+    w.classList.add("ux-win-front");
+    w.style.zIndex = (w.hasAttribute("modal") ? 800 : 10) + (++zc % 390) * (w.hasAttribute("modal") ? 2 : 1);
+    if (w._backdrop) w._backdrop.style.zIndex = Number(w.style.zIndex) - 1;
+  }
+  function winShown(w) { return w.tagName === "DIALOG" ? w.hasAttribute("open") : !w.hasAttribute("closed"); }
+  function winShow(w, show) {
+    if (w.tagName === "DIALOG") w.toggleAttribute("open", show); else w.toggleAttribute("closed", !show);
+    if (w._backdrop) w._backdrop.hidden = !show;
+    if (show) {
+      if (!w._placed) { // x / y, else centred in the window
+        const r = w.getBoundingClientRect();
+        w.style.left = (w.hasAttribute("x") ? num(w.getAttribute("x")) : Math.max(0, (innerWidth - r.width) / 2)) + "px";
+        w.style.top = (w.hasAttribute("y") ? num(w.getAttribute("y")) : Math.max(0, (innerHeight - r.height) / 2)) + "px";
+        w._placed = true;
+      }
+      winRaise(w);
+    }
+  }
+  function winClose(w, why) { winShow(w, false); log("CLOSE", (w.id || "WINDOW").toUpperCase(), why ? "= " + why : ""); }
+  function windows() {
+    for (const w of form.querySelectorAll("panel, dialog")) {
+      const bar = document.createElement("div"); bar.className = "ux-win-bar";
+      const tt = document.createElement("span"); tt.className = "ux-win-title"; tt.textContent = w.getAttribute("title") || "";
+      bar.appendChild(tt); w.removeAttribute("title");
+      if (!winOff(w, "closable")) {
+        const x = document.createElement("button"); x.type = "button"; x.className = "ux-win-close"; x.textContent = "x"; x.tabIndex = -1;
+        x.addEventListener("click", (e) => { e.stopPropagation(); winClose(w); });
+        bar.appendChild(x);
+      }
+      const body = document.createElement("div"); body.className = "ux-win-body";
+      while (w.firstChild) body.appendChild(w.firstChild);
+      w.append(bar, body);
+      for (const a of ["width", "height"]) if (w.hasAttribute(a)) w.style[a] = isNaN(w.getAttribute(a)) ? w.getAttribute(a) : w.getAttribute(a) + "px";
+      if (w.hasAttribute("resizable") ? !winOff(w, "resizable") : w.tagName === "PANEL") w.classList.add("ux-win-resizable");
+      if (w.tagName === "DIALOG" && w.hasAttribute("modal") && !winOff(w, "modal")) {
+        w._backdrop = document.createElement("div"); w._backdrop.className = "ux-backdrop"; w._backdrop.hidden = true;
+        w.parentNode.insertBefore(w._backdrop, w);
+      }
+      w.addEventListener("mousedown", () => winRaise(w));
+      bar.addEventListener("dblclick", () => w.classList.toggle("ux-win-min"));
+      bar.addEventListener("mousedown", (e) => { // drag by the bar, 40 px of it kept in the window
+        if (e.button !== 0 || e.target.closest(".ux-win-close") || winOff(w, "movable")) return;
+        const x0 = e.clientX, y0 = e.clientY, l0 = w.offsetLeft, t0 = w.offsetTop;
+        const mv = (m) => {
+          w.style.left = Math.min(Math.max(l0 + m.clientX - x0, 40 - w.offsetWidth), innerWidth - 40) + "px";
+          w.style.top = Math.min(Math.max(t0 + m.clientY - y0, 0), innerHeight - bar.offsetHeight) + "px";
+        };
+        const up = () => { removeEventListener("mousemove", mv); removeEventListener("mouseup", up); };
+        addEventListener("mousemove", mv); addEventListener("mouseup", up); e.preventDefault();
+      });
+      w._placed = false;
+      if (winShown(w)) winShow(w, true);
+    }
+    document.addEventListener("keydown", (e) => { // Esc: the modal dialog on top closes
+      if (e.key !== "Escape") return;
+      const top = Array.from(form.querySelectorAll("dialog[modal][open]")).sort((a, b) => b.style.zIndex - a.style.zIndex)[0];
+      if (top) winClose(top);
+    });
+  }
+
   function doAction(el) {
     const action = (el.getAttribute("action") || el.getAttribute("type") || "").toLowerCase();
     if (el.hasAttribute("on-click")) runStatements(el, "on-click");
+    const w = el.closest("panel, dialog"); // (in a window: submit / cancel / close close it, not the form)
+    if (w && ["submit", "cancel", "close"].includes(action)) {
+      log(action.toUpperCase(), targetName(el));
+      winClose(w, targetName(el));
+      return;
+    }
     switch (action) {
       case "reset":
         for (const [k, v] of defaults) store.set(k, v);
@@ -414,6 +485,7 @@
       });
     }
 
+    windows();
     findTemplates();
     collect();
     for (const el of named("input, select, textarea")) {

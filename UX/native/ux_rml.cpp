@@ -672,6 +672,7 @@ int32_t uxr_form_keyhit(int32_t id, int32_t k, int32_t mods) {
     Form* f = form(id); if (!f || k == 0) return uxr_form_focused(id);
     bool down = k > 0; int kk = down ? k : -k;
     if (ux_events_keybind(id, f->ctx->GetFocusElement(), kk, mods, down)) return 1; // (a KEYBIND waiting for a key)
+    if (down && kk == 27 && !(mods & (1 | 2 | 4 | 8)) && ux_events_escape(id)) return 1; // (a menu / a modal window closes)
     if (kk >= 100000) return uxr_form_focused(id); // modifier keys: the mods argument carries them
     int m = mods_of(mods);
     Rml::Input::KeyIdentifier ki = key_of(kk, (mods & 1) != 0);

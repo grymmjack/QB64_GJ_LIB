@@ -12,6 +12,7 @@ parts their look and behaviour), or load it with `UX_load%`.
 | `dialog-confirm.html` | A small modal for `UX_run%` |
 | `gallery.html` | Every widget once |
 | `widgets.html` | The M3 widgets gallery.html leaves out: tooltips, a popup menu (`menu=` / `contextmenu=`, check / radio items, a submenu), LIST (one / several), TREE, sortable / resizable TABLE, CANVAS (a program's picture: `UX_canvas`), BROWSER (`path="."` = the form's folder) |
+| `windows.html` | Windows in a form: a floating `<panel>` (drag / size / close / fold), an open modal `<dialog>` (a backdrop; Esc / its buttons close it) and a closed one for `UX_window_open` |
 | `scroll-list.html` | A vertical scrolling list and a sideways scroll box |
 | `layout-flex.html` | Flex cases (grow, ratios, wrap, centring, space-between, column, min / max) and positioned boxes |
 | `layout-text.html` | Inline text: wrapping, alignment, ellipsis, text-transform, sizes, `pre` |

@@ -554,6 +554,8 @@ SUB UX_cursor
         CASE "crosshair": want = "CROSSHAIR"
         CASE "ew-resize", "col-resize", "e-resize", "w-resize": want = "HORIZONTAL"
         CASE "ns-resize", "row-resize", "n-resize", "s-resize": want = "VERTICAL"
+        CASE "nwse-resize", "nw-resize", "se-resize": want = "TOPLEFT_BOTTOMRIGHT"
+        CASE "nesw-resize", "ne-resize", "sw-resize": want = "TOPRIGHT_BOTTOMLEFT"
         CASE ELSE: want = "DEFAULT"
     END SELECT
     IF want <> UX_CURSOR_SHOWN THEN _MOUSESHOW want: UX_CURSOR_SHOWN = want
@@ -641,11 +643,14 @@ END FUNCTION
 ' values can be read afterwards; UX_free it when done.
 FUNCTION UX_run% (src$)
     DIM f AS LONG, snap AS LONG, auto AS INTEGER, r AS LONG
+    uxr_run_wrap 1 ' (its form is a modal window of its own: a title bar to move it, x / Esc)
     f = UX_load%(src$)
+    uxr_run_wrap 0
     IF f = 0 THEN EXIT FUNCTION
     auto = _AUTODISPLAY
     snap = _COPYIMAGE(_DEST)
     DO
+        IF snap < -1 THEN _PUTIMAGE (0, 0), snap ' (the screen behind it, each frame: the window moves)
         UX_frame
         DO WHILE UX_poll%: LOOP
         r = uxr_form_result(UX_FORMS(f).id)
@@ -657,6 +662,24 @@ FUNCTION UX_run% (src$)
     IF auto THEN _AUTODISPLAY ELSE _DISPLAY
     IF UX_CURSOR_SHOWN <> "" THEN _MOUSESHOW "DEFAULT": UX_CURSOR_SHOWN = ""
     UX_run% = r
+END FUNCTION
+
+' ---------------------------------------------------------------------------- windows
+' a <dialog id> / <panel id> of the current form: shown (a modal one stops the form behind it)
+SUB UX_window_open (name$)
+    DIM r AS LONG
+    IF UX_alive% THEN r = uxr_form_window(UX_FORMS(UX_CUR).id, name$ + CHR$(0), 1)
+END SUB
+
+' a <dialog id> / <panel id> of the current form: hidden
+SUB UX_window_close (name$)
+    DIM r AS LONG
+    IF UX_alive% THEN r = uxr_form_window(UX_FORMS(UX_CUR).id, name$ + CHR$(0), 0)
+END SUB
+
+' TRUE while the window name$ shows (FALSE: hidden, or no such window)
+FUNCTION UX_window_shown% (name$)
+    IF UX_alive% THEN UX_window_shown% = uxr_form_window(UX_FORMS(UX_CUR).id, name$ + CHR$(0), -1) = 1
 END FUNCTION
 
 ' 0 open, UX_OK / UX_CANCEL / UX_CLOSED once a button with that action was pressed

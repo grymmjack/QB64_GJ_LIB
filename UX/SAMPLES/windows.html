@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>WINDOWS</title>
+<link rel="stylesheet" href="../BROWSER-KIT/ux.css">
+<script src="../BROWSER-KIT/ux.js" defer></script>
+<style>
+  form { padding: 8px; }
+  .bar { display: flex; gap: 4px; }
+  .buttons { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+</style>
+</head><body>
+<!-- Windows in a form: a floating <panel> (drag its bar, size its edges, x closes it) and
+     <dialog>s (open = shown; modal = a backdrop stops the form behind it; Esc closes the one
+     on top). A program shows / hides them with UX_window_open / UX_window_close. -->
+<form id="WINDOWS">
+  <div class="bar"><button name="SHOWTOOLS">TOOLS</button><button name="SHOWABOUT">ABOUT</button></div>
+  <panel id="TOOLS" title="TOOLS" x="12" y="44" width="150" height="150">
+    <select name="TOOL" size="4"><option>BRUSH</option><option selected>LINE</option><option>RECT</option><option>FILL</option></select>
+    <label><input type="checkbox" name="SNAP" checked> SNAP</label>
+  </panel>
+  <dialog id="RENAME" title="RENAME LAYER" open modal width="220">
+    <label>NAME <input type="text" name="LAYERNAME" value="SKY"></label>
+    <div class="buttons"><button action="cancel" name="NO">CANCEL</button><button type="submit" name="YES">OK</button></div>
+  </dialog>
+  <dialog id="ABOUT" title="ABOUT" width="180"><p>WINDOWS SAMPLE</p></dialog>
+</form>
+</body></html>
