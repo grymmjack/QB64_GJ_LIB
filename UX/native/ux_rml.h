@@ -41,6 +41,13 @@ int32_t uxr_form_focused(int32_t id);           // 1 = a form element has keyboa
 int32_t uxr_form_typing(int32_t id);            // 1 = a text field has it (text, number, password, search ... / textarea)
 void    uxr_form_blur(int32_t id);              // the focused element lets go of the keyboard (a change it held is reported)
 int32_t uxr_form_focus(int32_t id, const char* eid); // the element (an id, else a CSS selector) takes the keyboard: 1 = it has it
+const char* uxr_form_focused_name(int32_t id); // the focused element's name (else data-list / id); "" = none
+// the inspector: elements numbered depth-first from 1
+const char* uxr_form_tree(int32_t id);          // "n\tdepth\ttag#id.class[name=]\tx\ty\tw\th\tvisible\n" each element
+int32_t uxr_form_el_at(int32_t id, int32_t x, int32_t y); // the element under a form point (0 = none)
+const char* uxr_form_el_props(int32_t id, int32_t n, int32_t every); // "name\tvalue\tL|C|D\n" A-Z (every = 0: not the defaults)
+int32_t uxr_form_el_set(int32_t id, int32_t n, const char* name, const char* value); // a property live ("" = remove); 1 = taken
+const char* uxr_form_el_rml(int32_t id, int32_t n); // its inner RML
 const char* uxr_cursor(void);                   // the cursor RmlUi asks for ("" = default)
 void uxr_clipboard_in(const char* text);        // the host's clipboard, before a paste
 const char* uxr_clipboard_out(void);            // text a copy / cut left ("" = none); reading clears it

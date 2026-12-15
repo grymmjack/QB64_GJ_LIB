@@ -718,6 +718,109 @@ int32_t uxr_form_focus(int32_t id, const char* eid) {
     e->Focus();
     return f->ctx->GetFocusElement() == e ? 1 : 0;
 }
+
+// the focused element's name= (else its data-list / -table / -tree / -canvas, else its id); "" = none
+const char* uxr_form_focused_name(int32_t id) {
+    Form* f = form(id); if (!f) return ret("");
+    Rml::Element* e = f->ctx->GetFocusElement();
+    if (!e || e == f->doc || e == f->ctx->GetRootElement()) return ret("");
+    for (const char* a : {"name", "data-list", "data-table", "data-tree", "data-canvas"}) {
+        std::string v = e->GetAttribute<Rml::String>(a, "");
+        if (!v.empty()) return ret(v);
+    }
+    return ret(e->GetId());
+}
+
+// ---- the inspector (devtools): a form's elements by number (depth-first from the
+// document, 1 = the first), their boxes, their properties, a property set live ----
+static void tree_walk(Rml::Element* e, int depth, std::vector<std::pair<Rml::Element*, int>>& out) {
+    for (int i = 0; i < e->GetNumChildren(); i++) {
+        Rml::Element* c = e->GetChild(i);
+        if (!c || c->GetTagName() == "#text") continue;
+        out.push_back({c, depth});
+        tree_walk(c, depth + 1, out);
+    }
+}
+static std::vector<std::pair<Rml::Element*, int>> tree_of(Form* f) {
+    std::vector<std::pair<Rml::Element*, int>> v;
+    if (f && f->doc) tree_walk(f->doc, 0, v);
+    return v;
+}
+static std::string el_label(Rml::Element* e) {
+    std::string s = e->GetTagName();
+    if (!e->GetId().empty()) s += "#" + e->GetId();
+    std::string cls = e->GetClassNames();
+    for (char& ch : cls) if (ch == ' ') ch = '.';
+    if (!cls.empty()) s += "." + cls;
+    std::string nm = e->GetAttribute<Rml::String>("name", "");
+    if (!nm.empty()) s += "[name=" + nm + "]";
+    return s;
+}
+const char* uxr_form_tree(int32_t id) {
+    Form* f = form(id); if (!f || !f->doc) return ret("");
+    auto v = tree_of(f);
+    std::string o;
+    for (size_t i = 0; i < v.size(); i++) {
+        Rml::Element* e = v[i].first;
+        Rml::Vector2f p = e->GetAbsoluteOffset(Rml::BoxArea::Border);
+        Rml::Vector2f s = e->GetBox().GetSize(Rml::BoxArea::Border);
+        o += std::to_string(i + 1) + "\t" + std::to_string(v[i].second) + "\t" + el_label(e) + "\t" +
+             std::to_string((int)p.x) + "\t" + std::to_string((int)p.y) + "\t" + std::to_string((int)s.x) + "\t" +
+             std::to_string((int)s.y) + "\t" + (e->IsVisible(true) ? "1" : "0") + "\n";
+    }
+    return ret(o);
+}
+int32_t uxr_form_el_at(int32_t id, int32_t x, int32_t y) {
+    Form* f = form(id); if (!f || !f->doc) return 0;
+    Rml::Element* hit = f->ctx->GetElementAtPoint(Rml::Vector2f((float)x, (float)y));
+    while (hit && hit->GetTagName() == "#text") hit = hit->GetParentNode();
+    if (!hit) return 0;
+    auto v = tree_of(f);
+    for (size_t i = 0; i < v.size(); i++) if (v[i].first == hit) return (int32_t)(i + 1);
+    return 0;
+}
+static Rml::Element* el_nth(Form* f, int32_t n) {
+    auto v = tree_of(f);
+    return n >= 1 && n <= (int)v.size() ? v[n - 1].first : nullptr;
+}
+// "name\tvalue\tL" lines, A-Z: L = the element's own (a style sheet's rule for it, style= or
+// the inspector), C = inherited, differing from the default; every = 1 adds the default ones (D)
+const char* uxr_form_el_props(int32_t id, int32_t n, int32_t every) {
+    Form* f = form(id); Rml::Element* e = f ? el_nth(f, n) : nullptr; if (!e) return ret("");
+    std::vector<std::string> rows;
+    for (Rml::PropertyId pid : Rml::StyleSheetSpecification::GetRegisteredProperties()) {
+        const Rml::Property* p = e->GetProperty(pid); if (!p) continue;
+        const std::string& nm = Rml::StyleSheetSpecification::GetPropertyName(pid);
+        std::string val = p->ToString(), kind;
+        if (val.empty()) continue;
+        if (e->GetLocalProperty(pid)) kind = "L";
+        else {
+            const Rml::PropertyDefinition* d = p->definition;
+            const Rml::Property* dv = d ? d->GetDefaultValue() : nullptr;
+            kind = (dv && dv->ToString() == val) ? "D" : "C";
+        }
+        if (kind == "D" && !every) continue;
+        rows.push_back(nm + "\t" + val + "\t" + kind);
+    }
+    std::sort(rows.begin(), rows.end());
+    std::string o;
+    for (auto& r : rows) o += r + "\n";
+    return ret(o);
+}
+// element n's property name = value, live (value "" = take the element's own value away);
+// 1 = taken
+int32_t uxr_form_el_set(int32_t id, int32_t n, const char* name, const char* value) {
+    Form* f = form(id); Rml::Element* e = f ? el_nth(f, n) : nullptr; if (!e || !name || !*name) return 0;
+    bool ok = true;
+    if (!value || !*value) e->RemoveProperty(name); else ok = e->SetProperty(name, value);
+    f->force = true;
+    return ok ? 1 : 0;
+}
+// element n's markup as RML (its inner part)
+const char* uxr_form_el_rml(int32_t id, int32_t n) {
+    Form* f = form(id); Rml::Element* e = f ? el_nth(f, n) : nullptr;
+    return ret(e ? e->GetInnerRML() : "");
+}
 const char* uxr_cursor(void) { return cursor_name.c_str(); }
 void uxr_clipboard_in(const char* t) { clip_in = t ? t : ""; }
 const char* uxr_clipboard_out(void) { std::string c = clip_out; clip_out.clear(); return ret(c); }

@@ -531,6 +531,39 @@ FUNCTION UX_focus% (sel$)
     IF UX_alive% THEN UX_focus% = uxr_form_focus(UX_FORMS(UX_CUR).id, sel$ + CHR$(0)) <> 0
 END FUNCTION
 
+' the current form's focused element: its name= (else a LIST's / TABLE's / TREE's name, else its
+' id); "" = none has the keyboard
+FUNCTION UX_focused$
+    IF UX_alive% THEN UX_focused$ = uxr_form_focused_name$(UX_FORMS(UX_CUR).id)
+END FUNCTION
+
+' ---- the inspector (devtools) on the current form: its elements numbered depth-first from 1 ----
+' every element, a line each: n TAB depth TAB tag#id.class[name=] TAB x TAB y TAB w TAB h TAB visible
+FUNCTION UX_tree$
+    IF UX_alive% THEN UX_tree$ = uxr_form_tree$(UX_FORMS(UX_CUR).id)
+END FUNCTION
+
+' the element under form point x, y (0 = none)
+FUNCTION UX_el_at& (x AS LONG, y AS LONG)
+    IF UX_alive% THEN UX_el_at& = uxr_form_el_at(UX_FORMS(UX_CUR).id, x, y)
+END FUNCTION
+
+' element n's properties, A-Z, a line each: name TAB value TAB L (its own: a style sheet's
+' rule for it, style= or UX_el_set%) | C (inherited) | D (the default: only when every is TRUE)
+FUNCTION UX_el_props$ (n AS LONG, every AS INTEGER)
+    IF UX_alive% THEN UX_el_props$ = uxr_form_el_props$(UX_FORMS(UX_CUR).id, n, _IIF(every, 1, 0))
+END FUNCTION
+
+' element n's property, live: value$ "" takes its own value away; TRUE = taken
+FUNCTION UX_el_set% (n AS LONG, prop$, value$)
+    IF UX_alive% THEN UX_el_set% = uxr_form_el_set(UX_FORMS(UX_CUR).id, n, prop$ + CHR$(0), value$ + CHR$(0)) <> 0
+END FUNCTION
+
+' element n's inner markup (RML)
+FUNCTION UX_el_rml$ (n AS LONG)
+    IF UX_alive% THEN UX_el_rml$ = uxr_form_el_rml$(UX_FORMS(UX_CUR).id, n)
+END FUNCTION
+
 ' a standalone program's input: the mouse and keys QB64 has, for the current form
 SUB UX_input
     DIM wheel AS SINGLE, b AS LONG, k AS LONG, r AS INTEGER
