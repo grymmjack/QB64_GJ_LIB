@@ -701,7 +701,24 @@ struct Converter {
             }
             if (k == "checked-if" || k == "value-if") { note(n, k + " is not supported yet"); continue; }
             if (k == "hidden") { out += " style=\"display: none;\""; continue; }
-            if (k == "style") { std::string old = css.where; css.where = "style=\"" + v + "\""; out += " style=\"" + esc_attr(css.block(v)) + "\""; css.where = old; continue; }
+            if (k == "style") {
+                // a declaration with {expr} in it is bound (data-style-PROP), the rest is CSS
+                std::string plain_css;
+                for (size_t p0 = 0; p0 < v.size();) {
+                    size_t sc = p0; int depth = 0;
+                    for (; sc < v.size(); sc++) { if (v[sc] == '{') depth++; else if (v[sc] == '}') depth--; else if (v[sc] == ';' && depth <= 0) break; }
+                    std::string d = v.substr(p0, sc - p0); p0 = sc + 1;
+                    size_t colon = d.find(':');
+                    if (d.find('{') == std::string::npos || colon == std::string::npos) { plain_css += d + ";"; continue; }
+                    std::string prop = lower(trim(d.substr(0, colon)));
+                    bool pl; std::string t = templ(n, "style " + prop, trim(d.substr(colon + 1)), pl);
+                    if (!t.empty()) out += " data-style-" + prop + "=\"" + esc_attr(t) + "\"";
+                }
+                std::string old = css.where; css.where = "style=\"" + v + "\"";
+                std::string blk = css.block(plain_css);
+                if (!trim(blk).empty()) out += " style=\"" + esc_attr(blk) + "\"";
+                css.where = old; continue;
+            }
             if (k.rfind("data-", 0) == 0) { out += " " + k + "=\"" + esc_attr(v) + "\""; continue; }
             bool plain;
             std::string t = templ(n, k, v, plain);

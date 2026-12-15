@@ -38,13 +38,16 @@ IF uxr_form_load_html(id, "<body><input type=hidden name=A value=17><input type=
     "<div id=e1>{A MOD 5}</div><div id=e2>{A \ 5}</div><div id=e3>{2 ^ 10}</div><div id=e4>{UCASE$(T) & A}</div>" + _
     "<div id=e5>{IIF(A > 10, 'BIG', 'SMALL')}</div><div id=e6>{MID$(T, 2, 3)}</div><div id=e7>{A / 2}</div>" + _
     "<div id=e8 show-if='A = 17 AND NOT FALSE'>SHOWN</div><div id=e9>{HEX$(A * 15)}</div>" + _
-    "<div id=e10>{IIF(A <> 3, 'NE', 'EQ')} and {IIF(A < 5, 'LOW', 'HIGH')}</div></body>" + CHR$(0), "" + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+    "<div id=e10>{IIF(A <> 3, 'NE', 'EQ')} and {IIF(A < 5, 'LOW', 'HIGH')}</div>" + _
+    "<div id=e11 style='height: 4px; width: {A * 10}px'></div></body>" + CHR$(0), "" + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
 frames 2
 ev "e1", "2": ev "e2", "3": ev "e3", "1024": ev "e4", "HELLO17": ev "e5", "BIG": ev "e6", "ell": ev "e7", "8.5": ev "e9", "FF"
 ev "e10", "NE and HIGH" ' (a '<' that starts no tag is text: the expression is not cut there)
+check "style='width: {A * 10}px' -> 170 px wide", uxr_form_box(id, "e11" + CHR$(0), 2) = 170, STR$(uxr_form_box(id, "e11" + CHR$(0), 2))
 check "show-if='A = 17 AND NOT FALSE' shows", uxr_form_box(id, "e8" + CHR$(0), 4) = 1, ""
 uxr_value_set_num id, "A" + CHR$(0), 3: frames 1
 ev "e1", "3": ev "e5", "SMALL": ev "e10", "EQ and LOW"
+check "A = 3: 30 px wide", uxr_form_box(id, "e11" + CHR$(0), 2) = 30, STR$(uxr_form_box(id, "e11" + CHR$(0), 2))
 check "A = 3: show-if hides", uxr_form_box(id, "e8" + CHR$(0), 4) = 0, ""
 
 ' -- the samples
