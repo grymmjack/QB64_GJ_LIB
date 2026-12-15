@@ -53,11 +53,13 @@ input.range slidertrack { background-color: #121317; border: 1px #4a4c55; }
 input.range sliderbar { width: 8px; background-color: #e08a2c; }
 input.range sliderbar:hover, input.range sliderbar:active { background-color: #d8d8d8; }
 input.range sliderarrowdec, input.range sliderarrowinc { width: 0px; height: 0px; }
-select selectvalue { margin-right: 14px; }
+select selectvalue { display: block; overflow: hidden; white-space: nowrap; margin-right: 24px; }
 select selectarrow { width: 14px; decorator: text("▼" #8a8a8a center center); }
 select selectbox { background-color: #121317; border: 1px #4a4c55; margin-top: 1px; }
 select selectbox option { padding: 1px 4px; }
 select selectbox option:hover, select selectbox option:checked { background-color: #e08a2c; color: #000000; }
+select selectbox option.ux-optgroup, select selectbox option.ux-optgroup:hover { color: #8a8a8a; background-color: transparent; font-weight: bold; padding-left: 2px; }
+select selectbox option.ux-optgroup ~ option { padding-left: 10px; }
 progress { display: inline-block; width: 160px; height: 12px; background-color: #121317; border: 1px #4a4c55; }
 progress fill { background-color: #e08a2c; }
 fieldset { border: 1px #4a4c55; margin: 6px 0; padding: 4px 8px; }

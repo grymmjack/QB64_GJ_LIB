@@ -748,20 +748,35 @@ struct Converter {
             return;
         }
         if (t == "select" && !name.empty()) {
-            std::string first, chosen; bool have = false;
+            std::string first, chosen; bool have = false; Node* firstNode = nullptr;
             std::function<void(Node*)> opts = [&](Node* p) {
                 for (auto& k : p->kids) {
                     if (k->text) continue;
                     if (k->tag == "option") {
                         if (!k->has("value")) k->set("value", trim(text_of(k.get())));
-                        if (!have) { first = k->val("value"); have = true; }
+                        if (!have) { first = k->val("value"); have = true; firstNode = k.get(); }
                         if (k->has("selected")) chosen = k->val("value");
                     } else opts(k.get());
                 }
             };
             opts(n);
+            if (chosen.empty() && firstNode && n->kids.size() && n->kids[0].get() != firstNode) firstNode->set("selected", "selected"); // (not a group header)
             value(name, false, chosen.empty() ? first : chosen);
             n->set("data-value", name);
+            // <optgroup label> -> a header row (a disabled option, never picked) + its options:
+            // RmlUi's select lists only its own <option> children
+            std::vector<std::unique_ptr<Node>> flat;
+            for (auto& k : n->kids) {
+                if (k->text || k->tag != "optgroup") { flat.push_back(std::move(k)); continue; }
+                auto h = std::make_unique<Node>();
+                h->tag = "option"; h->line = k->line; h->parent = n;
+                h->set("value", ""); h->set("disabled", "disabled"); h->set("class", "ux-optgroup");
+                auto tx = std::make_unique<Node>(); tx->text = true; tx->data = k->val("label"); tx->parent = h.get();
+                h->kids.push_back(std::move(tx));
+                flat.push_back(std::move(h));
+                for (auto& o : k->kids) { o->parent = n; flat.push_back(std::move(o)); }
+            }
+            n->kids = std::move(flat);
         }
         if (t == "textarea") {
             if (!name.empty()) { value(name, false, n->data); n->set("data-value", name); }

@@ -153,7 +153,7 @@ static std::string label_of(Rml::Element* e) {
     return target_of(e);
 }
 
-static void commit(int id, Events* E, Rml::Element* e);
+static bool commit(int id, Events* E, Rml::Element* e);
 
 // the control takes value v as if the user set it: the form's value follows, a CHANGE is queued
 static void user_set(int id, Events* E, Rml::Element* e, const std::string& v) {
@@ -162,7 +162,7 @@ static void user_set(int id, Events* E, Rml::Element* e, const std::string& v) {
         if (!sel) return;
         for (int i = 0; i < sel->GetNumOptions(); i++) {
             Rml::Element* o = sel->GetOption(i);
-            if (o && (attr(o, "value") == v || (!o->HasAttribute("value") && o->GetInnerRML() == v))) {
+            if (o && !o->HasAttribute("disabled") && (attr(o, "value") == v || (!o->HasAttribute("value") && o->GetInnerRML() == v))) {
                 if (i != sel->GetSelection()) sel->SetSelection(i); // (its change event: a CHANGE)
                 return;
             }
@@ -219,11 +219,26 @@ static bool is_pending(Events* E, Rml::Element* e) {
     return false;
 }
 
-static void commit(int id, Events* E, Rml::Element* e) {
+static bool commit(int id, Events* E, Rml::Element* e) { // TRUE: a typed number was put back in range
     auto it = std::find_if(E->pending.begin(), E->pending.end(), [e](const Rml::ObserverPtr<Rml::Element>& p) { return p.get() == e; });
-    if (it == E->pending.end()) return;
+    if (it == E->pending.end()) return false;
+    bool clamped = false;
+    // a typed number past min / max is put back in range before the program hears it
+    if (is_value_input(e) && lower(attr(e, "type")) != "range") {
+        if (auto* c = dynamic_cast<Rml::ElementFormControl*>(e)) {
+            std::string t = c->GetValue(); char* end = nullptr;
+            double d = strtod(t.c_str(), &end), f = fit(e, d);
+            if (end != t.c_str() && f != d) {
+                c->SetValue(num_txt(f));
+                std::string b = binding(e); // the store too (a change event here loses to the one under way)
+                if (!b.empty()) uxr_value_set_num(id, b.c_str(), f);
+                clamped = true;
+            }
+        }
+    }
     E->pending.erase(it);
     push(E, EV_CHANGE, e, value_of(id, e, nullptr));
+    return clamped;
 }
 
 void Listener::ProcessEvent(Rml::Event& ev) {
@@ -258,7 +273,13 @@ void Listener::ProcessEvent(Rml::Event& ev) {
     }
     if (type == "change") {
         if (is_live(t)) {
-            if (ev.GetParameter<bool>("linebreak", false)) { commit(id, E, t); return; } // Enter commits
+            if (ev.GetParameter<bool>("linebreak", false)) { // Enter commits
+                if (commit(id, E, t)) { // clamped: this event (not interruptible) still carries the typed text to the
+                    // binding after this listener - RmlUi's value controller takes an override first
+                    const_cast<Rml::Dictionary&>(ev.GetParameters())["data-binding-override-value"] = Rml::Variant(num_txt(fit(t, strtod(attr(t, "value").c_str(), nullptr))));
+                }
+                return;
+            }
             if (!is_pending(E, t)) E->pending.push_back(t->GetObserverPtr());
             push(E, EV_INPUT, t, value_of(id, t, &ev));
         } else push(E, EV_CHANGE, t, value_of(id, t, &ev));
@@ -360,6 +381,7 @@ bool ux_events_wheel(int id, Rml::Element* hover, float dy, int mods) {
         auto* sel = dynamic_cast<Rml::ElementFormControlSelect*>(c);
         if (!sel) return true;
         int i = sel->GetSelection() - dir, n = sel->GetNumOptions(); // up = the one before
+        while (i >= 0 && i < n && sel->GetOption(i) && sel->GetOption(i)->HasAttribute("disabled")) i -= dir; // (past group headers)
         if (i >= 0 && i < n) sel->SetSelection(i);
         return true;
     }

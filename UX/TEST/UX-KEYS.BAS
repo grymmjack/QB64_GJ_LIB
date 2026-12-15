@@ -110,6 +110,28 @@ ev = events$
 uxr_form_answer id, "fast" + CHR$(0): frames 1
 check "answer 'fast' (not a number): left alone", ABS(num("speed") - 2.8) < 0.0001 AND events$ = "", STR$(num("speed"))
 
+' -- a typed number past max is put back in range
+over "input[name=BANDS]", 1: over "input[name=BANDS]", 0: frames 1
+l = STR$(uxr_form_keyhit(id, 57, 0)): l = STR$(uxr_form_keyhit(id, -57, 0)): frames 1
+l = STR$(uxr_form_keyhit(id, 13, 0)): l = STR$(uxr_form_keyhit(id, -13, 0)): frames 1
+ev = events$
+check "type 9 after BANDS' 2 (29) + Enter: 6 (its max), CHANGE BANDS 6", num("bands") = 6 AND INSTR(ev, "CHANGE BANDS 6 |") > 0, STR$(num("bands")) + " / " + ev
+
+' -- <optgroup label>: a header row the value never lands on
+html = "<select name=CLIMATE><optgroup label=EARTH><option>TEMPERATE</option><option>DESERT</option></optgroup>" + _
+       "<optgroup label=ALIEN><option>ICE</option></optgroup></select>"
+id = uxr_form_new(400, 300)
+IF uxr_form_load_html(id, html + CHR$(0), "." + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+uxr_form_value_keys id, -1
+frames 3: ev = events$
+check "optgroups: the first option is the value (TEMPERATE)", txt("climate") = "TEMPERATE", txt("climate")
+over "select[name=CLIMATE]", 0
+uxr_form_wheel id, 1, 0: frames 1
+uxr_form_wheel id, 1, 0: frames 1
+check "the wheel steps past the ALIEN header: DESERT -> ICE", txt("climate") = "ICE", txt("climate")
+uxr_form_wheel id, -1, 0: frames 1
+check "and back past it: DESERT", txt("climate") = "DESERT", txt("climate")
+
 DO: l = uxr_log$: IF LEN(l) = 0 THEN EXIT DO
     PRINT "LOG: "; l
 LOOP

@@ -97,11 +97,13 @@ input.range sliderbar:hover, input.range sliderbar:active { background-color: va
 input.range sliderarrowdec, input.range sliderarrowinc { width: 0px; height: 0px; }
 
 /* select */
-select selectvalue { margin-right: 14px; }
+select selectvalue { display: block; overflow: hidden; white-space: nowrap; margin-right: 24px; } /* (a long choice stops short of the arrow: RmlUi sizes it from the border box, places it at the content box) */
 select selectarrow { width: 14px; decorator: text("▼" var(--ux-dim) center center); }
 select selectbox { background-color: var(--ux-field); border: 1px var(--ux-border); margin-top: 1px; }
 select selectbox option { padding: 1px 4px; }
 select selectbox option:hover, select selectbox option:checked { background-color: var(--ux-accent); color: var(--ux-accent-fg); }
+select selectbox option.ux-optgroup, select selectbox option.ux-optgroup:hover { color: var(--ux-dim); background-color: transparent; font-weight: bold; padding-left: 2px; }
+select selectbox option.ux-optgroup ~ option { padding-left: 10px; } /* (a group's options sit in from its header) */
 
 /* progress */
 progress { display: inline-block; width: 160px; height: 12px; background-color: var(--ux-field); border: 1px var(--ux-border); }
