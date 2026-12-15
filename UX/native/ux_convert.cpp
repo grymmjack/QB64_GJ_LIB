@@ -851,7 +851,8 @@ struct Converter {
         if (t == "output") { n->tag = "span"; klass(n, "ux-output"); }
         if (t == "details") { details(n, out); return; }
         if (t == "menu" && n->has("id")) { menu(n, out, false); return; }
-        if (t == "table" && !name.empty()) table(n, name); // a TABLE (then written as any element) // a popup menu (menu= / contextmenu= open it)
+        if (t == "table" && !name.empty()) table(n, name); // a TABLE (then written as any element)
+        if (t == "tree") { tree(n, name, out); return; } // a popup menu (menu= / contextmenu= open it)
         if (t == "tabs") { tabs(n, name, out); return; }
         if (t == "canvas") {
             note(n, "<canvas> is a placeholder for now");
@@ -915,6 +916,44 @@ struct Converter {
         }
         out += "</div>";
         if (sub) out += "</div>";
+    }
+
+    // <tree name> of <node label= value= open selected> (nested) = a TREE: rows with a twisty
+    // (a click on it / a double-click / Left / Right open and close), a click or Up / Down
+    // chooses one (its value: value=, else the label)
+    void tree(Node* n, const std::string& name, std::string& out) {
+        std::string tn = name.empty() ? "uxT" + std::to_string(++serial) : name, chosen;
+        std::function<void(Node*, int)> nodes = [&](Node* p, int depth) {
+            for (auto& k : p->kids) {
+                if (k->text || k->tag != "node") continue;
+                Node* nd = k.get();
+                std::string label = nd->val("label");
+                if (label.empty()) for (auto& c : nd->kids) if (c->text) label += c->data;
+                label = trim(label);
+                std::string key = nd->has("value") ? nd->val("value") : label;
+                bool kids = false;
+                for (auto& c : nd->kids) if (!c->text && c->tag == "node") kids = true;
+                std::string cls = "ux-node";
+                if (kids) cls += " ux-branch";
+                if (kids && nd->has("open")) cls += " ux-open";
+                if (nd->has("selected") && chosen.empty()) { chosen = key; cls += " ux-sel"; }
+                char pad[48]; std::snprintf(pad, sizeof pad, "padding-left: %dpx;", 2 + depth * 14);
+                out += "<div class=\"" + cls + "\" data-key=\"" + esc_attr(key) + "\"><div class=\"ux-node-row\" style=\"" + pad + "\">";
+                if (kids) out += "<span class=\"ux-twist\"><span class=\"ux-tw-c\">\xE2\x96\xBA</span><span class=\"ux-tw-o\">\xE2\x96\xBC</span></span>";
+                else out += "<span class=\"ux-twist\"></span>";
+                out += esc_text(label) + "</div>";
+                if (kids) { out += "<div class=\"ux-node-kids\">"; nodes(nd, depth + 1); out += "</div>"; }
+                out += "</div>";
+            }
+        };
+        n->drop("name");
+        n->tag = "div";
+        klass(n, "ux-tree");
+        n->set("data-tree", tn);
+        out += "<div" + attrs_out(n) + ">";
+        nodes(n, 0);
+        out += "</div>";
+        value(tn, false, chosen);
     }
 
     // <table name> = a TABLE: rows chosen by a click / Up / Down (its value: the row's value=,

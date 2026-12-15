@@ -668,14 +668,14 @@ int32_t uxr_form_focused(int32_t id) {
     Rml::Element* e = f->ctx->GetFocusElement();
     if (!e || e == f->doc || e == f->ctx->GetRootElement()) return 0;
     const std::string& tag = e->GetTagName();
-    return (tag == "input" || tag == "textarea" || tag == "select" || e->IsClassSet("ux-list") || e->IsClassSet("ux-table")) ? 1 : 0;
+    return (tag == "input" || tag == "textarea" || tag == "select" || e->IsClassSet("ux-list") || e->IsClassSet("ux-table") || e->IsClassSet("ux-tree")) ? 1 : 0;
 }
 int32_t uxr_form_typing(int32_t id) {
     Form* f = form(id); if (!f) return 0;
     Rml::Element* e = f->ctx->GetFocusElement();
     if (!e || e == f->doc || e == f->ctx->GetRootElement()) return 0;
     const std::string& tag = e->GetTagName();
-    if (tag == "textarea" || e->IsClassSet("ux-list") || e->IsClassSet("ux-table")) return 1; // (a LIST / TABLE takes the arrow keys)
+    if (tag == "textarea" || e->IsClassSet("ux-list") || e->IsClassSet("ux-table") || e->IsClassSet("ux-tree")) return 1; // (a LIST / TABLE / TREE takes the arrow keys)
     if (tag != "input") return 0;
     std::string t = e->GetAttribute<Rml::String>("type", "text");
     return (t == "text" || t == "number" || t == "password" || t == "search" || t == "email" || t == "url" || t == "tel") ? 1 : 0;

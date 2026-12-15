@@ -53,6 +53,18 @@ span.ux-color { display: inline-flex; flex-direction: row; align-items: stretch;
 span.ux-color > button.ux-swatch { flex: 0 0 auto; width: 20px; padding: 0; margin: 0 2px 0 0; border: 1px #4a4c55; background-color: #000000; }
 span.ux-color > button.ux-swatch:hover { border-color: #d8d8d8; }
 span.ux-color > input.ux-color-field { flex: 1 1 0; width: 1px; min-width: 2em; }
+div.ux-tree { display: block; overflow-y: auto; min-width: 10em; background-color: #121317; border: 1px #4a4c55; tab-index: auto; }
+div.ux-tree:focus { border-color: #e08a2c; }
+div.ux-node { display: block; }
+div.ux-node-row { display: block; white-space: nowrap; padding-top: 1px; padding-bottom: 1px; padding-right: 4px; }
+div.ux-node-row:hover { background-color: #40434d; }
+div.ux-node.ux-sel > div.ux-node-row { background-color: #e08a2c; color: #000000; }
+span.ux-twist { display: inline-block; width: 14px; }
+span.ux-tw-o { display: none; }
+div.ux-node.ux-open > div.ux-node-row span.ux-tw-o { display: inline; }
+div.ux-node.ux-open > div.ux-node-row span.ux-tw-c { display: none; }
+div.ux-node-kids { display: none; }
+div.ux-node.ux-open > div.ux-node-kids { display: block; }
 table.ux-table { tab-index: auto; border: 1px #4a4c55; background-color: #121317; }
 table.ux-table:focus { border-color: #e08a2c; }
 table.ux-table th { text-align: left; background-color: #33353d; border-right: 1px #4a4c55; }

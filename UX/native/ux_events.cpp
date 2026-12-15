@@ -80,6 +80,7 @@ static std::string binding(Rml::Element* e) {
     if (b.empty()) b = attr(e, "data-checked");
     if (b.empty()) b = attr(e, "data-list"); // (a LIST)
     if (b.empty()) b = attr(e, "data-table"); // (a TABLE)
+    if (b.empty()) b = attr(e, "data-tree"); // (a TREE)
     return b;
 }
 
@@ -208,6 +209,45 @@ static void list_pick(int id, Events* E, Rml::Element* l, const std::vector<Rml:
     if (!found || nv == cur) { list_show(l, cur); return; }
     if (ux_model_form_set(id, name, nv)) push(E, EV_CHANGE, l, nv);
     list_show(l, nv);
+}
+
+// ---- TREE (<tree><node> -> div.ux-tree of div.ux-node: a row, its children): the value is
+// the chosen node's key (value=, else its label)
+static Rml::Element* tree_of(Rml::Element* e) {
+    for (; e; e = e->GetParentNode()) { if (e->IsClassSet("ux-tree")) return e; if (e->GetTagName() == "body") break; }
+    return nullptr;
+}
+static Rml::Element* node_of(Rml::Element* e, Rml::Element* tr) {
+    for (; e && e != tr; e = e->GetParentNode()) if (e->IsClassSet("ux-node")) return e;
+    return nullptr;
+}
+static Rml::Element* node_parent(Rml::Element* nd, Rml::Element* tr) { return nd ? node_of(nd->GetParentNode(), tr) : nullptr; }
+static void tree_rows(Rml::Element* tr, std::vector<Rml::Element*>& v) { // the nodes shown (every parent open)
+    v.clear();
+    Rml::ElementList ns; tr->QuerySelectorAll(ns, "div.ux-node");
+    for (Rml::Element* n : ns) {
+        bool shown = true;
+        for (Rml::Element* p = node_parent(n, tr); p; p = node_parent(p, tr)) if (!p->IsClassSet("ux-open")) { shown = false; break; }
+        if (shown) v.push_back(n);
+    }
+}
+static void tree_show(Rml::Element* tr, const std::string& key) { // the chosen node (its parents opened)
+    Rml::ElementList ns; tr->QuerySelectorAll(ns, "div.ux-node");
+    for (Rml::Element* n : ns) {
+        bool sel = !key.empty() && attr(n, "data-key") == key;
+        n->SetClass("ux-sel", sel);
+        if (sel) for (Rml::Element* p = node_parent(n, tr); p; p = node_parent(p, tr)) p->SetClass("ux-open", true);
+    }
+    tr->SetAttribute("data-shown", key);
+}
+static void tree_pick(int id, Events* E, Rml::Element* tr, Rml::Element* nd) {
+    if (!nd) return;
+    std::string name = attr(tr, "data-tree"), key = attr(nd, "data-key");
+    bool found = false;
+    std::string cur = ux_model_value_text(id, name, &found);
+    if (found && key != cur && ux_model_form_set(id, name, key)) push(E, EV_CHANGE, tr, key);
+    tree_show(tr, key);
+    if (nd->GetNumChildren() > 0) nd->GetChild(0)->ScrollIntoView(Rml::ScrollIntoViewOptions(Rml::ScrollAlignment::Nearest, Rml::ScrollAlignment::Nearest, Rml::ScrollBehavior::Instant, Rml::ScrollParentage::Closest));
 }
 
 // ---- TABLE (<table name> -> table.ux-table, tr.ux-row with data-key): the value is the
@@ -558,6 +598,17 @@ void Listener::ProcessEvent(Rml::Event& ev) {
                 if (m && !is_disabled(o)) { menu_open(E, m, ev.GetParameter<float>("mouse_x", 0.f) + 1, ev.GetParameter<float>("mouse_y", 0.f) + 1); ev.StopPropagation(); return; }
             }
         }
+        if (Rml::Element* tr = tree_of(t)) { // a TREE: the twisty opens / closes, the row is chosen
+            if (ev.GetParameter<int>("button", 0) != 0 || is_disabled(tr)) return;
+            tr->Focus();
+            Rml::Element* nd = node_of(t, tr);
+            if (!nd) return;
+            bool twist = false;
+            for (Rml::Element* e = t; e && e != nd; e = e->GetParentNode()) if (e->IsClassSet("ux-twist")) twist = true;
+            if (twist && nd->IsClassSet("ux-branch")) nd->SetClass("ux-open", !nd->IsClassSet("ux-open"));
+            else tree_pick(id, E, tr, nd);
+            return;
+        }
         if (Rml::Element* tb = table_of(t)) { // a TABLE: a header's right edge (resizable) drags its width; a row is chosen
             if (ev.GetParameter<int>("button", 0) != 0 || is_disabled(tb)) return;
             float mx = ev.GetParameter<float>("mouse_x", 0.f);
@@ -638,12 +689,40 @@ void Listener::ProcessEvent(Rml::Event& ev) {
         } else push(E, EV_CHANGE, t, value_of(id, t, &ev));
     } else if (type == "keydown" && !E->menus.empty() && ev.GetParameter<int>("key_identifier", 0) == Rml::Input::KI_ESCAPE) {
         menus_close(E); ev.StopPropagation(); // (Esc: the menu closes, nothing else)
-    } else if (type == "dblclick") { // a TABLE row: CLICK with the table's name and the row's key
+    } else if (type == "dblclick") { // a TABLE row / TREE node: CLICK with its name and the key (a branch opens / closes)
+        if (Rml::Element* tr = tree_of(t)) {
+            Rml::Element* nd = node_of(t, tr);
+            bool twist = false;
+            for (Rml::Element* e = t; nd && e && e != nd; e = e->GetParentNode()) if (e->IsClassSet("ux-twist")) twist = true;
+            if (nd && !twist && !is_disabled(tr)) {
+                if (nd->IsClassSet("ux-branch")) nd->SetClass("ux-open", !nd->IsClassSet("ux-open"));
+                Event x; x.kind = EV_CLICK; x.target = target_of(tr); x.value = attr(nd, "data-key"); x.button = 1; E->queue.push_back(x);
+            }
+        }
         if (Rml::Element* tb = table_of(t)) {
             Rml::Element* r = t;
             while (r && r != tb && !r->IsClassSet("ux-row")) r = r->GetParentNode();
             if (r && r != tb && !is_disabled(tb)) { Event x; x.kind = EV_CLICK; x.target = target_of(tb); x.value = attr(r, "data-key"); x.button = 1; E->queue.push_back(x); }
         }
+    } else if (type == "keydown" && tree_of(t) == t && t) { // a TREE with the keyboard: Up / Down / Home / End / PgUp /
+        // PgDn move, Right opens (open: the first child), Left closes (closed: the parent), Space / Enter open / close
+        std::vector<Rml::Element*> rs; tree_rows(t, rs);
+        if (rs.empty() || is_disabled(t)) return;
+        int k = ev.GetParameter<int>("key_identifier", 0), cur = -1;
+        for (size_t i = 0; i < rs.size(); i++) if (rs[i]->IsClassSet("ux-sel")) { cur = (int)i; break; }
+        Rml::Element* nd = cur >= 0 ? rs[cur] : nullptr;
+        bool branch = nd && nd->IsClassSet("ux-branch"), open = nd && nd->IsClassSet("ux-open");
+        using namespace Rml::Input;
+        int at = -2;
+        if (k == KI_UP) at = cur - 1; else if (k == KI_DOWN) at = cur + 1;
+        else if (k == KI_HOME) at = 0; else if (k == KI_END) at = (int)rs.size() - 1;
+        else if (k == KI_PRIOR) at = cur - 10; else if (k == KI_NEXT) at = cur + 10;
+        else if (k == KI_RIGHT) { if (branch && !open) nd->SetClass("ux-open", true); else if (branch) at = cur + 1; }
+        else if (k == KI_LEFT) { if (branch && open) nd->SetClass("ux-open", false); else if (Rml::Element* p = node_parent(nd, t)) tree_pick(id, E, t, p); }
+        else if ((k == KI_SPACE || k == KI_RETURN) && branch) nd->SetClass("ux-open", !open);
+        else return;
+        if (at != -2) { at = std::max(0, std::min((int)rs.size() - 1, at)); tree_pick(id, E, t, rs[at]); }
+        ev.StopPropagation();
     } else if (type == "keydown" && table_of(t) == t && t) { // a TABLE with the keyboard: Up / Down / Home / End / PgUp / PgDn
         std::vector<Rml::Element*> rs; table_rows(t, rs);
         if (rs.empty() || is_disabled(t)) return;
@@ -915,6 +994,15 @@ void ux_events_tick(int id) {
             if (by + sz.y > dim.y - 2) by = std::max(2, (int)E->tip_y - 4 - (int)sz.y);
             std::string L = std::to_string(bx) + "px", T = std::to_string(by) + "px";
             if (attr(b, "data-at") != L + T) { b->SetProperty("left", L); b->SetProperty("top", T); b->SetAttribute("data-at", L + T); }
+        }
+    }
+    if (E->doc) { // a TREE shows its value (the program may have set it)
+        Rml::ElementList ts;
+        E->doc->QuerySelectorAll(ts, "div.ux-tree");
+        for (Rml::Element* tr : ts) {
+            bool found = false;
+            std::string v = ux_model_value_text(id, attr(tr, "data-tree"), &found);
+            if (found && (!tr->HasAttribute("data-shown") || attr(tr, "data-shown") != v)) tree_show(tr, v);
         }
     }
     if (E->doc) { // a TABLE: its rows from data-rows, its chosen row from its value

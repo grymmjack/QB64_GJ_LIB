@@ -85,7 +85,7 @@ anything not listed is reported by `ux-check`.
 | `<panel>` | UX / HOST (M4) | docked by a host that docks; else a floating window |
 | `<dialog>` | UX (M4) | `UX_run%` |
 | `<menu id>` + `<li>` / `<menuitem>` | UX | a popup menu (`div.ux-menu`, hidden; on top while open): items (`div.ux-item`) - `action=` = ACTION, else CLICK with `name=` / `id`; `disabled`; `shortcut="CTRL+S"` (shown at the right); `type=checkbox name=` / `type=radio name= value=` are values (as toggle buttons: the click flips the value, `uxr_value_changed`), `checked` = on (`.ux-on`: a check mark / dot); `<hr>` a separator; a `<menu label>` inside = a submenu (on hover). An item closes it, so do a press outside and Esc; it is kept in the form. A program opens one with `UX_menu name$, x, y` |
-| `<tree>` + `<node>` | UX (M3) | a template |
+| `<tree name>` + `<node>` (TREE) | UX | `div.ux-tree` (scrolls) of `div.ux-node` (nested): `<node label= value= open selected>` - the label may be the node's own text. A row shows a twisty when it has children: a click on it, a double-click, Right / Left or Space / Enter open and close it; a click or Up / Down / Home / End / PgUp / PgDn choose a node (Right on an open one: its first child, Left on a closed one: its parent). The value: the chosen node's `value=`, else its label - each choice one CHANGE; a program set chooses it and opens its parents; a double-click is also CLICK (target the tree, value the key) |
 | `<canvas>` | UX (M3) | a program image as a texture; mouse events in canvas coordinates |
 | `<browser>` | HOST (M3+) | the host's file browser |
 

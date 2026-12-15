@@ -404,6 +404,35 @@ check "data-rows: the body from ROWS (two rows)", uxr_form_attr$(id, "table[data
 over "table[data-table=FILES] tr.ux-row + tr.ux-row", 1: frames 1: over "table[data-table=FILES] tr.ux-row + tr.ux-row", 0: frames 2
 check "a click on its row: FILES b.png", txt("files") = "b.png", txt("files")
 
+' -- TREE: <tree name><node ...> nested; twisty / Right / Left / a double-click open and
+'    close, a click / Up / Down choose (value: value=, else the label)
+html = "<tree name=PICKT><node label=ASSETS open><node label=FONTS><node value=f1>COURIER</node></node><node selected>ICONS</node></node><node>README</node></tree>"
+id = uxr_form_new(400, 300)
+IF uxr_form_load_html(id, html + CHR$(0), "." + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+frames 3: ev = events$
+check "a TREE: PICKT ICONS shown, FONTS closed (COURIER hidden)", txt("pickt") = "ICONS" AND uxr_form_attr$(id, "div.ux-node.ux-sel" + CHR$(0), "data-key" + CHR$(0)) = "ICONS" AND uxr_form_box(id, "div[data-key=f1]" + CHR$(0), 4) = 0, txt("pickt")
+over "div[data-key=README] > .ux-node-row", 1: frames 1: over "div[data-key=README] > .ux-node-row", 0: frames 2
+ev = events$
+check "a click on README: PICKT README, a CHANGE, the tree takes the keys", txt("pickt") = "README" AND INSTR(ev, "CHANGE PICKT README |") > 0 AND uxr_form_typing(id) = 1, txt("pickt") + " / " + ev
+r = uxr_form_keyhit(id, 18432, 0): r = uxr_form_keyhit(id, -18432, 0): frames 1
+r = uxr_form_keyhit(id, 18432, 0): r = uxr_form_keyhit(id, -18432, 0): frames 1
+check "Up twice: FONTS", txt("pickt") = "FONTS", txt("pickt")
+r = uxr_form_keyhit(id, 19712, 0): r = uxr_form_keyhit(id, -19712, 0): frames 2
+check "Right: FONTS opens (COURIER shows)", uxr_form_box(id, "div[data-key=f1]" + CHR$(0), 4) = 1 AND txt("pickt") = "FONTS", txt("pickt")
+r = uxr_form_keyhit(id, 19712, 0): r = uxr_form_keyhit(id, -19712, 0): frames 1
+check "Right again: its first child, f1", txt("pickt") = "f1", txt("pickt")
+r = uxr_form_keyhit(id, 19200, 0): r = uxr_form_keyhit(id, -19200, 0): frames 1
+r = uxr_form_keyhit(id, 19200, 0): r = uxr_form_keyhit(id, -19200, 0): frames 2
+check "Left on a leaf: its parent FONTS; Left again: FONTS closes", txt("pickt") = "FONTS" AND uxr_form_box(id, "div[data-key=f1]" + CHR$(0), 4) = 0, txt("pickt")
+over "div[data-key=ASSETS] > .ux-node-row > .ux-twist", 1: frames 1: over "div[data-key=ASSETS] > .ux-node-row > .ux-twist", 0: frames 2
+check "a click on ASSETS' twisty: closed (ICONS hidden), the choice kept", uxr_form_box(id, "div[data-key=ICONS]" + CHR$(0), 4) = 0 AND txt("pickt") = "FONTS", txt("pickt")
+uxr_value_set_str id, "PICKT" + CHR$(0), "f1" + CHR$(0): frames 3
+check "a program set (f1): chosen, its parents opened", uxr_form_attr$(id, "div.ux-node.ux-sel" + CHR$(0), "data-key" + CHR$(0)) = "f1" AND uxr_form_box(id, "div[data-key=f1]" + CHR$(0), 4) = 1, ""
+ev = events$
+over "div[data-key=FONTS] > .ux-node-row", 1: frames 1: over "div[data-key=FONTS] > .ux-node-row", 0: frames 1: over "div[data-key=FONTS] > .ux-node-row", 1: frames 1: over "div[data-key=FONTS] > .ux-node-row", 0: frames 2
+ev = events$
+check "a double-click on FONTS: CLICK PICKT FONTS, it closes", INSTR(ev, "KIND 3 PICKT FONTS") > 0 AND uxr_form_box(id, "div[data-key=f1]" + CHR$(0), 4) = 0, ev
+
 DO: l = uxr_log$: IF LEN(l) = 0 THEN EXIT DO
     PRINT "LOG: "; l
 LOOP

@@ -91,6 +91,18 @@ span.ux-color { display: inline-flex; flex-direction: row; align-items: stretch;
 span.ux-color > button.ux-swatch { flex: 0 0 auto; width: 20px; padding: 0; margin: 0 2px 0 0; border: 1px var(--ux-border); background-color: #000000; }
 span.ux-color > button.ux-swatch:hover { border-color: var(--ux-fg); }
 span.ux-color > input.ux-color-field { flex: 1 1 0; width: 1px; min-width: 2em; }
+div.ux-tree { display: block; overflow-y: auto; min-width: 10em; background-color: var(--ux-field); border: 1px var(--ux-border); tab-index: auto; }
+div.ux-tree:focus { border-color: var(--ux-accent); }
+div.ux-node { display: block; }
+div.ux-node-row { display: block; white-space: nowrap; padding-top: 1px; padding-bottom: 1px; padding-right: 4px; }
+div.ux-node-row:hover { background-color: var(--ux-button-hover); }
+div.ux-node.ux-sel > div.ux-node-row { background-color: var(--ux-accent); color: var(--ux-accent-fg); }
+span.ux-twist { display: inline-block; width: 14px; }
+span.ux-tw-o { display: none; }
+div.ux-node.ux-open > div.ux-node-row span.ux-tw-o { display: inline; }
+div.ux-node.ux-open > div.ux-node-row span.ux-tw-c { display: none; }
+div.ux-node-kids { display: none; }
+div.ux-node.ux-open > div.ux-node-kids { display: block; }
 table.ux-table { tab-index: auto; border: 1px var(--ux-border); background-color: var(--ux-field); }
 table.ux-table:focus { border-color: var(--ux-accent); }
 table.ux-table th { text-align: left; background-color: var(--ux-button); border-right: 1px var(--ux-border); }
