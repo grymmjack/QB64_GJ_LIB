@@ -67,7 +67,8 @@ it knows about the program that uses it.
 Types: `RANGE min max value [step]`, `NUMBER min max value [step]`, `CHECK` / `SWITCH TRUE|FALSE`,
 `SELECT a|b|c [value]`, `RADIO a|b|c [value]`, `COLOR #RRGGBB`, `TEXT "value"`, `FILE [filter]`,
 `FOLDER`, `KEY [value]`; `SECTION "TITLE"` starts a disclosure. The label is the last quoted word (else the
-name). The lines make a default form - a label column and a control column. A
+name). A choice may hold spaces: `SELECT FG/BG|TWO COLOURS|GRAY TWO COLOURS "LOOK"` - the value is the
+words after the last choice that name a choice (else the last word); quoting (`"A|B C" "B C"`) also works. The lines make a default form - a label column and a control column. A
 `'$UX:FORM` ... `'$UX:END FORM` block (HTML, each line after a `'`) replaces it and may use the
 inputs' names; inputs it leaves out stay values. A sidecar beside the source overrides both:
 `NAME.html`, NAME being the file name less its last extension, then less every extension

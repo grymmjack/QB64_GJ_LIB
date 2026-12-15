@@ -91,6 +91,43 @@ static std::string base_name(const std::string& path, bool every) {
     return dir + f;
 }
 
+static std::string join_words(const std::vector<std::string>& w, size_t from, size_t to) {
+    std::string r;
+    for (size_t i = from; i < to && i < w.size(); i++) { if (i > from) r += " "; r += w[i]; }
+    return r;
+}
+// a SELECT / RADIO's arguments (its label already taken off) -> its options and default.
+// Quoted ("A|B C|D" "B C") is taken as written. Unquoted, an option may hold spaces:
+// A|B C|D D - the default is the words after the last option that name an option, else
+// the last word (a quoted default after unquoted options is fine too).
+static void choice_args(const std::vector<std::string>& a, std::vector<std::string>& o, std::string& v) {
+    o.clear(); v.clear();
+    if (a.empty()) return;
+    if (is_quoted(a[0])) {
+        o = split_bar(unq(a[0]));
+        v = a.size() > 1 ? unq(a[1]) : (o.empty() ? "" : o[0]);
+        return;
+    }
+    size_t n = a.size();
+    if (n > 1 && is_quoted(a[n - 1])) { o = split_bar(join_words(a, 0, n - 1)); v = unq(a[n - 1]); return; }
+    std::string j = join_words(a, 0, n);
+    size_t p = j.rfind('|');
+    std::string head = p == std::string::npos ? "" : j.substr(0, p + 1);
+    std::vector<std::string> tw = words(p == std::string::npos ? j : j.substr(p + 1));
+    size_t k = tw.size();
+    if (k < 2) { o = split_bar(j); v = o.empty() ? "" : o[0]; return; }
+    size_t cut = k - 1;
+    for (size_t s = 1; s < k; s++) {
+        std::vector<std::string> oo = split_bar(head + join_words(tw, 0, s));
+        std::string d = join_words(tw, s, k);
+        bool found = false;
+        for (auto& x : oo) if (x == d) { found = true; break; }
+        if (found) { cut = s; break; }
+    }
+    o = split_bar(head + join_words(tw, 0, cut));
+    v = join_words(tw, cut, k);
+}
+
 // the default form for the INPUT lines (each "NAME TYPE ARGS ["LABEL"]" or "SECTION "TITLE"")
 std::string inputs_html(const std::vector<std::string>& inputs, const std::string& title, std::vector<std::string>& report) {
     std::string body; bool open = false; int n = 0;
@@ -120,14 +157,14 @@ std::string inputs_html(const std::vector<std::string>& inputs, const std::strin
         } else if (ty == "CHECK" || ty == "SWITCH") {
             ctl = "<input id=\"" + id + "\" type=\"checkbox\"" + nm + (ty == "SWITCH" ? " switch" : "") + (truthy(arg(0, "FALSE")) ? " checked" : "") + ">";
         } else if (ty == "SELECT") {
-            std::vector<std::string> o = split_bar(arg(0, ""));
-            std::string v = arg(1, o.empty() ? "" : o[0]);
+            std::vector<std::string> o; std::string v;
+            choice_args(a, o, v);
             ctl = "<select id=\"" + id + "\"" + nm + ">";
             for (auto& x : o) ctl += "<option" + std::string(x == v ? " selected" : "") + ">" + esc(x) + "</option>";
             ctl += "</select>";
         } else if (ty == "RADIO") {
-            std::vector<std::string> o = split_bar(arg(0, ""));
-            std::string v = arg(1, o.empty() ? "" : o[0]);
+            std::vector<std::string> o; std::string v;
+            choice_args(a, o, v);
             ctl = "<span class=\"ux-radios\">";
             for (auto& x : o) ctl += "<label><input type=\"radio\"" + nm + " value=\"" + esc(x) + "\"" + (x == v ? " checked" : "") + "> " + esc(x) + "</label>";
             ctl += "</span>";
@@ -166,7 +203,11 @@ static std::string inputs_hidden(const std::vector<std::string>& inputs) {
         auto arg = [&](size_t i) { return i < a.size() ? unq(a[i]) : std::string(); };
         if (ty == "RANGE" || ty == "NUMBER") v = a.size() > 2 ? arg(2) : arg(0);
         else if (ty == "CHECK" || ty == "SWITCH") v = truthy(arg(0)) ? "-1" : "0";
-        else if (ty == "SELECT" || ty == "RADIO") { auto o = split_bar(arg(0)); v = a.size() > 1 && !is_quoted(a[1]) ? arg(1) : (o.empty() ? "" : o[0]); }
+        else if (ty == "SELECT" || ty == "RADIO") {
+            std::vector<std::string> b(a), o;
+            if (!b.empty() && is_quoted(b.back())) b.pop_back(); // the label (as inputs_html takes it)
+            choice_args(b, o, v);
+        }
         else if (ty == "TEXT" || ty == "COLOR") v = arg(0);
         r += "<input type=\"hidden\" name=\"" + esc(w[0]) + "\" value=\"" + esc(v) + "\">\n";
     }

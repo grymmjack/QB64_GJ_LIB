@@ -27,6 +27,11 @@ check "TEXT " + CHR$(34) + "hi there" + CHR$(34) + " + a label -> CAPTION", UX_g
 check "KEY CTRL+Z -> UNDOKEY, a KEYBIND", UX_get$("UNDOKEY") = "CTRL+Z" AND INSTR(rmltext$, "ux-key-field") > 0, s
 check "SWITCH FALSE -> SOFT=0", UX_num#("SOFT") = 0 AND INSTR(s, "SOFT=0") > 0, s
 check "a name RmlUi keeps (SIZE) reads back as SIZE, not SIZE_", UX_num#("SIZE") = 9 AND INSTR(s, "SIZE=9") > 0 AND INSTR(s, "SIZE_") = 0, s
+check "SELECT options with spaces, unquoted: LOOKS=TWO COLOURS", UX_get$("LOOKS") = "TWO COLOURS", s
+check "SELECT A|B C|D D: BLEND=ADD", UX_get$("BLEND") = "ADD", s
+check "SELECT with spaces, no default: the first", UX_get$("PLAIN") = "NORMAL", s
+check "SELECT quoted: QUOTED=B C", UX_get$("QUOTED") = "B C", s
+check "RADIO default with a space: WAY=LEFT SIDE", UX_get$("WAY") = "LEFT SIDE", s
 check "a bad type is reported", INSTR(UX_report$, "WOBBLE is not a type") > 0, UX_report$
 check "labels: the given one, else the name", INSTR(rmltext$, "WRAP AROUND") > 0 AND INSTR(rmltext$, "STEPS") > 0, ""
 check "SECTION -> a disclosure", INSTR(rmltext$, "MOTION") > 0 AND INSTR(rmltext$, "LOOK") > 0, ""
