@@ -607,6 +607,11 @@ const char* uxr_form_rml(int32_t id, const char* eid) {
     Rml::Element* e = find_el(f, eid); if (!e) return ret("");
     return ret(e->GetInnerRML());
 }
+const char* uxr_form_attr(int32_t id, const char* eid, const char* attr) {
+    Form* f = form(id); if (!f || !f->doc || !attr) return ret("");
+    Rml::Element* e = find_el(f, eid); if (!e) return ret("");
+    return ret(e->GetAttribute<Rml::String>(attr, ""));
+}
 
 void uxr_form_mouse(int32_t id, int32_t x, int32_t y, int32_t buttons, int32_t mods) {
     Form* f = form(id); if (!f) return;

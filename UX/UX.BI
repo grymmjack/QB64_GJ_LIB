@@ -27,6 +27,7 @@ DECLARE LIBRARY "native/ux_rml"
     SUB uxr_form_update (BYVAL id AS LONG)
     FUNCTION uxr_form_box& (BYVAL id AS LONG, element_id AS STRING, BYVAL what AS LONG)
     FUNCTION uxr_form_rml$ (BYVAL id AS LONG, element_id AS STRING)
+    FUNCTION uxr_form_attr$ (BYVAL id AS LONG, element_id AS STRING, attr AS STRING)
     SUB uxr_form_mouse (BYVAL id AS LONG, BYVAL x AS LONG, BYVAL y AS LONG, BYVAL buttons AS LONG, BYVAL mods AS LONG)
     SUB uxr_form_wheel (BYVAL id AS LONG, BYVAL dy AS SINGLE, BYVAL mods AS LONG)
     SUB uxr_form_mouse_leave (BYVAL id AS LONG)

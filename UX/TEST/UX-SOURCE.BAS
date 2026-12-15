@@ -28,6 +28,7 @@ check "SWITCH FALSE -> SOFT=0", UX_num#("SOFT") = 0 AND INSTR(s, "SOFT=0") > 0, 
 check "a bad type is reported", INSTR(UX_report$, "WOBBLE is not a type") > 0, UX_report$
 check "labels: the given one, else the name", INSTR(rmltext$, "WRAP AROUND") > 0 AND INSTR(rmltext$, "STEPS") > 0, ""
 check "SECTION -> a disclosure", INSTR(rmltext$, "MOTION") > 0 AND INSTR(rmltext$, "LOOK") > 0, ""
+check "UX_form_id$ = the source's name, INPUTS (presets are kept under it)", UX_form_id$ = "INPUTS", UX_form_id$
 UX_free
 
 ' -- a '$UX:FORM block

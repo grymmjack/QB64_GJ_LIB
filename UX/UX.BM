@@ -631,6 +631,17 @@ FUNCTION UX_text$ (sel$)
     IF UX_alive% THEN UX_text$ = uxr_form_rml$(UX_FORMS(UX_CUR).id, sel$ + CHR$(0))
 END FUNCTION
 
+' the current form's element (an id, else a CSS selector): its attribute attr$ ("" = none)
+FUNCTION UX_attr$ (sel$, attr$)
+    IF UX_alive% THEN UX_attr$ = uxr_form_attr$(UX_FORMS(UX_CUR).id, sel$ + CHR$(0), attr$ + CHR$(0))
+END FUNCTION
+
+' the current form's id (<form id>; a '$UX:INPUT form's is its source's name): presets are
+' kept under it
+FUNCTION UX_form_id$
+    UX_form_id$ = UX_attr$("form", "id")
+END FUNCTION
+
 ' every value as NAME=value lines (CHR$(10) between)
 FUNCTION UX_values$
     DIM i AS LONG, n AS STRING, s AS STRING, id AS LONG
@@ -657,6 +668,53 @@ SUB UX_set_values (s$)
         p = e + 1
     LOOP
 END SUB
+
+' ---------------------------------------------------------------------------- presets
+' A preset is a NAME=value file (.uxp), where the host keeps it; lines starting ; ' # are
+' notes. These read and write one; the host picks the folder (UX_form_id$ names it).
+
+' a preset file's NAME=value lines (CHR$(10) after each; "" = none / unreadable)
+FUNCTION UX_preset_read$ (file$)
+    DIM t AS STRING, p AS LONG, e AS LONG, l AS STRING, s AS STRING
+    t = UX_read_file$(file$)
+    p = 1
+    DO WHILE p <= LEN(t)
+        e = INSTR(p, t, CHR$(10)): IF e = 0 THEN e = LEN(t) + 1
+        l = _TRIM$(MID$(t, p, e - p))
+        IF RIGHT$(l, 1) = CHR$(13) THEN l = RTRIM$(LEFT$(l, LEN(l) - 1))
+        IF LEN(l) _ANDALSO INSTR(";'#", LEFT$(l, 1)) = 0 _ANDALSO INSTR(l, "=") > 1 THEN s = s + l + CHR$(10)
+        p = e + 1
+    LOOP
+    UX_preset_read$ = s
+END FUNCTION
+
+' the current form's values set from a preset file; TRUE when it had any
+FUNCTION UX_preset_load% (file$)
+    DIM s AS STRING
+    s = UX_preset_read$(file$)
+    IF LEN(s) = 0 _ORELSE UX_alive% = 0 THEN EXIT FUNCTION
+    UX_set_values s
+    UX_preset_load% = -1
+END FUNCTION
+
+' the current form's values written to a preset file (note$ = a first ; line, "" = none);
+' TRUE when written
+FUNCTION UX_preset_save% (file$, note$)
+    IF UX_alive% = 0 THEN EXIT FUNCTION
+    UX_preset_save% = UX_preset_write%(file$, note$, UX_values$)
+END FUNCTION
+
+' NAME=value lines (as UX_values$ gives them) written as a preset file; TRUE when written
+FUNCTION UX_preset_write% (file$, note$, vals$)
+    DIM fh AS LONG
+    IF LEN(file$) = 0 THEN EXIT FUNCTION
+    fh = FREEFILE
+    OPEN file$ FOR OUTPUT AS #fh
+    IF LEN(note$) THEN PRINT #fh, "; " + note$
+    PRINT #fh, vals$;
+    CLOSE #fh
+    UX_preset_write% = _FILEEXISTS(file$)
+END FUNCTION
 
 ' the form's first values back
 SUB UX_reset

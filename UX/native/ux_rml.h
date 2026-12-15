@@ -29,6 +29,7 @@ void uxr_form_update(int32_t id);
 // element_id: an id, else a CSS selector (the first match), "" = the document
 int32_t uxr_form_box(int32_t id, const char* element_id, int32_t what); // 0 x 1 y 2 w 3 h of an element (border box), 4 visible (1 / 0), -1 = none
 const char* uxr_form_rml(int32_t id, const char* element_id);         // an element's content as RML ("" = none)
+const char* uxr_form_attr(int32_t id, const char* element_id, const char* attr); // an element's attribute ("" = none)
 
 // input (mods: 1 ctrl, 2 shift, 4 alt, 8 meta)
 void uxr_form_mouse(int32_t id, int32_t x, int32_t y, int32_t buttons, int32_t mods); // buttons: 1 left 2 right 4 middle

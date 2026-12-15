@@ -42,6 +42,15 @@ UX_set_values "SPEED=7" + CHR$(10) + "WRAP=0" + CHR$(10)
 check "UX_set_values", UX_num#("SPEED") = 7 AND UX_num#("WRAP") = 0, UX_values$
 UX_reset
 check "UX_reset: SPEED 40 again", UX_num#("SPEED") = 40, UX_get$("SPEED")
+check "UX_attr$(spd, max) = 100", UX_attr$("spd", "max") = "100", UX_attr$("spd", "max")
+UX_setn "SPEED", 66
+check "UX_preset_save% writes a preset", UX_preset_save%(_STARTDIR$ + "/build/api-test.uxp", "a test preset"), ""
+s = UX_preset_read$(_STARTDIR$ + "/build/api-test.uxp")
+check "UX_preset_read$: the values, no note line", INSTR(s, "SPEED=66" + CHR$(10)) = 1 AND INSTR(s, ";") = 0, s
+UX_reset
+check "UX_preset_load% puts them back", UX_preset_load%(_STARTDIR$ + "/build/api-test.uxp") AND UX_num#("SPEED") = 66, UX_get$("SPEED")
+check "UX_preset_load% of no file: FALSE", UX_preset_load%(_STARTDIR$ + "/build/no-such.uxp") = 0, ""
+UX_reset
 k = UX_draw%
 click "spd"
 check "a slider with focus is not typing", UX_typing% = 0, ""
