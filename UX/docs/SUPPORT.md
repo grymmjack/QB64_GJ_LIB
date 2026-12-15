@@ -61,11 +61,11 @@ anything not listed is reported by `ux-check`.
 | `<input type="submit">`, `button` | NATIVE | |
 | `<button>` | NATIVE + UX | RmlUi treats `<button>` as a plain element: UX gives it the button role (click, Enter / Space when focused, `type`) |
 | `<textarea>` | NATIVE | `rows`, `cols`, `wrap`, `maxlength`, `readonly` |
-| `<select>`, `<option>` | NATIVE | the dropdown list floats over the form (seen in the spike); `<optgroup>` CONVERTED to a disabled header option |
+| `<select>`, `<option>` | NATIVE | the dropdown list floats over the form (seen in the spike); `<optgroup label>` CONVERTED to a disabled header option (dim, bold; the value never lands on it - first real option chosen, the wheel steps past) |
 | `<select size="N">`, `multiple` (LIST) | UX (M3) | RmlUi's select is a dropdown only; LIST is a template |
 | `<progress>` | NATIVE | `value`, `max`, `direction` |
 | `<meter>` | CONVERTED | -> `<progress>` + classes for low / high / optimum |
-| `<input type="number">` (SPINNER) | UX | a template: text field + up / down buttons, wheel, arrows, `min` / `max` / `step` |
+| `<input type="number">` (SPINNER) | UX | a template: text field + up / down buttons, wheel, arrows, `min` / `max` / `step`; a typed value past min / max is clamped when it commits (Enter / blur) |
 | `<input type="color">` | UX + HOST (M3) | a swatch button; picks with `UX_host_pick_color~&` |
 | `<input type="file">`, `directory` | UX + HOST (M3) | a field + button; `UX_host_open_file$` / `UX_host_choose_folder$` |
 | `<input type="key">` | UX (M3) | KEYBIND |
@@ -107,10 +107,11 @@ anything not listed is reported by `ux-check`.
 | `maxlength`, `size`, `rows`, `cols` | NATIVE | |
 | `pattern`, `required`, `allowed`, `case` | UX | validation in the store; `:invalid` / `:required` as classes |
 | `show-if="expr"` | CONVERTED | -> `data-if` (removed from layout while false) |
-| `enable-if="expr"` | CONVERTED | -> `data-attrif-disabled="!(expr)"` |
+| `enable-if="expr"` | CONVERTED | -> `data-attrif-disabled="!(expr)"`; on a container (a row, a fieldset) it reaches every element inside (AND-ed with their own); `[disabled]` dims to .45 |
 | `checked-if`, `value-if` | CONVERTED | -> one-way `data-checked` / `data-attr-value` |
 | `{expr}` in text | CONVERTED | -> `{{ expr }}` (translated, section 6) |
 | `{expr}` in an attribute | CONVERTED | -> `data-attr-NAME="expr"` |
+| `{expr}` in `style=` | CONVERTED | each declaration with `{}` -> `data-style-PROP="expr"` (`style="background-color: {INK}"` - a live swatch); the rest stays CSS |
 | `action` | UX | `submit` / `cancel` / `reset` / `close`, else `UX_host_action` |
 | `on-click="SPEED = 40"` (statements) | CONVERTED | -> `data-event-click` with the assignments translated |
 | `live` | UX | send values while dragging (input) or only on change |
