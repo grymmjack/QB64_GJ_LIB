@@ -23,6 +23,7 @@ ul, ol { margin: 4px 0; padding-left: 16px; }
 img { display: inline-block; }
 table { display: table; }
 tr { display: table-row; }
+thead, tbody, tfoot { display: table-row-group; }
 td, th { display: table-cell; padding: 1px 4px; }
 th { font-weight: bold; }
 button, input.submit, input.button, input.reset { display: inline-block; color: #d8d8d8; background-color: #33353d; border: 1px #4a4c55; border-radius: 0px; padding: 1px 8px; min-height: 20px; text-align: center; vertical-align: middle; }
@@ -52,6 +53,15 @@ span.ux-color { display: inline-flex; flex-direction: row; align-items: stretch;
 span.ux-color > button.ux-swatch { flex: 0 0 auto; width: 20px; padding: 0; margin: 0 2px 0 0; border: 1px #4a4c55; background-color: #000000; }
 span.ux-color > button.ux-swatch:hover { border-color: #d8d8d8; }
 span.ux-color > input.ux-color-field { flex: 1 1 0; width: 1px; min-width: 2em; }
+table.ux-table { tab-index: auto; border: 1px #4a4c55; background-color: #121317; }
+table.ux-table:focus { border-color: #e08a2c; }
+table.ux-table th { text-align: left; background-color: #33353d; border-right: 1px #4a4c55; }
+table.ux-table th.ux-sortable { padding-right: 14px; }
+table.ux-table th.ux-sortable:hover { background-color: #40434d; }
+table.ux-table th.ux-asc { decorator: text("▲" #8a8a8a right center); }
+table.ux-table th.ux-desc { decorator: text("▼" #8a8a8a right center); }
+table.ux-table tr.ux-row:hover { background-color: #40434d; }
+table.ux-table tr.ux-row.ux-sel { background-color: #e08a2c; color: #000000; }
 div.ux-list { display: block; overflow-y: auto; min-width: 8em; background-color: #121317; border: 1px #4a4c55; tab-index: auto; }
 div.ux-list:focus { border-color: #e08a2c; }
 div.ux-list > div.ux-opt { display: block; padding: 1px 4px; white-space: nowrap; }

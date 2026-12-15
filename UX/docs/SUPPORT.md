@@ -47,7 +47,8 @@ anything not listed is reported by `ux-check`.
 | `<a href>` | UX | an `action` / link: `href` goes to `UX_host_action "open", href` |
 | `<output>` | CONVERTED | its `{expr}` text becomes `{{ }}` |
 | `<img>` | NATIVE / HOST | `src`: a file path (PNG etc. through the texture loader), `canvas:NAME` (UX), any other `scheme:NAME` -> `UX_host_image&` |
-| `<table>`, `<tr>`, `<td>`, `<th>`, `<thead>`, `<tbody>`, `<col>` | NATIVE (layout) | RmlUi lays tables out; the TABLE widget (sort / select / resize) is UX, LATER (M3) |
+| `<table>`, `<tr>`, `<td>`, `<th>`, `<thead>`, `<tbody>`, `<col>` | NATIVE (layout) | RmlUi lays tables out (`thead` / `tbody` / `tfoot` are row groups in the UX sheet) |
+| `<table name>` (TABLE) | UX | `table.ux-table`: its rows (`tr.ux-row`, `data-key` = the row's `value=`, else its first cell) are chosen by a click or Up / Down / Home / End / PgUp / PgDn (the table takes the keys); its value is the chosen row's key (`selected` on a `<tr>` = at first), each choice one CHANGE; a double-click on a row = CLICK (target the table, value the key). `sortable`: a click on a header sorts the rows by that column (numbers as numbers; again = descending; `th.ux-asc` / `.ux-desc`). `resizable`: a header's right edge drags that column's width (the table grows). `data-rows="NAME"`: the body comes from value NAME - rows by LF, cells by TAB - and follows it |
 
 ### 2.2 Controls
 

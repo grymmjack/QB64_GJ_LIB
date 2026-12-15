@@ -850,7 +850,8 @@ struct Converter {
         }
         if (t == "output") { n->tag = "span"; klass(n, "ux-output"); }
         if (t == "details") { details(n, out); return; }
-        if (t == "menu" && n->has("id")) { menu(n, out, false); return; } // a popup menu (menu= / contextmenu= open it)
+        if (t == "menu" && n->has("id")) { menu(n, out, false); return; }
+        if (t == "table" && !name.empty()) table(n, name); // a TABLE (then written as any element) // a popup menu (menu= / contextmenu= open it)
         if (t == "tabs") { tabs(n, name, out); return; }
         if (t == "canvas") {
             note(n, "<canvas> is a placeholder for now");
@@ -914,6 +915,51 @@ struct Converter {
         }
         out += "</div>";
         if (sub) out += "</div>";
+    }
+
+    // <table name> = a TABLE: rows chosen by a click / Up / Down (its value: the row's value=,
+    // else its first cell), sortable = a click on a header sorts, resizable = a header's right
+    // edge drags its width, data-rows="NAME" = its body from value NAME (rows: LF, cells: TAB)
+    void table(Node* n, const std::string& name) {
+        std::string chosen;
+        std::function<void(Node*, bool)> rows = [&](Node* p, bool head) {
+            for (auto& k : p->kids) {
+                if (k->text) continue;
+                if (k->tag == "thead") { rows(k.get(), true); continue; }
+                if (k->tag == "tbody" || k->tag == "tfoot") { rows(k.get(), false); continue; }
+                if (k->tag != "tr") continue;
+                bool isHead = head;
+                for (auto& c : k->kids) if (!c->text && c->tag == "th") { isHead = true; break; }
+                for (auto& c : k->kids) {
+                    if (c->text || c->tag != "th") continue;
+                    klass(c.get(), "ux-th");
+                    if (n->has("sortable")) klass(c.get(), "ux-sortable");
+                }
+                if (isHead) continue;
+                std::string key = k->val("value");
+                if (key.empty()) for (auto& c : k->kids) if (!c->text && c->tag == "td") { key = trim(text_of(c.get())); break; }
+                k->drop("value");
+                k->set("data-key", key);
+                klass(k.get(), "ux-row");
+                if (k->has("selected") && chosen.empty()) { chosen = key; klass(k.get(), "ux-sel"); }
+                k->drop("selected");
+            }
+        };
+        rows(n, false);
+        value(name, false, chosen);
+        if (n->has("data-rows")) {
+            std::string r = ux_name(n->val("data-rows"));
+            n->set("data-rows", r);
+            value(r, false, "");
+            bool body = false;
+            for (auto& k : n->kids) if (!k->text && k->tag == "tbody") body = true;
+            if (!body) { auto b = std::make_unique<Node>(); b->tag = "tbody"; b->parent = n; b->line = n->line; n->kids.push_back(std::move(b)); }
+        }
+        if (n->has("sortable")) { n->drop("sortable"); klass(n, "ux-sorts"); }
+        if (n->has("resizable")) { n->drop("resizable"); klass(n, "ux-resizes"); }
+        klass(n, "ux-table");
+        n->set("data-table", name);
+        n->drop("name");
     }
 
     // <select size=N> (N > 1) / <select multiple> = a LIST: a scrolling box of rows (div.ux-list,

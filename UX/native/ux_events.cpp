@@ -61,6 +61,9 @@ struct Events {
     bool tip_pressed = false;
     Rml::ObserverPtr<Rml::Element> tip;
     std::vector<Rml::ObserverPtr<Rml::Element>> menus; // the popup menus open (one, for now)
+    Rml::ObserverPtr<Rml::Element> col;    // a TABLE header's right edge dragged: its start x and
+    float col_x0 = 0, col_w0 = 0, col_t0 = 0; // width, the table's; moved (the click after it does not sort)
+    bool col_moved = false;
     std::string menu_shut; double menu_shut_t = 0;     // the menu a press outside just closed
 };
 
@@ -76,6 +79,7 @@ static std::string binding(Rml::Element* e) {
     std::string b = attr(e, "data-value");
     if (b.empty()) b = attr(e, "data-checked");
     if (b.empty()) b = attr(e, "data-list"); // (a LIST)
+    if (b.empty()) b = attr(e, "data-table"); // (a TABLE)
     return b;
 }
 
@@ -204,6 +208,102 @@ static void list_pick(int id, Events* E, Rml::Element* l, const std::vector<Rml:
     if (!found || nv == cur) { list_show(l, cur); return; }
     if (ux_model_form_set(id, name, nv)) push(E, EV_CHANGE, l, nv);
     list_show(l, nv);
+}
+
+// ---- TABLE (<table name> -> table.ux-table, tr.ux-row with data-key): the value is the
+// chosen row's key; sortable headers (th.ux-sortable), resizable columns, data-rows
+static Rml::Element* table_of(Rml::Element* e) {
+    for (; e; e = e->GetParentNode()) { if (e->IsClassSet("ux-table")) return e; if (e->GetTagName() == "body") break; }
+    return nullptr;
+}
+static void table_rows(Rml::Element* tb, std::vector<Rml::Element*>& v) {
+    v.clear();
+    Rml::ElementList rs; tb->QuerySelectorAll(rs, "tr.ux-row");
+    for (Rml::Element* r : rs) if (table_of(r) == tb) v.push_back(r);
+}
+static void table_show(Rml::Element* tb, const std::string& key) {
+    std::vector<Rml::Element*> rs; table_rows(tb, rs);
+    for (Rml::Element* r : rs) r->SetClass("ux-sel", !key.empty() && attr(r, "data-key") == key);
+    tb->SetAttribute("data-shown", key);
+}
+static void table_pick(int id, Events* E, Rml::Element* tb, Rml::Element* row) {
+    if (!row) return;
+    std::string name = attr(tb, "data-table"), key = attr(row, "data-key");
+    bool found = false;
+    std::string cur = ux_model_value_text(id, name, &found);
+    row->ScrollIntoView(Rml::ScrollIntoViewOptions(Rml::ScrollAlignment::Nearest, Rml::ScrollAlignment::Nearest, Rml::ScrollBehavior::Instant, Rml::ScrollParentage::Closest));
+    if (found && key != cur && ux_model_form_set(id, name, key)) push(E, EV_CHANGE, tb, key);
+    table_show(tb, key);
+}
+static int cell_index(Rml::Element* c) { // a cell's column (its place among its row's cells)
+    Rml::Element* p = c->GetParentNode();
+    int n = 0;
+    for (int i = 0; p && i < p->GetNumChildren(); i++) {
+        Rml::Element* k = p->GetChild(i);
+        if (k == c) return n;
+        if (k->GetTagName() == "td" || k->GetTagName() == "th") n++;
+    }
+    return -1;
+}
+static std::string cell_text(Rml::Element* row, int col) {
+    int n = 0;
+    for (int i = 0; i < row->GetNumChildren(); i++) {
+        Rml::Element* k = row->GetChild(i);
+        if (k->GetTagName() != "td" && k->GetTagName() != "th") continue;
+        if (n++ == col) { std::string t; k->GetInnerRML(t); return t; }
+    }
+    return "";
+}
+static void table_sort(Rml::Element* tb, int col, bool desc) { // each body's rows, by column col (numbers as numbers)
+    std::vector<Rml::Element*> rs; table_rows(tb, rs);
+    std::map<Rml::Element*, std::vector<Rml::Element*>> bodies;
+    std::vector<Rml::Element*> order;
+    for (Rml::Element* r : rs) { Rml::Element* p = r->GetParentNode(); if (!bodies.count(p)) order.push_back(p); bodies[p].push_back(r); }
+    for (Rml::Element* p : order) {
+        auto& v = bodies[p];
+        std::stable_sort(v.begin(), v.end(), [&](Rml::Element* a, Rml::Element* b) {
+            std::string x = cell_text(a, col), y = cell_text(b, col);
+            char *ex = nullptr, *ey = nullptr;
+            double nx = strtod(x.c_str(), &ex), ny = strtod(y.c_str(), &ey);
+            bool num = !x.empty() && !y.empty() && ex && !*ex && ey && !*ey;
+            int c = num ? (nx < ny ? -1 : nx > ny ? 1 : 0) : (lower(x) < lower(y) ? -1 : lower(x) > lower(y) ? 1 : 0);
+            return desc ? c > 0 : c < 0;
+        });
+        for (Rml::Element* r : v) { Rml::ElementPtr keep = p->RemoveChild(r); if (keep) p->AppendChild(std::move(keep)); }
+    }
+}
+static void table_sort_by(Rml::Element* tb, Rml::Element* th) { // a header click: ascending, again descending
+    bool desc = th->IsClassSet("ux-asc");
+    Rml::ElementList hs; tb->QuerySelectorAll(hs, "th.ux-th");
+    for (Rml::Element* h : hs) { h->SetClass("ux-asc", false); h->SetClass("ux-desc", false); }
+    th->SetClass(desc ? "ux-desc" : "ux-asc", true);
+    table_sort(tb, cell_index(th), desc);
+}
+static void table_fill(int id, Rml::Element* tb) { // data-rows: the body from a value (LF rows, TAB cells)
+    bool found = false;
+    std::string v = ux_model_value_text(id, attr(tb, "data-rows"), &found);
+    std::string h = std::to_string(std::hash<std::string>()(v)) + ":" + std::to_string(v.size());
+    if (!found || attr(tb, "data-filled") == h) return;
+    tb->SetAttribute("data-filled", h);
+    Rml::Element* body = tb->QuerySelector("tbody");
+    if (!body) return;
+    auto esc = [](const std::string& t) { std::string r; for (char c : t) { if (c == '&') r += "&amp;"; else if (c == '<') r += "&lt;"; else if (c == '>') r += "&gt;"; else if (c == '"') r += "&quot;"; else if (c != '\r') r += c; } return r; };
+    std::string rml, line;
+    auto row = [&](const std::string& ln) {
+        if (ln.empty()) return;
+        std::vector<std::string> cells; std::string c;
+        for (char ch : ln) { if (ch == '\t') { cells.push_back(c); c.clear(); } else c += ch; }
+        cells.push_back(c);
+        rml += "<tr class=\"ux-row\" data-key=\"" + esc(cells[0]) + "\">";
+        for (auto& x : cells) rml += "<td>" + esc(x) + "</td>";
+        rml += "</tr>";
+    };
+    for (char ch : v) { if (ch == '\n') { row(line); line.clear(); } else line += ch; }
+    row(line);
+    body->SetInnerRML(rml);
+    Rml::ElementList hs; tb->QuerySelectorAll(hs, "th.ux-th"); // (sorted as it was)
+    for (Rml::Element* th : hs) if (th->IsClassSet("ux-asc") || th->IsClassSet("ux-desc")) { table_sort(tb, cell_index(th), th->IsClassSet("ux-desc")); break; }
+    tb->RemoveAttribute("data-shown");
 }
 
 // a FILE / FOLDER's field (<input type=file> / type=folder: <span class=ux-file> the field, a
@@ -458,6 +558,31 @@ void Listener::ProcessEvent(Rml::Event& ev) {
                 if (m && !is_disabled(o)) { menu_open(E, m, ev.GetParameter<float>("mouse_x", 0.f) + 1, ev.GetParameter<float>("mouse_y", 0.f) + 1); ev.StopPropagation(); return; }
             }
         }
+        if (Rml::Element* tb = table_of(t)) { // a TABLE: a header's right edge (resizable) drags its width; a row is chosen
+            if (ev.GetParameter<int>("button", 0) != 0 || is_disabled(tb)) return;
+            float mx = ev.GetParameter<float>("mouse_x", 0.f);
+            Rml::Element* th = t;
+            while (th && th != tb && th->GetTagName() != "th") th = th->GetParentNode();
+            if (th && th != tb && tb->IsClassSet("ux-resizes")) {
+                float right = th->GetAbsoluteOffset(Rml::BoxArea::Border).x + th->GetBox().GetSize(Rml::BoxArea::Border).x;
+                if (mx >= right - 5 && mx <= right + 1) {
+                    // every header keeps its width, the table grows with the one dragged
+                    Rml::Element* hr = th->GetParentNode();
+                    for (int i = 0; hr && i < hr->GetNumChildren(); i++) {
+                        Rml::Element* h = hr->GetChild(i);
+                        if (h->GetTagName() == "th" || h->GetTagName() == "td") h->SetProperty("width", std::to_string((int)h->GetBox().GetSize(Rml::BoxArea::Border).x) + "px"); // (the sheet: border-box)
+                    }
+                    E->col = th->GetObserverPtr(); E->col_x0 = mx; E->col_w0 = th->GetBox().GetSize(Rml::BoxArea::Border).x; E->col_moved = false;
+                    E->col_t0 = tb->GetBox().GetSize(Rml::BoxArea::Border).x;
+                    ev.StopPropagation();
+                    return;
+                }
+            }
+            Rml::Element* r = t;
+            while (r && r != tb && !r->IsClassSet("ux-row")) r = r->GetParentNode();
+            if (r && r != tb) { tb->Focus(); table_pick(id, E, tb, r); }
+            return;
+        }
         if (Rml::Element* l = list_of(t)) { // a LIST: a row (Ctrl: one more / less, Shift: a range); the list takes the keyboard
             if (ev.GetParameter<int>("button", 0) != 0 || is_disabled(l)) return;
             l->Focus();
@@ -513,6 +638,26 @@ void Listener::ProcessEvent(Rml::Event& ev) {
         } else push(E, EV_CHANGE, t, value_of(id, t, &ev));
     } else if (type == "keydown" && !E->menus.empty() && ev.GetParameter<int>("key_identifier", 0) == Rml::Input::KI_ESCAPE) {
         menus_close(E); ev.StopPropagation(); // (Esc: the menu closes, nothing else)
+    } else if (type == "dblclick") { // a TABLE row: CLICK with the table's name and the row's key
+        if (Rml::Element* tb = table_of(t)) {
+            Rml::Element* r = t;
+            while (r && r != tb && !r->IsClassSet("ux-row")) r = r->GetParentNode();
+            if (r && r != tb && !is_disabled(tb)) { Event x; x.kind = EV_CLICK; x.target = target_of(tb); x.value = attr(r, "data-key"); x.button = 1; E->queue.push_back(x); }
+        }
+    } else if (type == "keydown" && table_of(t) == t && t) { // a TABLE with the keyboard: Up / Down / Home / End / PgUp / PgDn
+        std::vector<Rml::Element*> rs; table_rows(t, rs);
+        if (rs.empty() || is_disabled(t)) return;
+        int k = ev.GetParameter<int>("key_identifier", 0), cur = -1;
+        for (size_t i = 0; i < rs.size(); i++) if (rs[i]->IsClassSet("ux-sel")) { cur = (int)i; break; }
+        using namespace Rml::Input;
+        int at;
+        if (k == KI_UP) at = cur - 1; else if (k == KI_DOWN) at = cur + 1;
+        else if (k == KI_HOME) at = 0; else if (k == KI_END) at = (int)rs.size() - 1;
+        else if (k == KI_PRIOR) at = cur - 10; else if (k == KI_NEXT) at = cur + 10;
+        else return;
+        at = std::max(0, std::min((int)rs.size() - 1, at));
+        table_pick(id, E, t, rs[at]);
+        ev.StopPropagation();
     } else if (type == "keydown" && list_of(t) && list_of(t) == t) { // a LIST with the keyboard: Up / Down /
         // Home / End / PgUp / PgDn move (Shift: a range, Ctrl: the cursor only), Space: Ctrl+Space toggles
         Rml::Element* l = t;
@@ -583,6 +728,12 @@ void Listener::ProcessEvent(Rml::Event& ev) {
             E->asking = f->GetObserverPtr(); E->queue.push_back(x);
             return;
         }
+        if (Rml::Element* tb = table_of(t)) { // a TABLE's sortable header: sort by it (not after a width drag)
+            Rml::Element* th = t;
+            while (th && th != tb && th->GetTagName() != "th") th = th->GetParentNode();
+            if (E->col_moved) { E->col_moved = false; return; }
+            if (th && th != tb && th->IsClassSet("ux-sortable") && !is_disabled(tb)) { table_sort_by(tb, th); return; }
+        }
         if (Rml::Element* o = up_with(t, E->doc, "menu")) { // menu="ID": its popup menu, under it
             Rml::Element* m = menu_named(E, attr(o, "menu"));
             if (m && !is_disabled(o)) {
@@ -629,7 +780,7 @@ void Listener::ProcessEvent(Rml::Event& ev) {
     }
 }
 
-static const char* kinds[] = {"click", "change", "focus", "blur", "mousedown", "keydown"};
+static const char* kinds[] = {"click", "change", "focus", "blur", "mousedown", "keydown", "dblclick"};
 
 void ux_events_attach(int id, Rml::ElementDocument* doc) {
     auto& p = all[id];
@@ -652,6 +803,7 @@ void ux_events_mouse_up(int id) {
     if (it == all.end()) return;
     Events* E = it->second.get();
     E->spin = nullptr; E->spin_dir = 0; // (a SPINNER button stops repeating)
+    E->col = nullptr;                   // (a TABLE column drag ends; col_moved stays for the click)
     E->pending.erase(std::remove_if(E->pending.begin(), E->pending.end(),
         [](const Rml::ObserverPtr<Rml::Element>& p) { return !p; }), E->pending.end());
     std::vector<Rml::Element*> done;
@@ -681,6 +833,15 @@ void ux_events_hover(int id, Rml::Element* hover, float mx, float my, int button
     if (t != E->tip_of.get()) { tip_hide(E); E->tip_of = t ? t->GetObserverPtr() : nullptr; E->tip_since = now_s(); E->tip_pressed = false; }
     if (buttons) { if (E->tip.get()) tip_hide(E); E->tip_pressed = true; }
     E->tip_x = mx; E->tip_y = my;
+    if (Rml::Element* th = E->col.get()) { // a TABLE column's width, dragged
+        if (!(buttons & 1)) E->col = nullptr;
+        else {
+            if (std::fabs(mx - E->col_x0) > 2) E->col_moved = true;
+            float w = std::max(12.f, E->col_w0 + mx - E->col_x0);
+            th->SetProperty("width", std::to_string((int)w) + "px");
+            if (Rml::Element* tb = table_of(th)) tb->SetProperty("width", std::to_string((int)(E->col_t0 + w - E->col_w0)) + "px");
+        }
+    }
     std::string s;
     for (Rml::Element* e = hover; e && e != E->doc; e = e->GetParentNode())
         if (e->HasAttribute("status")) { s = attr(e, "status"); break; }
@@ -754,6 +915,16 @@ void ux_events_tick(int id) {
             if (by + sz.y > dim.y - 2) by = std::max(2, (int)E->tip_y - 4 - (int)sz.y);
             std::string L = std::to_string(bx) + "px", T = std::to_string(by) + "px";
             if (attr(b, "data-at") != L + T) { b->SetProperty("left", L); b->SetProperty("top", T); b->SetAttribute("data-at", L + T); }
+        }
+    }
+    if (E->doc) { // a TABLE: its rows from data-rows, its chosen row from its value
+        Rml::ElementList ts;
+        E->doc->QuerySelectorAll(ts, "table.ux-table");
+        for (Rml::Element* tb : ts) {
+            if (tb->HasAttribute("data-rows")) table_fill(id, tb);
+            bool found = false;
+            std::string v = ux_model_value_text(id, attr(tb, "data-table"), &found);
+            if (found && (!tb->HasAttribute("data-shown") || attr(tb, "data-shown") != v)) table_show(tb, v);
         }
     }
     if (E->doc) { // a LIST shows its value (the program may have set it)

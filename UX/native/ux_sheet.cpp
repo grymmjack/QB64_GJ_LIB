@@ -54,6 +54,7 @@ ul, ol { margin: 4px 0; padding-left: 16px; }
 img { display: inline-block; }
 table { display: table; }
 tr { display: table-row; }
+thead, tbody, tfoot { display: table-row-group; }
 td, th { display: table-cell; padding: 1px 4px; }
 th { font-weight: bold; }
 
@@ -90,6 +91,15 @@ span.ux-color { display: inline-flex; flex-direction: row; align-items: stretch;
 span.ux-color > button.ux-swatch { flex: 0 0 auto; width: 20px; padding: 0; margin: 0 2px 0 0; border: 1px var(--ux-border); background-color: #000000; }
 span.ux-color > button.ux-swatch:hover { border-color: var(--ux-fg); }
 span.ux-color > input.ux-color-field { flex: 1 1 0; width: 1px; min-width: 2em; }
+table.ux-table { tab-index: auto; border: 1px var(--ux-border); background-color: var(--ux-field); }
+table.ux-table:focus { border-color: var(--ux-accent); }
+table.ux-table th { text-align: left; background-color: var(--ux-button); border-right: 1px var(--ux-border); }
+table.ux-table th.ux-sortable { padding-right: 14px; }
+table.ux-table th.ux-sortable:hover { background-color: var(--ux-button-hover); }
+table.ux-table th.ux-asc { decorator: text("▲" var(--ux-dim) right center); }
+table.ux-table th.ux-desc { decorator: text("▼" var(--ux-dim) right center); }
+table.ux-table tr.ux-row:hover { background-color: var(--ux-button-hover); }
+table.ux-table tr.ux-row.ux-sel { background-color: var(--ux-accent); color: var(--ux-accent-fg); }
 div.ux-list { display: block; overflow-y: auto; min-width: 8em; background-color: var(--ux-field); border: 1px var(--ux-border); tab-index: auto; }
 div.ux-list:focus { border-color: var(--ux-accent); }
 div.ux-list > div.ux-opt { display: block; padding: 1px 4px; white-space: nowrap; }

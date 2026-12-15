@@ -368,6 +368,42 @@ check "Ctrl+click GOLD: off again, BLUE|GREY, a CHANGE", txt("tags") = "BLUE|GRE
 r = uxr_form_keyhit(id, 18432, 2): r = uxr_form_keyhit(id, -18432, 2): frames 1
 check "Shift+Up from GOLD: the range BLUE|GOLD", txt("tags") = "BLUE|GOLD", txt("tags")
 
+' -- TABLE: <table name> rows chosen by a click / keys (value: value= or the first cell),
+'    sortable headers, resizable columns, a double-click = CLICK, data-rows from a value
+html = "<table name=PICK sortable resizable><thead><tr><th>NAME</th><th>SIZE</th></tr></thead><tbody>" + _
+       "<tr><td>BETA</td><td>20</td></tr><tr value=A1><td>ALPHA</td><td>100</td></tr><tr selected><td>GAMMA</td><td>3</td></tr></tbody></table>" + _
+       "<table name=FILES data-rows=ROWS><thead><tr><th>FILE</th><th>KB</th></tr></thead></table>"
+id = uxr_form_new(400, 300)
+IF uxr_form_load_html(id, html + CHR$(0), "." + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+frames 3: ev = events$
+check "a TABLE: PICK GAMMA (selected), its row shown", txt("pick") = "GAMMA" AND uxr_form_attr$(id, "table.ux-table tr.ux-sel" + CHR$(0), "data-key" + CHR$(0)) = "GAMMA", txt("pick")
+over "tr[data-key=A1]", 1: frames 1: over "tr[data-key=A1]", 0: frames 2
+ev = events$
+check "a click on a row: PICK A1 (its value=), a CHANGE, the table takes the keys", txt("pick") = "A1" AND INSTR(ev, "CHANGE PICK A1 |") > 0 AND uxr_form_typing(id) = 1, txt("pick") + " / " + ev
+r = uxr_form_keyhit(id, 20480, 0): r = uxr_form_keyhit(id, -20480, 0): frames 2
+check "Down: the next row, GAMMA", txt("pick") = "GAMMA", txt("pick")
+over "th:last-child", 1: frames 1: over "th:last-child", 0: frames 2
+check "a click on SIZE: sorted as numbers, GAMMA (3) .. A1 (100)", uxr_form_attr$(id, "table.ux-table tbody tr:first-child" + CHR$(0), "data-key" + CHR$(0)) = "GAMMA" AND uxr_form_attr$(id, "table.ux-table tbody tr:last-child" + CHR$(0), "data-key" + CHR$(0)) = "A1", uxr_form_attr$(id, "table.ux-table tbody tr:first-child" + CHR$(0), "data-key" + CHR$(0))
+over "th:last-child", 1: frames 1: over "th:last-child", 0: frames 2
+check "again: descending, A1 first", uxr_form_attr$(id, "table.ux-table tbody tr:first-child" + CHR$(0), "data-key" + CHR$(0)) = "A1" AND uxr_form_box(id, "th.ux-desc" + CHR$(0), 2) > 0, ""
+over "th:first-child", 1: frames 1: over "th:first-child", 0: frames 2
+check "NAME: ALPHA (A1), BETA, GAMMA", uxr_form_attr$(id, "table.ux-table tbody tr:first-child" + CHR$(0), "data-key" + CHR$(0)) = "A1" AND uxr_form_attr$(id, "table.ux-table tbody tr:last-child" + CHR$(0), "data-key" + CHR$(0)) = "GAMMA" AND uxr_form_box(id, "th.ux-asc" + CHR$(0), 2) > 0, ""
+r = uxr_form_box(id, "th:first-child" + CHR$(0), 2)
+k = STR$(uxr_form_box(id, "th:first-child" + CHR$(0), 0) + r - 2)
+uxr_form_mouse id, VAL(k), uxr_form_box(id, "th:first-child" + CHR$(0), 1) + 4, 0, 0: frames 1
+uxr_form_mouse id, VAL(k), uxr_form_box(id, "th:first-child" + CHR$(0), 1) + 4, 1, 0: frames 1
+uxr_form_mouse id, VAL(k) + 30, uxr_form_box(id, "th:first-child" + CHR$(0), 1) + 4, 1, 0: frames 1
+uxr_form_mouse id, VAL(k) + 30, uxr_form_box(id, "th:first-child" + CHR$(0), 1) + 4, 0, 0: frames 2
+check "a drag at NAME's right edge: 30 px wider, no sort", uxr_form_box(id, "th:first-child" + CHR$(0), 2) >= r + 25 AND uxr_form_box(id, "th.ux-asc" + CHR$(0), 2) > 0 AND uxr_form_attr$(id, "table.ux-table tbody tr:first-child" + CHR$(0), "data-key" + CHR$(0)) = "A1", STR$(r) + STR$(uxr_form_box(id, "th:first-child" + CHR$(0), 2))
+ev = events$
+over "tr[data-key=BETA]", 1: frames 1: over "tr[data-key=BETA]", 0: frames 1: over "tr[data-key=BETA]", 1: frames 1: over "tr[data-key=BETA]", 0: frames 2
+ev = events$
+check "a double-click on a row: CLICK PICK BETA", INSTR(ev, "KIND 3 PICK BETA") > 0, ev
+uxr_value_set_str id, "ROWS" + CHR$(0), "a.png" + CHR$(9) + "12" + CHR$(10) + "b.png" + CHR$(9) + "7" + CHR$(10): frames 3
+check "data-rows: the body from ROWS (two rows)", uxr_form_attr$(id, "table[data-table=FILES] tr.ux-row" + CHR$(0), "data-key" + CHR$(0)) = "a.png" AND uxr_form_box(id, "table[data-table=FILES] tr.ux-row + tr.ux-row" + CHR$(0), 2) > 0, uxr_form_rml$(id, "table[data-table=FILES]" + CHR$(0))
+over "table[data-table=FILES] tr.ux-row + tr.ux-row", 1: frames 1: over "table[data-table=FILES] tr.ux-row + tr.ux-row", 0: frames 2
+check "a click on its row: FILES b.png", txt("files") = "b.png", txt("files")
+
 DO: l = uxr_log$: IF LEN(l) = 0 THEN EXIT DO
     PRINT "LOG: "; l
 LOOP
