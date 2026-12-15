@@ -1,0 +1,173 @@
+' UX-KEYS.BAS - the value keys (uxr_form_value_keys / UX_value_keys): the wheel steps a
+' slider / number box (x10 with Shift) and turns a select, a middle-click or a double-click
+' on a slider gives the first value, a double-click on the value beside a slider ASKs.
+' Prints PASS / FAIL lines; the exit code is the number of failures.
+$CONSOLE:ONLY
+OPTION _EXPLICIT
+'$INCLUDE:'../UX.BI'
+ON ERROR GOTO uxTestErr ' an error ends the test; it never becomes a dialog
+
+DIM SHARED id AS LONG, img AS LONG, fails AS LONG
+DIM html AS STRING, ev AS STRING, l AS STRING
+img = _NEWIMAGE(400, 300, 32)
+id = uxr_form_new(400, 300)
+html = uxr_source_text_form$("'$UX:INPUT SPEED RANGE 0 4 1 0.1 " + CHR$(34) + "SPEED" + CHR$(34) + CHR$(10) + _
+       "'$UX:INPUT WAVES RANGE 25 400 100 5 " + CHR$(34) + "WAVE SIZE" + CHR$(34) + CHR$(10) + _
+       "'$UX:INPUT BANDS NUMBER 1 6 2 1 " + CHR$(34) + "BANDS" + CHR$(34) + CHR$(10) + _
+       "'$UX:INPUT COLORS SELECT RAINBOW|FIRE|ICE|MONO RAINBOW " + CHR$(34) + "COLORS" + CHR$(34) + CHR$(10) + CHR$(0), "KEYS" + CHR$(0))
+IF uxr_form_load_html(id, html + CHR$(0), "." + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+frames 3
+ev = events$
+
+' -- off by default: the wheel over a slider scrolls, the value stays
+over "input[name=SPEED]", 0
+uxr_form_wheel id, -1, 0: frames 1
+check "value keys off: the wheel leaves SPEED at 1", num("speed") = 1, STR$(num("speed")) + " / " + events$
+
+uxr_form_value_keys id, -1
+' -- the wheel over a slider: a step, CHANGE at once
+over "input[name=SPEED]", 0
+uxr_form_wheel id, -1, 0: frames 1
+ev = events$
+check "wheel up over SPEED: 1.1, CHANGE SPEED 1.1", num("speed") = 1.1 AND INSTR(ev, "CHANGE SPEED 1.1 |") > 0, STR$(num("speed")) + " / " + ev
+uxr_form_wheel id, 1, 0: uxr_form_wheel id, 1, 0: frames 1
+ev = events$
+check "two down: 0.9", ABS(num("speed") - 0.9) < 0.0001, STR$(num("speed")) + " / " + ev
+uxr_form_wheel id, -1, 2: frames 1
+ev = events$
+check "Shift + up: ten steps (1.9)", ABS(num("speed") - 1.9) < 0.0001, STR$(num("speed")) + " / " + ev
+uxr_form_wheel id, -1, 2: uxr_form_wheel id, -1, 2: uxr_form_wheel id, -1, 2: frames 1
+ev = events$
+check "past the end: stops at max 4", num("speed") = 4, STR$(num("speed"))
+' -- over the value shown beside it
+over "input[name=WAVES] + .ux-output", 0
+uxr_form_wheel id, 1, 0: frames 1
+ev = events$
+check "wheel down over WAVE SIZE's value: 95", num("waves") = 95, STR$(num("waves")) + " / " + ev
+' -- a number box
+over "input[name=BANDS]", 0
+uxr_form_wheel id, -1, 0: frames 1
+ev = events$
+check "wheel up over BANDS: 3, CHANGE BANDS 3", num("bands") = 3 AND INSTR(ev, "CHANGE BANDS 3 |") > 0, STR$(num("bands")) + " / " + ev
+' -- a select
+over "select[name=COLORS]", 0
+uxr_form_wheel id, 1, 0: frames 1
+ev = events$
+check "wheel down over COLORS: FIRE, CHANGE COLORS FIRE", txt("colors") = "FIRE" AND INSTR(ev, "CHANGE COLORS FIRE |") > 0, txt("colors") + " / " + ev
+uxr_form_wheel id, 1, 0: uxr_form_wheel id, 1, 0: uxr_form_wheel id, 1, 0: frames 1
+ev = events$
+check "past the last: MONO", txt("colors") = "MONO", txt("colors")
+uxr_form_wheel id, -1, 0: frames 1
+ev = events$
+check "wheel up: ICE", txt("colors") = "ICE", txt("colors")
+' -- a label is not a control: the wheel is the form's
+over "label", 0
+uxr_form_wheel id, -1, 0: frames 1
+check "wheel over a label: nothing changes", events$ = "", ""
+
+' -- a middle-click: the first value
+over "input[name=SPEED]", 0: over "input[name=SPEED]", 4: over "input[name=SPEED]", 0: frames 1
+ev = events$
+check "middle-click SPEED: back to 1, CHANGE SPEED 1", num("speed") = 1 AND INSTR(ev, "CHANGE SPEED 1 |") > 0, STR$(num("speed")) + " / " + ev
+over "input[name=WAVES] + .ux-output", 4: over "input[name=WAVES] + .ux-output", 0: frames 1
+ev = events$
+check "middle-click WAVE SIZE's value: 100", num("waves") = 100, STR$(num("waves")) + " / " + ev
+over "input[name=BANDS]", 4: over "input[name=BANDS]", 0: frames 1
+ev = events$
+check "middle-click BANDS: 2", num("bands") = 2, STR$(num("bands")) + " / " + ev
+over "select[name=COLORS]", 4: over "select[name=COLORS]", 0: frames 1
+ev = events$
+check "middle-click COLORS: RAINBOW", txt("colors") = "RAINBOW", txt("colors") + " / " + ev
+
+' -- a double-click on a slider's track: the first value
+uxr_value_set_num id, "waves" + CHR$(0), 300: frames 1: ev = events$
+over "input[name=WAVES]", 0
+over "input[name=WAVES]", 1: over "input[name=WAVES]", 0
+over "input[name=WAVES]", 1: over "input[name=WAVES]", 0: frames 1
+ev = events$
+check "double-click WAVE SIZE's track: 100", num("waves") = 100, STR$(num("waves")) + " / " + ev
+
+' -- a double-click on the value beside a slider: ASK, answered
+over "input[name=SPEED] + .ux-output", 1: over "input[name=SPEED] + .ux-output", 0
+over "input[name=SPEED] + .ux-output", 1: over "input[name=SPEED] + .ux-output", 0: frames 1
+ev = events$
+check "double-click SPEED's value: ASK SPEED 1 (label SPEED)", INSTR(ev, "ASK SPEED 1 [SPEED] |") > 0, ev
+uxr_form_answer id, "2.75" + CHR$(0): frames 1
+ev = events$
+check "answer 2.75: on a step (2.8), CHANGE SPEED 2.8", ABS(num("speed") - 2.8) < 0.0001 AND INSTR(ev, "CHANGE SPEED 2.8 |") > 0, STR$(num("speed")) + " / " + ev
+over "input[name=WAVES] + .ux-output", 1: over "input[name=WAVES] + .ux-output", 0
+over "input[name=WAVES] + .ux-output", 1: over "input[name=WAVES] + .ux-output", 0: frames 1
+ev = events$
+check "the label goes with it: [WAVE SIZE]", INSTR(ev, "ASK WAVES 100 [WAVE SIZE] |") > 0, ev
+uxr_form_answer id, "9999" + CHR$(0): frames 1
+ev = events$
+check "answer 9999: max 400", num("waves") = 400, STR$(num("waves")) + " / " + ev
+uxr_form_answer id, "1" + CHR$(0): frames 1
+check "a second answer to one ASK: nothing", num("waves") = 400 AND events$ = "", STR$(num("waves"))
+over "input[name=SPEED] + .ux-output", 1: over "input[name=SPEED] + .ux-output", 0
+over "input[name=SPEED] + .ux-output", 1: over "input[name=SPEED] + .ux-output", 0: frames 1
+ev = events$
+uxr_form_answer id, "fast" + CHR$(0): frames 1
+check "answer 'fast' (not a number): left alone", ABS(num("speed") - 2.8) < 0.0001 AND events$ = "", STR$(num("speed"))
+
+DO: l = uxr_log$: IF LEN(l) = 0 THEN EXIT DO
+    PRINT "LOG: "; l
+LOOP
+PRINT: IF fails THEN PRINT fails; "FAILED" ELSE PRINT "ALL PASSED"
+SYSTEM fails
+
+uxTestErr:
+PRINT "ERROR"; ERR; "AT LINE"; _ERRORLINE; ": "; _ERRORMESSAGE$
+SYSTEM 98
+
+FUNCTION num# (n AS STRING)
+    num# = uxr_value_num(id, n + CHR$(0))
+END FUNCTION
+
+FUNCTION txt$ (n AS STRING)
+    txt$ = uxr_value_str$(id, n + CHR$(0))
+END FUNCTION
+
+' every waiting event but INPUT / FOCUS / STATUS as "KIND TARGET VALUE |" (ASK adds [label])
+FUNCTION events$
+    DIM k AS LONG, s AS STRING, n AS STRING
+    DO
+        k = uxr_event_next(id): IF k = 0 THEN EXIT DO
+        SELECT CASE k
+            CASE UX_EV_CHANGE: n = "CHANGE"
+            CASE UX_EV_ASK: n = "ASK"
+            CASE UX_EV_INPUT, UX_EV_FOCUS, UX_EV_STATUS: _CONTINUE
+            CASE ELSE: n = "KIND" + STR$(k)
+        END SELECT
+        n = n + " " + uxr_event_target$(id)
+        IF LEN(uxr_event_value$(id)) THEN n = n + " " + uxr_event_value$(id)
+        IF k = UX_EV_ASK THEN n = n + " [" + uxr_event_label$(id) + "]"
+        s = s + n + " |"
+    LOOP
+    events$ = s
+END FUNCTION
+
+SUB check (what AS STRING, ok AS LONG, got AS STRING)
+    IF ok THEN PRINT "PASS  "; what ELSE PRINT "FAIL  "; what; "   (got "; got; ")": fails = fails + 1
+END SUB
+
+SUB frames (n AS LONG)
+    DIM k AS LONG, m AS _MEM, r AS LONG
+    FOR k = 1 TO n
+        m = _MEMIMAGE(img)
+        r = uxr_form_render(id, m.OFFSET, 400, 300, 0)
+        _MEMFREE m
+        UX_service
+    NEXT
+END SUB
+
+' the mouse to the middle of the element sel$ matches, buttons held (1 left 2 right 4 middle)
+SUB over (sel AS STRING, buttons AS LONG)
+    DIM cx AS LONG, cy AS LONG
+    cx = uxr_form_box(id, sel + CHR$(0), 0) + uxr_form_box(id, sel + CHR$(0), 2) \ 2
+    cy = uxr_form_box(id, sel + CHR$(0), 1) + uxr_form_box(id, sel + CHR$(0), 3) \ 2
+    uxr_form_mouse id, cx, cy, buttons, 0
+END SUB
+
+'$INCLUDE:'../UX.BM'
+'$INCLUDE:'../UX-HOST-DEFAULT.BM'

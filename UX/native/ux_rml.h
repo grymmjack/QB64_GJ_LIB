@@ -115,6 +115,9 @@ const char* uxr_event_value(int32_t id);
 int32_t uxr_event_x(int32_t id);
 int32_t uxr_event_y(int32_t id);
 int32_t uxr_event_button(int32_t id);                   // 1 left 2 right 3 middle
+const char* uxr_event_label(int32_t id);                // ASK: the control's label
+void uxr_form_value_keys(int32_t id, int32_t on);       // wheel steps, middle-click resets, double-click asks
+void uxr_form_answer(int32_t id, const char* v);        // the answer to the last ASK
 int32_t uxr_form_result(int32_t id);                    // 0 open, 1 submitted, 2 cancelled, 3 closed
 
 #ifdef __cplusplus

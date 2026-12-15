@@ -479,6 +479,17 @@ std::string ux_model_value_text(int id, const std::string& name, bool* found) {
     return it->second.kind == V_STR ? it->second.str : num_text(it->second.num);
 }
 
+// a value's first value (what action="reset" gives it), as text
+std::string ux_model_default_text(int id, const std::string& name, bool* found) {
+    Model* m = model_of(id, false);
+    *found = false;
+    if (!m) return "";
+    auto it = m->defaults.find(key(name));
+    if (it == m->defaults.end()) return "";
+    *found = true;
+    return it->second.kind == V_STR ? it->second.str : num_text(it->second.num);
+}
+
 // action="reset": the form's first values come back (pushed at the next update)
 void ux_model_reset(int id) {
     Model* m = model_of(id, false);

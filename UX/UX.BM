@@ -470,6 +470,14 @@ FUNCTION UX_key% (k AS LONG)
     IF LEN(c) THEN _CLIPBOARD$ = c
 END FUNCTION
 
+' The value keys for the current form (keysOn TRUE / FALSE): the wheel over a slider or a number
+' box (or the value beside a slider) moves it a step (x10 with Shift), over a select picks the
+' choice before / after; a middle-click (or a double-click on a slider) gives a control its
+' first value; a double-click on the value beside a slider asks for one (UX_host_ask$).
+SUB UX_value_keys (keysOn AS INTEGER)
+    IF UX_alive% THEN uxr_form_value_keys UX_FORMS(UX_CUR).id, keysOn
+END SUB
+
 ' TRUE while a text field of the current form is being edited (a host with hotkeys of its
 ' own gives the keys to the form only then; a slider or a checkbox with focus does not)
 FUNCTION UX_typing%
@@ -545,7 +553,7 @@ END SUB
 ' ---------------------------------------------------------------------------- events
 ' the next event of the current form into UX_EVENT; FALSE when none
 FUNCTION UX_poll%
-    DIM k AS LONG, id AS LONG
+    DIM k AS LONG, id AS LONG, ask AS STRING
     IF UX_alive% = 0 THEN EXIT FUNCTION
     id = UX_FORMS(UX_CUR).id
     DO
@@ -554,6 +562,11 @@ FUNCTION UX_poll%
         ' the host's: never the program's
         IF k = UX_EV_STATUS THEN UX_host_status uxr_event_value$(id): _CONTINUE
         IF k = UX_EV_SOUND THEN UX_host_sound uxr_event_value$(id): _CONTINUE
+        IF k = UX_EV_ASK THEN ' (the value keys) the host asks for the value; "" = left alone
+            ask = _TRIM$(UX_host_ask$(uxr_event_label$(id), uxr_event_value$(id)))
+            IF LEN(ask) THEN uxr_form_answer id, ask + CHR$(0)
+            _CONTINUE
+        END IF
         EXIT DO
     LOOP
     UX_EVENT.kind = k

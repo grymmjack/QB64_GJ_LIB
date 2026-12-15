@@ -69,3 +69,9 @@ END SUB
 SUB UX_host_action (action$, target$)
     _LOGINFO "UX action " + action$ + " on " + target$
 END SUB
+
+' The value keys' ASK (UX_value_keys): a double-click on the value beside a slider. Return
+' the value typed, "" to leave it. Here: the OS's input box.
+FUNCTION UX_host_ask$ (label$, value$)
+    UX_host_ask$ = _INPUTBOX$(label$, "Value:", value$)
+END FUNCTION

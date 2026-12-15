@@ -16,6 +16,9 @@
 #include "ux_rml_internal.h"
 #include "ux_rml.h"
 #include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <cctype>
 #include <deque>
 #include <map>
@@ -24,11 +27,12 @@
 namespace ux {
 
 std::string ux_model_value_text(int id, const std::string& name, bool* found);
+std::string ux_model_default_text(int id, const std::string& name, bool* found);
 void ux_model_reset(int id);
 
-enum { EV_CHANGE = 1, EV_INPUT, EV_CLICK, EV_SUBMIT, EV_CANCEL, EV_FOCUS, EV_OPEN, EV_CLOSE, EV_CANVAS, EV_ACTION, EV_RESET, EV_STATUS, EV_SOUND };
+enum { EV_CHANGE = 1, EV_INPUT, EV_CLICK, EV_SUBMIT, EV_CANCEL, EV_FOCUS, EV_OPEN, EV_CLOSE, EV_CANVAS, EV_ACTION, EV_RESET, EV_STATUS, EV_SOUND, EV_ASK };
 
-struct Event { int kind = 0; std::string target, value, bound; int x = 0, y = 0, button = 0; };
+struct Event { int kind = 0; std::string target, value, bound, label; int x = 0, y = 0, button = 0; };
 // bound: the value binding; its value is read when the program takes the event, because this
 // listener (capture phase) runs before RmlUi's own controller has stored the new value
 
@@ -42,9 +46,14 @@ struct Events {
                                         // (observed: data-for can remove an element)
     int result = 0;                     // 1 submitted, 2 cancelled, 3 closed
     std::string status;                 // the status text last sent
+    Rml::ObserverPtr<Rml::Element> asking; // the control an ASK is for (uxr_form_answer)
+    Rml::ObserverPtr<Rml::Element> last;   // the value keys' double-click: the last press's control,
+    bool last_beside = false;              // on its value?, when, where (a slider stops RmlUi's own
+    double last_t = 0; float last_x = 0, last_y = 0; // dblclick: its track takes the press)
 };
 
 static std::map<int, std::unique_ptr<Events>> all;
+static std::map<int, bool> value_keys;     // forms whose controls take the value keys (uxr_form_value_keys)
 
 static std::string upper(std::string s) { for (auto& c : s) c = (char)std::toupper((unsigned char)c); return s; }
 static std::string lower(std::string s) { for (auto& c : s) c = (char)std::tolower((unsigned char)c); return s; }
@@ -74,6 +83,110 @@ static bool is_live(Rml::Element* e) {
     std::string ty = lower(attr(e, "type"));
     return ty.empty() || ty == "text" || ty == "password" || ty == "range" || ty == "number" ||
            ty == "search" || ty == "email" || ty == "url";
+}
+
+// ---- the value keys (uxr_form_value_keys): a host's conventions for value controls -
+//   wheel over a slider / number box (or the value shown beside it): +/- one step, x10 with
+//   Shift; over a select: the choice before / after. Middle-click: the control's first value;
+//   a double-click on a slider: the same. A double-click on the value beside a slider: ASK
+//   (the host asks for a number: UX_poll% -> UX_host_ask$ -> uxr_form_answer).
+static bool is_value_input(Rml::Element* e) {
+    if (e->GetTagName() != "input") return false;
+    std::string ty = lower(attr(e, "type"));
+    return ty == "range" || ty == "number" || e->IsClassSet("ux-number"); // (the converter's number box)
+}
+
+// the value control the element h is part of (*beside: h is the value shown beside it)
+static Rml::Element* value_control(Rml::Element* h, Rml::Element* doc, bool* beside) {
+    *beside = false;
+    for (Rml::Element* e = h; e && e != doc; e = e->GetParentNode()) {
+        const std::string& tag = e->GetTagName();
+        if (tag == "selectbox") return nullptr; // an open select's list: the wheel scrolls it
+        if (tag == "input") return is_value_input(e) ? e : nullptr;
+        if (tag == "select") return e;
+        if (tag == "textarea" || tag == "button") return nullptr;
+        if (tag == "output" || e->IsClassSet("ux-output")) {
+            for (Rml::Element* s = e->GetPreviousSibling(); s; s = s->GetPreviousSibling())
+                if (is_value_input(s)) { *beside = true; return s; }
+            return nullptr;
+        }
+    }
+    return nullptr;
+}
+
+static bool is_disabled(Rml::Element* e) { return e->HasAttribute("disabled") || e->IsPseudoClassSet("disabled"); }
+
+static double num_attr(Rml::Element* e, const char* name, double dflt) {
+    std::string t = attr(e, name);
+    if (t.empty()) return dflt;
+    char* end = nullptr; double v = strtod(t.c_str(), &end);
+    return end == t.c_str() ? dflt : v;
+}
+
+static std::string num_txt(double v) {
+    v = std::round(v * 1e6) / 1e6;
+    if (v == 0) v = 0; // (no "-0")
+    char b[64]; snprintf(b, sizeof b, "%.10g", v);
+    return b;
+}
+
+// v clamped to the control's min / max (and on a slider, on its steps)
+static double fit(Rml::Element* e, double v) {
+    bool range = lower(attr(e, "type")) == "range";
+    double lo = num_attr(e, "min", range ? 0 : -1e300), hi = num_attr(e, "max", range ? 100 : 1e300);
+    double st = num_attr(e, "step", 1);
+    if (lo > hi) std::swap(lo, hi);
+    if (range && st > 0) v = lo + std::round((v - lo) / st) * st;
+    return std::min(hi, std::max(lo, v));
+}
+
+// the control's label: a <label> before it in its row, else its name
+static std::string label_of(Rml::Element* e) {
+    for (Rml::Element* s = e->GetPreviousSibling(); s; s = s->GetPreviousSibling())
+        if (s->GetTagName() == "label") {
+            std::string r = s->GetInnerRML(), t; bool in = false;
+            for (char c : r) { if (c == '<') in = true; else if (c == '>') in = false; else if (!in) t += c; }
+            while (!t.empty() && isspace((unsigned char)t.back())) t.pop_back();
+            while (!t.empty() && isspace((unsigned char)t.front())) t.erase(0, 1);
+            if (!t.empty()) return t;
+        }
+    return target_of(e);
+}
+
+static void commit(int id, Events* E, Rml::Element* e);
+
+// the control takes value v as if the user set it: the form's value follows, a CHANGE is queued
+static void user_set(int id, Events* E, Rml::Element* e, const std::string& v) {
+    if (e->GetTagName() == "select") {
+        auto* sel = dynamic_cast<Rml::ElementFormControlSelect*>(e);
+        if (!sel) return;
+        for (int i = 0; i < sel->GetNumOptions(); i++) {
+            Rml::Element* o = sel->GetOption(i);
+            if (o && (attr(o, "value") == v || (!o->HasAttribute("value") && o->GetInnerRML() == v))) {
+                if (i != sel->GetSelection()) sel->SetSelection(i); // (its change event: a CHANGE)
+                return;
+            }
+        }
+        return;
+    }
+    auto* c = dynamic_cast<Rml::ElementFormControl*>(e);
+    if (!c || c->GetValue() == v) return;
+    c->SetValue(v);
+    Rml::Dictionary p;
+    p["value"] = Rml::Variant((float)strtod(v.c_str(), nullptr));
+    e->DispatchEvent(Rml::EventId::Change, p); // (setting it from code sends none: the binding needs one)
+    commit(id, E, e);
+}
+
+// the control's first value: its binding's, else its default= attribute
+static void reset_control(int id, Events* E, Rml::Element* e) {
+    std::string b = binding(e), v;
+    bool found = false;
+    if (!b.empty()) v = ux_model_default_text(id, b, &found);
+    if (!found && e->HasAttribute("default")) { v = attr(e, "default"); found = true; }
+    if (!found) return;
+    if (is_value_input(e)) v = num_txt(fit(e, strtod(v.c_str(), nullptr)));
+    user_set(id, E, e, v);
 }
 
 struct Listener : Rml::EventListener {
@@ -123,6 +236,26 @@ void Listener::ProcessEvent(Rml::Event& ev) {
     // a change made while the context updates comes from the program (a value it set,
     // a reset, a data-event statement) reaching the form - not from the user
     if (type == "change" && in_update) return;
+    if (type == "mousedown") {
+        if (!value_keys[id]) return;
+        bool beside = false;
+        Rml::Element* c = value_control(t, E->doc, &beside);
+        if (!c || is_disabled(c)) { E->last = nullptr; return; }
+        int button = ev.GetParameter<int>("button", 0);
+        if (button == 2) { reset_control(id, E, c); return; }
+        if (button != 0) return;
+        double now = Rml::GetSystemInterface() ? Rml::GetSystemInterface()->GetElapsedTime() : 0;
+        float mx = ev.GetParameter<float>("mouse_x", 0.f), my = ev.GetParameter<float>("mouse_y", 0.f);
+        bool dbl = E->last.get() == c && E->last_beside == beside && now - E->last_t < 0.5 &&
+                   std::fabs(mx - E->last_x) <= 4 && std::fabs(my - E->last_y) <= 4;
+        if (!dbl) { E->last = c->GetObserverPtr(); E->last_beside = beside; E->last_t = now; E->last_x = mx; E->last_y = my; return; }
+        E->last = nullptr;
+        if (beside) {
+            Event x; x.kind = EV_ASK; x.target = target_of(c); x.value = value_of(id, c, nullptr); x.label = label_of(c);
+            E->asking = c->GetObserverPtr(); E->queue.push_back(x);
+        } else if (lower(attr(c, "type")) == "range") reset_control(id, E, c);
+        return;
+    }
     if (type == "change") {
         if (is_live(t)) {
             if (ev.GetParameter<bool>("linebreak", false)) { commit(id, E, t); return; } // Enter commits
@@ -170,7 +303,7 @@ void Listener::ProcessEvent(Rml::Event& ev) {
     }
 }
 
-static const char* kinds[] = {"click", "change", "focus", "blur"};
+static const char* kinds[] = {"click", "change", "focus", "blur", "mousedown"};
 
 void ux_events_attach(int id, Rml::ElementDocument* doc) {
     auto& p = all[id];
@@ -212,7 +345,33 @@ void ux_events_hover(int id, Rml::Element* hover) {
     Event x; x.kind = EV_STATUS; x.value = s; E->queue.push_back(x);
 }
 
-void ux_events_free(int id) { ux_events_detach(id); all.erase(id); }
+// a wheel turn over the form (hover = the element under the mouse): TRUE when a value
+// control took it (with the value keys on), else the form should scroll
+bool ux_events_wheel(int id, Rml::Element* hover, float dy, int mods) {
+    auto it = all.find(id);
+    if (it == all.end() || !value_keys[id] || !hover || dy == 0) return false;
+    Events* E = it->second.get();
+    bool beside = false;
+    Rml::Element* c = value_control(hover, E->doc, &beside);
+    if (!c) return false;
+    if (is_disabled(c)) return true;
+    int dir = dy < 0 ? 1 : -1; // up = more
+    if (c->GetTagName() == "select") {
+        auto* sel = dynamic_cast<Rml::ElementFormControlSelect*>(c);
+        if (!sel) return true;
+        int i = sel->GetSelection() - dir, n = sel->GetNumOptions(); // up = the one before
+        if (i >= 0 && i < n) sel->SetSelection(i);
+        return true;
+    }
+    double st = num_attr(c, "step", 1);
+    if (st <= 0) st = 1;
+    double cur = strtod(static_cast<Rml::ElementFormControl*>(c)->GetValue().c_str(), nullptr);
+    double v = fit(c, cur + dir * st * ((mods & 2) ? 10 : 1));
+    user_set(id, E, c, num_txt(v));
+    return true;
+}
+
+void ux_events_free(int id) { ux_events_detach(id); all.erase(id); value_keys.erase(id); }
 
 } // namespace ux
 
@@ -242,6 +401,23 @@ const char* uxr_event_value(int32_t id) { Event* e = cur(id); return ret(e ? e->
 int32_t uxr_event_x(int32_t id) { Event* e = cur(id); return e ? e->x : 0; }
 int32_t uxr_event_y(int32_t id) { Event* e = cur(id); return e ? e->y : 0; }
 int32_t uxr_event_button(int32_t id) { Event* e = cur(id); return e ? e->button : 0; }
+const char* uxr_event_label(int32_t id) { Event* e = cur(id); return ret(e ? e->label : ""); }
+
+void uxr_form_value_keys(int32_t id, int32_t on) { value_keys[id] = on != 0; }
+
+// the answer to the last ASK: the control takes it (clamped) as if the user set it
+void uxr_form_answer(int32_t id, const char* v) {
+    auto it = all.find(id);
+    if (it == all.end() || !v) return;
+    Events* E = it->second.get();
+    Rml::Element* c = E->asking.get();
+    E->asking = nullptr;
+    if (!c) return;
+    std::string t = v;
+    char* end = nullptr; double d = strtod(t.c_str(), &end);
+    if (is_value_input(c)) { if (end == t.c_str()) return; t = num_txt(fit(c, d)); }
+    user_set(id, E, c, t);
+}
 
 int32_t uxr_form_result(int32_t id) { auto it = all.find(id); return it == all.end() ? 0 : it->second->result; }
 

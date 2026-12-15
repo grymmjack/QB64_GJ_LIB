@@ -41,6 +41,7 @@ it knows about the program that uses it.
 | `UX_values$`, `UX_set_values s$`, `UX_changed$`, `UX_reset` | All values as `NAME=value` lines (save / restore a preset), the ones changed since the last ask, back to the form's own |
 | `UX_preset_save%(file$, note$)`, `UX_preset_load%(file$)`, `UX_preset_read$(file$)`, `UX_preset_write%(file$, note$, vals$)` | Presets: `NAME=value` files (`.uxp`; `;` `'` `#` lines are notes) wherever the host keeps them - save / load the current form's values, read one's lines, write lines kept elsewhere |
 | `UX_form_id$`, `UX_attr$(sel$, attr$)` | The `<form id>` (a source's default form: its file name, upper case) - what a host names a presets folder by; any element's attribute (an id, else a CSS selector) |
+| `UX_value_keys on%` | The value keys for the current form (off by default): the wheel over a slider or a number box (or the value beside a slider) moves it a step, ten with Shift; over a select, the choice before / after. A middle-click gives a control its first value (so does a double-click on a slider); a double-click on the value beside a slider asks for one (`UX_host_ask$`). Each is one CHANGE |
 | `UX_run%(file$)` | A modal dialog: `UX_OK` / `UX_CANCEL` / `UX_CLOSED` (0 = did not load); the form stays current so its values can be read, then `UX_free` |
 | `UX_result%` | 0 while open, else what `UX_run%` would return |
 | `UX_let n$, v$`, `UX_let_get$(n$, found%)` | The program's own variables, which the default host answers from |
@@ -93,6 +94,7 @@ and settings (DRAW) defines them itself.
 | `UX_host_status text$` | the hovered element's `status="..."` (`""` = none) | `UX_STATUS` |
 | `UX_host_sound name$` | a click on `sound="NAME"` | plays the file |
 | `UX_host_action action$, target$` | an `action=` UX does not know (the program gets the ACTION event too) | logged |
+| `UX_host_ask$(label$, value$)` | the value keys' double-click on a slider's value: the value typed (`""` = leave it; not a number = left alone; clamped to the slider) | `_INPUTBOX$` |
 
 A load asks once per name and keeps the answers; `UX_host_forget ""` after the host's theme
 changes, `UX_host_refresh` after its settings change (the current form's `host-value=`

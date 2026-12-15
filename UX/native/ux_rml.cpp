@@ -627,7 +627,9 @@ void uxr_form_mouse(int32_t id, int32_t x, int32_t y, int32_t buttons, int32_t m
     f->buttons = buttons;
 }
 void uxr_form_wheel(int32_t id, float dy, int32_t mods) {
-    Form* f = form(id); if (f) f->ctx->ProcessMouseWheel(Rml::Vector2f(0.f, dy), mods_of(mods));
+    Form* f = form(id); if (!f) return;
+    if (ux_events_wheel(id, f->ctx->GetHoverElement(), dy, mods)) return; // a value control took it
+    f->ctx->ProcessMouseWheel(Rml::Vector2f(0.f, dy), mods_of(mods));
 }
 void uxr_form_mouse_leave(int32_t id) { Form* f = form(id); if (f) { f->ctx->ProcessMouseLeave(); ux_events_hover(id, nullptr); } }
 int32_t uxr_form_keyhit(int32_t id, int32_t k, int32_t mods) {
