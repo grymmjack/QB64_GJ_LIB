@@ -898,6 +898,16 @@ struct Converter {
         Node* h = findh(root.get());
         if (h) head(h);
         Node* body = find(root.get());
+        // enable-if on a container (a row, a fieldset, a label) reaches every control
+        // inside it: RmlUi disables only the element that carries the attribute
+        std::function<void(Node*, const std::string&)> enables = [&](Node* n, const std::string& anc) {
+            if (n->text) return;
+            std::string own = n->val("enable-if"), all = anc;
+            if (!own.empty()) all = anc.empty() ? own : "(" + anc + ") AND (" + own + ")";
+            if (!anc.empty()) n->set("enable-if", all);
+            for (auto& k : n->kids) enables(k.get(), all);
+        };
+        enables(root.get(), "");
         std::string content;
         if (body) children(body, content);
         else for (auto& k : root->kids) if (k->tag != "head" && k->tag != "html") node(k.get(), content, root.get()); else if (k->tag == "html") { for (auto& c : k->kids) if (c->tag != "head") node(c.get(), content, k.get()); }

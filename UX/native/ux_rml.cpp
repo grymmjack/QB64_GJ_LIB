@@ -195,7 +195,15 @@ public:
         int y0 = std::max(cy1, (int)std::floor(std::min({A.y, B.y, C.y})));
         int y1 = std::min(cy2 - 1, (int)std::ceil(std::max({A.y, B.y, C.y})));
         if (x0 > x1 || y0 > y1) return;
-        const float inv = 1.f / area, e = -1e-5f;
+        const float inv = 1.f / area, e = 1e-5f;
+        // a pixel centre on an edge two triangles share belongs to just one of them (or a
+        // see-through quad shows a doubled diagonal): the one lying below / right of it
+        auto owns = [](Rml::Vector2f P, Rml::Vector2f Q, Rml::Vector2f R) {
+            float nx = -(Q.y - P.y), ny = Q.x - P.x;
+            if (nx * (R.x - P.x) + ny * (R.y - P.y) < 0) { nx = -nx; ny = -ny; }
+            return ny > 0 || (ny == 0 && nx > 0);
+        };
+        const bool own0 = owns(B, C, A), own1 = owns(C, A, B), own2 = owns(A, B, C);
         // flat colour + no texture: the common case (boxes, borders)
         bool flat = !t && a.colour == b.colour && b.colour == c.colour;
         for (int y = y0; y <= y1; y++) {
@@ -205,7 +213,8 @@ public:
                 float w0 = ((B.x - pxf) * (C.y - py) - (B.y - py) * (C.x - pxf)) * inv;
                 float w1 = ((C.x - pxf) * (A.y - py) - (C.y - py) * (A.x - pxf)) * inv;
                 float w2 = 1.f - w0 - w1;
-                if (w0 < e || w1 < e || w2 < e) continue;
+                if (w0 < -e || w1 < -e || w2 < -e) continue;
+                if ((w0 <= e && !own0) || (w1 <= e && !own1) || (w2 <= e && !own2)) continue;
                 size_t o = (size_t)y * w + x;
                 if (mode >= 0) {
                     if (mode == 3) { if (mask[o] == 2) mask[o] = 1; }

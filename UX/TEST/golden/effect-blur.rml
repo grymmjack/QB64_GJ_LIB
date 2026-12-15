@@ -29,6 +29,8 @@ button, input.submit, input.button, input.reset { display: inline-block; color: 
 button:hover, input.submit:hover, input.button:hover { background-color: #40434d; }
 button:active, button.checked, input.submit:active, input.button:active { background-color: #e08a2c; color: #000000; }
 button:disabled, button[disabled], input:disabled { color: #8a8a8a; background-color: #33353d; }
+[disabled] { opacity: 0.45; }
+button[disabled], input.submit[disabled], input.button[disabled] { opacity: 1; }
 button.primary, button[action=submit], input.submit { border-color: #e08a2c; }
 button.danger { border-color: #c04040; }
 input, select, textarea { display: inline-block; vertical-align: middle; }

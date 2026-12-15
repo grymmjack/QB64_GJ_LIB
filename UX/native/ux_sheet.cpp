@@ -64,6 +64,8 @@ button, input.submit, input.button, input.reset { display: inline-block; color: 
 button:hover, input.submit:hover, input.button:hover { background-color: var(--ux-button-hover); }
 button:active, button.checked, input.submit:active, input.button:active { background-color: var(--ux-accent); color: var(--ux-accent-fg); }
 button:disabled, button[disabled], input:disabled { color: var(--ux-dim); background-color: var(--ux-button); }
+[disabled] { opacity: 0.45; } /* enable-if false: a row, a checked box, a slider all dim */
+button[disabled], input.submit[disabled], input.button[disabled] { opacity: 1; } /* (a button has its own dim look) */
 button.primary, button[action=submit], input.submit { border-color: var(--ux-accent); }
 button.danger { border-color: var(--ux-danger); }
 

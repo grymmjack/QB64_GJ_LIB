@@ -80,6 +80,16 @@ check "placed at 10, 20 on the destination", POINT(12, 22) = _RGB32(&H1E, &H1F, 
 
 UX_free
 check "UX_free: no current form", UX_current% = 0 AND UX_num#("SPEED") = 0, ""
+f = UX_load_string%("<style>body { padding: 4px; } div { height: 20px; }</style>" + _
+    "<div class=row enable-if=ON><label>Y</label><input id=y type=checkbox name=Y></div>" + _
+    "<div><input id=on type=checkbox name=ON></div>")
+UX_size 200, 100: k = UX_draw%
+click "y"
+check "enable-if on a row: the checkbox inside is off while ON = 0", UX_num#("Y") = 0, UX_get$("Y")
+UX_setn "ON", -1: k = UX_draw%
+click "y"
+check "and works once ON = -1", UX_num#("Y") = -1, UX_get$("Y")
+UX_free
 f = UX_load%("no-such-form.html")
 check "UX_load% of a missing file: 0 + UX_LAST_ERROR", f = 0 AND LEN(UX_LAST_ERROR) > 0, UX_LAST_ERROR
 UX_shutdown
