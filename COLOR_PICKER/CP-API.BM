@@ -407,7 +407,7 @@ SUB CP_modal_loop
 
         ' Right-click on the picker: the host's menu (CP_OPTIONS.hostMenu)
         IF CP_OPTIONS.hostMenu THEN
-            cpB2 = _MOUSEBUTTON(2)
+            cpB2 = CP_STATE.mouseB2
             IF cpB2 _ANDALSO cpB2Was = 0 _ANDALSO CP_STATE.dragging = CP_DRAG_NONE THEN
                 IF CP_STATE.mouseX >= 0 _ANDALSO CP_STATE.mouseX < CP_STATE.dialogW _ANDALSO CP_STATE.mouseY >= 0 _ANDALSO CP_STATE.mouseY < CP_STATE.dialogH THEN
                     CP_STATE.result = CP_RESULT_MENU
@@ -960,11 +960,17 @@ FUNCTION CP_eyedrop% (snap AS LONG, fnt AS LONG, zoom AS INTEGER, picked AS _UNS
     tw = _UPRINTWIDTH("#FFFFFF") + 2: th = _UFONTHEIGHT + 2
     _DEST oldDest
 
+    DIM b1 AS INTEGER, b2 AS INTEGER
     _MOUSESHOW "CROSSHAIR"
     CP_eyedrop_release
     cell = 6 * z ' 9 x 9 cells
     DO
-        DO WHILE _MOUSEINPUT: LOOP
+        b1 = 0: b2 = 0 ' (a press + release inside one drain counts)
+        DO WHILE _MOUSEINPUT
+            IF _MOUSEBUTTON(1) THEN b1 = -1
+            IF _MOUSEBUTTON(2) THEN b2 = -1
+        LOOP
+        b1 = b1 OR _MOUSEBUTTON(1): b2 = b2 OR _MOUSEBUTTON(2)
         mx = _MOUSEX: my = _MOUSEY
         _DEST 0
         _DONTBLEND 0
@@ -1002,8 +1008,8 @@ FUNCTION CP_eyedrop% (snap AS LONG, fnt AS LONG, zoom AS INTEGER, picked AS _UNS
         LINE (bx, by)-(bx + bw - 1, by + bh - 1), _RGB32(160, 160, 160), B
         _DISPLAY
 
-        IF _MOUSEBUTTON(1) THEN picked = c: CP_eyedrop% = -1: EXIT DO
-        IF _MOUSEBUTTON(2) THEN EXIT DO
+        IF b1 THEN picked = c: CP_eyedrop% = -1: EXIT DO
+        IF b2 THEN EXIT DO
         k = _KEYHIT
         IF k = 27 THEN EXIT DO
         _LIMIT 60

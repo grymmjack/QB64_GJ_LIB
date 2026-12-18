@@ -119,6 +119,7 @@ TYPE CP_STATE_OBJ
     mouseX     AS INTEGER
     mouseY     AS INTEGER
     mouseB1    AS INTEGER
+    mouseB2    AS INTEGER ' right button (a press + release inside one poll counts as down)
     oldMouseB1 AS INTEGER
     mouseWheel AS INTEGER          ' Accumulated wheel delta this frame
 
