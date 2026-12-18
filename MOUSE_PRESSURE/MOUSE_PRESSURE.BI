@@ -43,6 +43,7 @@ CONST MEXP_SPEED = 2
 CONST MEXP_WHEEL = 3
 CONST MEXP_MODE_COUNT = 3
 
+CONST MEXP_REST = 0.05 ' no move for this long (s) = at rest; shorter = a frame the pointer sent no event in
 CONST MEXP_MIN = 0.02 ' the lightest pressure it reports (0 reads as "no pen")
 
 TYPE MEXP_OBJ
@@ -62,6 +63,7 @@ TYPE MEXP_OBJ
     t        AS DOUBLE  ' clock of the last step (s)
     speed    AS DOUBLE  ' smoothed speed (units / s)
     dist     AS DOUBLE  ' path length of this stroke so far
+    run      AS DOUBLE  ' path length since the clock t (not in the speed yet)
     wheelP   AS SINGLE  ' WHEEL: the pressure the wheel has set (-1 = not yet: level)
     p        AS SINGLE  ' the pressure now (0..1)
 END TYPE

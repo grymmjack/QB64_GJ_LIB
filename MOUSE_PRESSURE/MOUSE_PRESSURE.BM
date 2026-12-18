@@ -30,25 +30,29 @@ SUB MEXP_begin (mxX AS DOUBLE, mxY AS DOUBLE, mxT AS DOUBLE)
     MEXP.x = mxX: MEXP.y = mxY: MEXP.t = mxT
     MEXP.speed = 0
     MEXP.dist = 0
+    MEXP.run = 0
     MEXP.p = MEXP_level_now!
 END SUB
 
 ''
 ' The pointer is at (x, y) at clock t (s): the pressure now, 0..1 (at least
-' MEXP_MIN). Steps with no time passed only add to the path length.
+' MEXP_MIN). A step with no time passed counts in the next one's speed; one with no
+' move keeps the speed until the pointer has rested for MEXP_REST - moves arrive in
+' bunches, so a frame without one in a fast stroke is not a stop (it drew a blob).
 '
 FUNCTION MEXP_step! (mxX AS DOUBLE, mxY AS DOUBLE, mxT AS DOUBLE)
     DIM mxDt AS DOUBLE, mxD AS DOUBLE, mxTau AS DOUBLE, mxK AS DOUBLE
     IF MEXP.active = 0 THEN MEXP_begin mxX, mxY, mxT
     mxD = SQR((mxX - MEXP.x) * (mxX - MEXP.x) + (mxY - MEXP.y) * (mxY - MEXP.y))
     MEXP.dist = MEXP.dist + mxD
+    MEXP.run = MEXP.run + mxD
     mxDt = mxT - MEXP.t
     IF mxDt < 0 THEN mxDt = mxDt + 86400 ' TIMER wraps at midnight
-    IF mxDt > 0.0005# THEN
+    IF mxDt > 0.0005# _ANDALSO (MEXP.run > 0 _ORELSE mxDt >= MEXP_REST) THEN
         mxTau = 0.5# * MEXP_clamp!(MEXP.smoothing, 0, 1)
         IF mxTau <= 0 THEN mxK = 1 ELSE mxK = 1# - EXP(-mxDt / mxTau)
-        MEXP.speed = MEXP.speed + (mxD / mxDt - MEXP.speed) * mxK
-        MEXP.t = mxT
+        MEXP.speed = MEXP.speed + (MEXP.run / mxDt - MEXP.speed) * mxK
+        MEXP.t = mxT: MEXP.run = 0
     END IF
     MEXP.x = mxX: MEXP.y = mxY
     MEXP.p = MEXP_level_now!

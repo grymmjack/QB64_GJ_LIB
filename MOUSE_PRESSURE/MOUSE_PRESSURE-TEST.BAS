@@ -39,6 +39,22 @@ p = MEXP_step!(10 + 2000 + 500 + 2000, 0, 4)
 Check "speed inverted: fast is heavy (" + S$(p) + ")", Near(p, 1)
 MEXP.invert = 0
 MEXP_end
+' a frame the pointer sent no event in (Windows hands moves over in bunches) is not a stop
+MEXP_begin 0, 0, 0
+p = MEXP_step!(60, 0, 0.03) ' 2000 / s
+p = MEXP_step!(60, 0, 0.046)
+Check "speed: one empty frame in a fast move stays light (" + S$(p) + ")", Near(p, 0.2)
+p = MEXP_step!(120, 0, 0.06)
+Check "speed: ... and the next move counts from the last one (" + S$(p) + ")", Near(p, 0.2)
+p = MEXP_step!(120, 0, 0.2)
+Check "speed: a real stop is heavy (" + S$(p) + ")", Near(p, 1)
+MEXP_end
+' a move in a step with no time passed counts in the next one
+MEXP_begin 0, 0, 0
+p = MEXP_step!(90, 0, 0)
+p = MEXP_step!(100, 0, 0.05)
+Check "speed: distance of a zero-time step is kept (" + S$(p) + ")", Near(p, 0.2)
+MEXP_end
 ' smoothing: a sudden fast move doesn't jump straight to light
 MEXP.smoothing = 1 ' tau 0.5 s
 MEXP_begin 0, 0, 0
