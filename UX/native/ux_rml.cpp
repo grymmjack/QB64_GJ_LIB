@@ -17,6 +17,7 @@
 
 #include <RmlUi/Core.h>
 #include <RmlUi/Core/CallbackTexture.h>
+#include <RmlUi/Core/Elements/ElementFormControlSelect.h>
 #include <RmlUi/Core/FontEngineInterface.h>
 #include <RmlUi/Core/MeshUtilities.h>
 #include <RmlUi/Core/StringUtilities.h>
@@ -638,6 +639,28 @@ int32_t uxr_form_box(int32_t id, const char* eid, int32_t what) {
     switch (what) { case 0: return (int)p.x; case 1: return (int)p.y; case 2: return (int)s.x; case 3: return (int)s.y; case 4: return e->IsVisible(true) ? 1 : 0; }
     return -1;
 }
+// the select whose list is open (RmlUi keeps the list, <selectbox>, out of the DOM: no
+// selector finds it) - for a host whose form is smaller than its lists (it makes room)
+static Rml::ElementFormControlSelect* open_select(Form* f) {
+    if (!f || !f->doc) return nullptr;
+    Rml::ElementList ss; f->doc->QuerySelectorAll(ss, "select");
+    for (Rml::Element* e : ss) {
+        auto* s = dynamic_cast<Rml::ElementFormControlSelect*>(e);
+        if (s && s->IsSelectBoxVisible()) return s;
+    }
+    return nullptr;
+}
+int32_t uxr_form_drop(int32_t id, int32_t what) {
+    auto* s = open_select(form(id)); if (!s) return -1;
+    for (int i = s->GetNumChildren(true) - 1; i >= 0; i--) {
+        Rml::Element* b = s->GetChild(i); if (b->GetTagName() != "selectbox") continue;
+        Rml::Vector2f p = b->GetAbsoluteOffset(Rml::BoxArea::Border), z = b->GetBox().GetSize(Rml::BoxArea::Border);
+        int x = (int)std::floor(p.x), y = (int)std::floor(p.y); // (every pixel it touches: its far border too)
+        switch (what) { case 0: return x; case 1: return y; case 2: return (int)std::ceil(p.x + z.x) - x; case 3: return (int)std::ceil(p.y + z.y) - y; }
+    }
+    return -1;
+}
+void uxr_form_drop_close(int32_t id) { if (auto* s = open_select(form(id))) s->CancelSelectBox(); }
 const char* uxr_form_rml(int32_t id, const char* eid) {
     Form* f = form(id); if (!f || !f->doc) return ret("");
     Rml::Element* e = find_el(f, eid); if (!e) return ret("");

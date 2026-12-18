@@ -28,6 +28,8 @@ int32_t uxr_form_render(int32_t id, intptr_t dst, int32_t dw, int32_t dh, int32_
 void uxr_form_update(int32_t id);
 // element_id: an id, else a CSS selector (the first match), "" = the document
 int32_t uxr_form_box(int32_t id, const char* element_id, int32_t what); // 0 x 1 y 2 w 3 h of an element (border box), 4 visible (1 / 0), -1 = none
+int32_t uxr_form_drop(int32_t id, int32_t what);                          // the open dropdown's list: 0 x 1 y 2 w 3 h, -1 = none open
+void uxr_form_drop_close(int32_t id);                                    // close it, nothing picked
 const char* uxr_form_rml(int32_t id, const char* element_id);         // an element's content as RML ("" = none)
 const char* uxr_form_attr(int32_t id, const char* element_id, const char* attr); // an element's attribute ("" = none)
 

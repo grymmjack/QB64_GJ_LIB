@@ -755,6 +755,19 @@ FUNCTION UX_box& (sel$, what AS LONG)
     IF UX_alive% THEN UX_box& = uxr_form_box(UX_FORMS(UX_CUR).id, sel$ + CHR$(0), what)
 END FUNCTION
 
+' the current form's open dropdown list: what 0 x 1 y 2 w 3 h (form px), -1 = none is open.
+' A list cannot draw past its form: a host with a form only as tall as its controls makes
+' it taller (UX_size) while this is not -1, and shows the list over what is below
+FUNCTION UX_drop_box& (what AS LONG)
+    UX_drop_box& = -1
+    IF UX_alive% THEN UX_drop_box& = uxr_form_drop(UX_FORMS(UX_CUR).id, what)
+END FUNCTION
+
+' close the current form's open dropdown list, nothing picked (a press elsewhere, Esc)
+SUB UX_drop_close
+    IF UX_alive% THEN uxr_form_drop_close UX_FORMS(UX_CUR).id
+END SUB
+
 ' the current form's element (an id, else a CSS selector) as RML: its text, for a check
 FUNCTION UX_text$ (sel$)
     IF UX_alive% THEN UX_text$ = uxr_form_rml$(UX_FORMS(UX_CUR).id, sel$ + CHR$(0))

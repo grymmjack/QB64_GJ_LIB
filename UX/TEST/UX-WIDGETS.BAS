@@ -62,6 +62,19 @@ UX_browser "file", "PATH", "..": settle
 check "UX_browser PATH ..: the folder above (UX)", RIGHT$(UX_attr$("div[data-browser=FILE]", "data-path"), 3) = "/UX", UX_attr$("div[data-browser=FILE]", "data-path")
 UX_free
 
+' -- UX_drop_box&: a form only as tall as its select has no room for the list; made taller
+'    while it is open, the whole list is there
+f = UX_load_string%("<form><select name='S'><option value='1'>ONE</option><option value='2'>TWO</option><option value='3'>THREE</option><option value='4'>FOUR</option><option value='5'>FIVE</option><option value='6'>SIX</option></select></form>")
+UX_size 120, 24: settle
+check "no list open: -1", UX_drop_box&(3) = -1, STR$(UX_drop_box&(3))
+click "select"
+check "a click: the list is open", UX_drop_box&(3) >= 0, STR$(UX_drop_box&(1)) + STR$(UX_drop_box&(3))
+UX_size 120, 200: settle
+check "the form taller: the whole list", UX_drop_box&(3) >= 6 * 8, STR$(UX_drop_box&(3))
+UX_drop_close: settle
+check "UX_drop_close: closed, ONE still", UX_drop_box&(3) = -1 AND UX_get$("S") = "1", UX_get$("S")
+UX_free
+
 _DEST _CONSOLE: PRINT: IF fails THEN PRINT fails; "FAILED" ELSE PRINT "ALL PASSED"
 SYSTEM fails
 

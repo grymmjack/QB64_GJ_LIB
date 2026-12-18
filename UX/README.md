@@ -52,6 +52,7 @@ it knows about the program that uses it.
 | `UX_result%` | 0 while open, else what `UX_run%` would return |
 | `UX_let n$, v$`, `UX_let_get$(n$, found%)` | The program's own variables, which the default host answers from |
 | `UX_focus%(sel$)`, `UX_focused$`, `UX_typing%`, `UX_blur` | Give an element the keyboard (an id, else a CSS selector; TRUE when it has it); the name of the one that has it (its `name=`, a LIST's / TABLE's / TREE's name, else its id); a text field or a list has it; let go of it |
+| `UX_drop_box&(what)`, `UX_drop_close` | The open dropdown's list: 0 x, 1 y, 2 w, 3 h (-1 = none open) - a list cannot draw past its form, so a host with a short form makes it taller (`UX_size`) while one is open; close it, nothing picked |
 | `UX_tree$`, `UX_el_at&(x, y)`, `UX_el_props$(n, every%)`, `UX_el_set%(n, prop$, value$)`, `UX_el_rml$(n)` | Devtools on the current form: its elements numbered depth-first from 1, a line each (`n` TAB depth TAB `tag#id.class[name=]` TAB x y w h TAB visible); the one under a point; element n's styles A-Z (`name` TAB value TAB `L` its own - a rule for it or set on it -, `C` inherited, `D` the default when `every%`); a style set live (`""` takes it away; FALSE = not a value for it); its inner RML. `UX-INSPECT.BI/BM` builds an inspector on them (below) |
 
 ## A form in a QB64 source

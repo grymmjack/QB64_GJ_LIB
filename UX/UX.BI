@@ -26,6 +26,8 @@ DECLARE LIBRARY "native/ux_rml"
     FUNCTION uxr_form_render& (BYVAL id AS LONG, BYVAL dst AS _OFFSET, BYVAL dw AS LONG, BYVAL dh AS LONG, BYVAL force AS LONG)
     SUB uxr_form_update (BYVAL id AS LONG)
     FUNCTION uxr_form_box& (BYVAL id AS LONG, element_id AS STRING, BYVAL what AS LONG)
+    FUNCTION uxr_form_drop& (BYVAL id AS LONG, BYVAL what AS LONG)
+    SUB uxr_form_drop_close (BYVAL id AS LONG)
     FUNCTION uxr_form_rml$ (BYVAL id AS LONG, element_id AS STRING)
     FUNCTION uxr_form_attr$ (BYVAL id AS LONG, element_id AS STRING, attr AS STRING)
     SUB uxr_form_mouse (BYVAL id AS LONG, BYVAL x AS LONG, BYVAL y AS LONG, BYVAL buttons AS LONG, BYVAL mods AS LONG)
