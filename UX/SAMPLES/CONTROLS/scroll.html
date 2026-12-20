@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>SCROLL BOX</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+More than fits: any box with overflow: auto (or overflow-y: auto) and a size. The wheel, the
+thumb, a press on the track. No value, no events.
+-->
+<form id="SCROLL" title="SCROLL BOX">
+  <h2>DOWN</h2>
+  <div style="height: 100px; overflow-y: auto; border: 1px solid #4a4c55; padding: 4px;">
+    <p>01 - THE WHEEL SCROLLS</p><p>02 - SO DOES THE THUMB</p><p>03</p><p>04</p><p>05</p><p>06</p><p>07</p><p>08</p><p>09</p><p>10 - THE END</p>
+  </div>
+  <h2>SIDEWAYS</h2>
+  <div style="height: 46px; overflow: auto; border: 1px solid #4a4c55;"><div style="width: 900px; white-space: nowrap; padding: 4px;">A LINE MUCH WIDER THAN ITS BOX - DRAG THE BAR UNDER IT TO READ ON, ALL THE WAY TO THE END. THE END.</div></div>
+  <h2>A FORM TALLER THAN ITS WINDOW</h2>
+  <p>SCROLLS BY ITSELF.</p>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

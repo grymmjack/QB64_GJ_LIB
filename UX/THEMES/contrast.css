@@ -1,0 +1,20 @@
+/* UX theme: CONTRAST - High contrast: white on black, yellow accent, strong borders.
+   The --ux-* variables of the default look; UX_theme%("contrast") sets them for every form.
+   In a browser: <link rel="stylesheet" href="../THEMES/contrast.css"> after ux.css. */
+:root {
+    --ux-bg: #000000;  /* the form */
+    --ux-fg: #ffffff;  /* text */
+    --ux-dim: #c8c8c8;  /* hints, disabled */
+    --ux-field: #000000;  /* inputs, lists */
+    --ux-border: #ffffff;
+    --ux-button: #1a1a1a;
+    --ux-button-hover: #333333;
+    --ux-accent: #ffff00;  /* checks, sliders, focus, the selection */
+    --ux-accent-fg: #000000;  /* text on the accent */
+    --ux-danger: #ff4d4d;
+    --ux-selection: #ffff0060;  /* selected text */
+    --ux-good: #4dff4d;  /* a <meter> in its good range */
+    --ux-fair: #ffff00;
+    --ux-poor: #ff4d4d;
+    --ux-radius: 0px;  /* corners */
+}

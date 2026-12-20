@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>SLIDER</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+A number by sliding: <input type="range" min max step value>. INPUT while it moves, CHANGE when
+let go. The arrow keys move it while it has the keyboard; with UX_value_keys the wheel does too.
+-->
+<form id="SLIDER" title="SLIDER">
+  <h2>PLAIN, ITS VALUE BESIDE IT</h2>
+  <div class="row"><label>SPEED</label><input type="range" name="SPEED" min="1" max="100" value="40"><output>{SPEED}</output></div>
+  <h2>STEPS</h2>
+  <div class="row"><label>GAMMA</label><input type="range" name="GAMMA" min="0.5" max="3" step="0.25" value="1.5"><output>{GAMMA}</output></div>
+  <div class="row"><label>ANGLE</label><input type="range" name="ANGLE" min="-180" max="180" step="15" value="0"><output>{ANGLE} DEG</output></div>
+  <h2>ONE SLIDER'S END FROM ANOTHER</h2>
+  <div class="row"><label>FRAMES</label><input type="range" name="FRAMES" min="1" max="60" value="24"><output>{FRAMES}</output></div>
+  <div class="row"><label>FRAME</label><input type="range" name="FRAME" min="1" max="{FRAMES}" value="6"><output>{FRAME} / {FRAMES}</output></div>
+  <h2>UPRIGHT</h2>
+  <div class="row"><input type="range" name="LEVEL" min="0" max="10" value="7" orient="vertical" style="width: 16px; height: 80px"><output>{LEVEL}</output><input type="range" name="OFFLEVEL" min="0" max="10" value="3" disabled><span class="note">DISABLED</span></div>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

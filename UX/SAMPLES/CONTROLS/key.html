@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>KEY</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+A keyboard shortcut: <input type="key">. A click, then the next key with its Ctrl / Shift / Alt is
+the value ("CTRL+SHIFT+S"); Esc leaves it, Backspace clears it. One CHANGE. The host may name the
+key itself or keep it (UX_host_keyname$).
+-->
+<form id="KEY" title="KEY">
+  <h2>SHORTCUTS</h2>
+  <div class="row"><label>SAVE</label><input type="key" name="KEYSAVE" value="CTRL+S"></div>
+  <div class="row"><label>UNDO</label><input type="key" name="KEYUNDO" value="CTRL+Z"></div>
+  <div class="row"><label>PLAY</label><input type="key" name="KEYPLAY"></div>
+  <p show-if="KEYSAVE = KEYUNDO" style="color: #c04040">SAVE AND UNDO ARE THE SAME KEY!</p>
+  <p class="note">CLICK ONE, THEN PRESS A KEY.</p>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

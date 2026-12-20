@@ -1,10 +1,20 @@
-''
-' QB64_GJ_LIB/UX - declarative forms (HTML + CSS) for QB64-PE, on RmlUi.
-'
-' Include this file at the top and UX.BM at the bottom of a program, plus a host:
-' UX-HOST-DEFAULT.BM (or your own UX_host_* functions, see the README).
-'
 $INCLUDEONCE
+' ============================================================================
+' UX.BI - forms, dialogs and windows in HTML + CSS for QB64-PE, on RmlUi
+'
+' Build the native library once (native/build.sh, on Windows native\build.bat
+' C:\path\to\qb64pe); it writes native/ux_link.bi, which this file includes.
+' Then, in a program:
+'
+'   at the top      UX.BI
+'   at the bottom   UX.BM and UX-HOST-DEFAULT.BM (or host functions of your own)
+'
+' Start with README.md; every control: docs/CONTROLS.md, UX-SANDBOX.BAS.
+'
+' (c) 2026 grymmjack — MIT License
+' ============================================================================
+
+
 
 DECLARE LIBRARY "native/ux_rml"
     FUNCTION uxr_init& ()
@@ -24,6 +34,9 @@ DECLARE LIBRARY "native/ux_rml"
     FUNCTION uxr_expr$ (basic AS STRING)
     FUNCTION uxr_statements$ (basic AS STRING)
     FUNCTION uxr_form_render& (BYVAL id AS LONG, BYVAL dst AS _OFFSET, BYVAL dw AS LONG, BYVAL dh AS LONG, BYVAL force AS LONG)
+    FUNCTION uxr_form_dirty& (BYVAL id AS LONG, BYVAL what AS LONG)
+    FUNCTION uxr_form_pending& (BYVAL id AS LONG, BYVAL n AS LONG, BYVAL what AS LONG)
+    SUB uxr_form_pending_clear (BYVAL id AS LONG)
     SUB uxr_form_update (BYVAL id AS LONG)
     FUNCTION uxr_form_box& (BYVAL id AS LONG, element_id AS STRING, BYVAL what AS LONG)
     FUNCTION uxr_form_drop& (BYVAL id AS LONG, BYVAL what AS LONG)
@@ -58,6 +71,8 @@ DECLARE LIBRARY "native/ux_rml"
     SUB uxr_requests_clear ()
     SUB uxr_font_add (family AS STRING, BYVAL style AS LONG, BYVAL weight AS LONG, BYVAL size AS LONG, BYVAL atlas AS _OFFSET, BYVAL aw AS LONG, BYVAL ah AS LONG, glyphs AS STRING, BYVAL n AS LONG, BYVAL ascent AS LONG, BYVAL descent AS LONG, BYVAL line_spacing AS LONG, BYVAL x_height AS LONG, BYVAL ul_pos AS LONG, BYVAL ul_thick AS LONG)
     FUNCTION uxr_fonts& ()
+    SUB uxr_set_scale (BYVAL s AS SINGLE)
+    FUNCTION uxr_scale! ()
     SUB uxr_image_add (nm AS STRING, BYVAL pixels AS _OFFSET, BYVAL w AS LONG, BYVAL h AS LONG)
     SUB uxr_canvas_set (nm AS STRING, BYVAL pixels AS _OFFSET, BYVAL w AS LONG, BYVAL h AS LONG)
     FUNCTION uxr_check$ (html AS STRING, base_dir AS STRING)
@@ -116,6 +131,7 @@ CONST UX_EV_ASK = 14 ' UX_poll% gives it to UX_host_ask$ (the value keys: a doub
 CONST UX_EV_PICK = 15 ' UX_poll% gives it to UX_host_pick_color$ (a click on a COLOR's swatch)
 CONST UX_EV_BROWSE = 16 ' UX_poll% gives it to UX_host_browse$ (a click on a FILE / FOLDER's browse button)
 CONST UX_EV_KEYNAME = 17 ' UX_poll% gives it to UX_host_keyname$ (a KEYBIND took a key)
+CONST UX_EV_HOVER = 18 ' the mouse came onto (value ENTER) / left (LEAVE) an element marked hover
 CONST UX_ASK_VAR = 1, UX_ASK_COLOR = 2    ' what a load asks the host (UX_host_var$ / UX_host_color~&)
 
 CONST UX_OK = 1, UX_CANCEL = 2, UX_CLOSED = 3 ' UX_run% (and uxr_form_result)
@@ -140,6 +156,9 @@ TYPE UX_FORM_OBJ
     h AS LONG
     inside AS INTEGER ' the mouse was over it last frame
     buttons AS LONG   ' the buttons it was last given
+    src AS STRING     ' what it was loaded from (UX_restyle loads it again): a file, or the HTML
+    dir AS STRING     ' (HTML) the folder its files are in
+    isText AS INTEGER ' src is the HTML itself
 END TYPE
 
 DIM SHARED UX_LAST_ERROR AS STRING
@@ -147,9 +166,13 @@ DIM SHARED UX_EVENT AS UX_EVENT_OBJ
 REDIM SHARED UX_FORMS(0) AS UX_FORM_OBJ
 DIM SHARED UX_CUR AS LONG          ' the form UX_ routines work on (UX_use)
 DIM SHARED UX_READY AS INTEGER
+DIM SHARED UX_SCALE_SET AS INTEGER ' UX_set_scale was called: UX_SCALE in the environment is not used
+DIM SHARED UX_THEME_SET AS INTEGER ' UX_theme% was called: UX_THEME in the environment is not used
+DIM SHARED UX_THEME_NOW AS STRING ' the theme in use ("" = the default look)
+DIM SHARED UX_THEME_KEYS AS STRING ' the variables it set, "|ux-bg|ux-fg|" (taken away by the next one)
 DIM SHARED UX_CURSOR_SHOWN AS STRING
 
-' the program's own variables (UX_let): the default host answers var() / colour names /
+' the program's own variables (UX_let): the default host answers var() / color names /
 ' host-value= from them
 TYPE UX_LET_OBJ
     nm AS STRING

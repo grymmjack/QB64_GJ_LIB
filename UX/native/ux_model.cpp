@@ -268,7 +268,7 @@ static void scan(const std::string& rml, std::set<std::string>& names, std::map<
                 "data-sort", "data-filled", "data-cur", "data-at", "data-hidden", "data-go", "data-browser", "data-anchor",
                 "data-zoomable", "data-view", "data-thumb", "data-serial", "data-pixelated", "data-col", "data-accept",
                 "data-want", "data-vseen", "data-places", "data-browse", "data-radio", "data-movable", "data-closable", "data-resizable",
-                "data-x", "data-y", "data-dock", "data-for-win", "data-placed", "data-h", "data-edge", "data-raised"};
+                "data-x", "data-y", "data-dock", "data-backdrop", "data-placed", "data-h", "data-edge", "data-raised", "data-hover"};
             if (plain.count(a.first)) continue;
             std::set<std::string> found;
             expr_names(a.second, skip, found);

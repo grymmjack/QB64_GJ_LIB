@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>DETAILS</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+A part that folds: <details> with a <summary>; open = unfolded at first. Folding is kept with the
+form and sends nothing to the program.
+-->
+<form id="DETAILS" title="DETAILS">
+  <h2>OPEN AND CLOSED</h2>
+  <details open><summary>MOTION</summary>
+    <div class="row"><label>SPEED</label><input type="range" name="FOLDSPEED" min="1" max="100" value="40"><output>{FOLDSPEED}</output></div>
+  </details>
+  <details><summary>COLOR</summary>
+    <div class="row"><label>TINT</label><input type="color" name="FOLDTINT" value="#ff8800"></div>
+  </details>
+  <h2>ONE IN ANOTHER</h2>
+  <details open><summary>ADVANCED</summary>
+    <details><summary>MORE</summary><p>ALL THE WAY IN.</p></details>
+  </details>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

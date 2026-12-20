@@ -156,12 +156,19 @@ SUB same_text (file AS STRING, t AS STRING)
     check file + " = golden", 0, "differs at byte" + STR$(p) + ": ..." + MID$(t, p, 60)
 END SUB
 
+' the BROWSER in widgets.html shows the path of the folder this library was put in
+SUB hide_path (img AS LONG)
+    DIM d AS LONG
+    d = _DEST: _DEST img: LINE (263, 245)-(463, 268), _RGB32(0, 0, 0), BF: _DEST d
+END SUB
+
 SUB same_image (file AS STRING, img AS LONG)
     DIM g AS LONG, a AS _MEM, b AS _MEM, n AS LONG, total AS LONG, o AS _OFFSET, e AS _OFFSET
     IF update THEN _SAVEIMAGE golden + file, img: EXIT SUB
     IF _FILEEXISTS(golden + file) = 0 THEN check file + " = golden", 0, "no golden file": EXIT SUB
     g = _LOADIMAGE(golden + file, 32)
     IF g >= -1 THEN check file + " = golden", 0, "it does not load": EXIT SUB
+    IF file = "widgets.png" THEN hide_path g: hide_path img
     IF _WIDTH(g) <> _WIDTH(img) OR _HEIGHT(g) <> _HEIGHT(img) THEN
         check file + " = golden", 0, "size " + STR$(_WIDTH(img)) + " x" + STR$(_HEIGHT(img))
     ELSE

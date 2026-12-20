@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>RADIO</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+One of a few, all in sight: <input type="radio"> with the same name=. The value is the chosen
+one's value=; each choice is one CHANGE.
+-->
+<form id="RADIO" title="RADIO">
+  <h2>IN A ROW</h2>
+  <div role="radiogroup"><label><input type="radio" name="SIZE" value="S"> S</label><label><input type="radio" name="SIZE" value="M" checked> M</label><label><input type="radio" name="SIZE" value="L"> L</label></div>
+  <h2>IN A COLUMN</h2>
+  <p><label><input type="radio" name="BLEND" value="NORMAL" checked> NORMAL</label></p>
+  <p><label><input type="radio" name="BLEND" value="MULTIPLY"> MULTIPLY</label></p>
+  <p><label><input type="radio" name="BLEND" value="SCREEN"> SCREEN</label></p>
+  <p><label><input type="radio" name="BLEND" value="HDR" disabled> HDR (DISABLED)</label></p>
+  <p>SIZE = {SIZE}, BLEND = {BLEND}</p>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

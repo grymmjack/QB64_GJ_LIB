@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>TEXT</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+Text: headings, paragraphs, inline styles, lists, quotes, code, links. No value, no events -
+but {NAME} in a text shows a value and follows it, and <a href> is an ACTION event.
+-->
+<form id="TEXT" title="TEXT">
+  <h1>HEADING 1</h1>
+  <h2>HEADING 2</h2>
+  <p>A PARAGRAPH WRAPS AT THE EDGE OF ITS BOX, WITH <b>BOLD</b>, <i>ITALIC</i>, <u>UNDERLINED</u> WORDS, <code>CODE</code>, A KEY <kbd>CTRL+Z</kbd> AND <span style="color: #e08a2c">A COLOR</span>.</p>
+  <hr>
+  <h2>LIVE TEXT</h2>
+  <p class="note">A VALUE'S NAME IN BRACES SHOWS IT. TYPE:</p>
+  <div class="row"><label>WHO</label><input type="text" name="WHO" value="WORLD"><span>HELLO, {WHO}! ({LEN(WHO)} LETTERS)</span></div>
+  <h2>LISTS, QUOTES, CODE</h2>
+  <ul><li>ONE</li><li>TWO</li></ul>
+  <ol><li>FIRST</li><li>SECOND</li></ol>
+  <blockquote>A QUOTE.</blockquote>
+  <pre>FOR I = 1 TO 10
+    PRINT I
+NEXT</pre>
+  <p><a href="https://qb64phoenix.com">A LINK</a> ASKS THE PROGRAM TO OPEN IT.</p>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

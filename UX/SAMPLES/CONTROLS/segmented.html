@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>SEGMENTED</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+One of a few as joined buttons: role="segmented" name= around <button value>. The value is the
+pressed one's; each choice is one CHANGE. checked = pressed at first (else the first one).
+-->
+<form id="SEGMENTED" title="SEGMENTED">
+  <h2>WORDS</h2>
+  <div role="segmented" name="ALIGN"><button value="LEFT">LEFT</button><button value="CENTER" checked>CENTER</button><button value="RIGHT">RIGHT</button></div>
+  <p style="text-align: center" show-if="ALIGN = 'CENTER'">CENTERED</p>
+  <p style="text-align: right" show-if="ALIGN = 'RIGHT'">TO THE RIGHT</p>
+  <p show-if="ALIGN = 'LEFT'">TO THE LEFT</p>
+  <h2>NUMBERS</h2>
+  <div class="row"><label>UI SCALE</label><div role="segmented" name="UISCALE"><button value="1">1X</button><button value="2">2X</button><button value="3">3X</button></div><span>{UISCALE * 100}%</span></div>
+  <p class="note">NUMBERS AS VALUES ARE NUMBERS: UX_NUM#("UISCALE").</p>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

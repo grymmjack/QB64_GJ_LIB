@@ -1,0 +1,20 @@
+/* UX theme: PAPER - Warm paper: ink brown on cream, a rust accent.
+   The --ux-* variables of the default look; UX_theme%("paper") sets them for every form.
+   In a browser: <link rel="stylesheet" href="../THEMES/paper.css"> after ux.css. */
+:root {
+    --ux-bg: #f3ead6;  /* the form */
+    --ux-fg: #3b2f22;  /* text */
+    --ux-dim: #857257;  /* hints, disabled */
+    --ux-field: #fffaf0;  /* inputs, lists */
+    --ux-border: #c4b08c;
+    --ux-button: #e6d8ba;
+    --ux-button-hover: #dccba6;
+    --ux-accent: #b5562b;  /* checks, sliders, focus, the selection */
+    --ux-accent-fg: #ffffff;  /* text on the accent */
+    --ux-danger: #b03030;
+    --ux-selection: #b5562b40;  /* selected text */
+    --ux-good: #5b8a3a;  /* a <meter> in its good range */
+    --ux-fair: #c08a20;
+    --ux-poor: #b03030;
+    --ux-radius: 2px;  /* corners */
+}

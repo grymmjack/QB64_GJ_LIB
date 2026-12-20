@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>SWITCH</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+A checkbox drawn as a switch: <input type="checkbox" switch>. The same value (-1 / 0) and
+events.
+-->
+<form id="SWITCH" title="SWITCH">
+  <h2>ON AND OFF</h2>
+  <div class="row"><label for="wifi">AUTOSAVE</label><input id="wifi" type="checkbox" switch name="AUTOSAVE" checked><span>{IIF(AUTOSAVE, "ON", "OFF")}</span></div>
+  <div class="row"><label for="dark">DARK THEME</label><input id="dark" type="checkbox" switch name="DARK"><span>{IIF(DARK, "ON", "OFF")}</span></div>
+  <h2>DISABLED</h2>
+  <div class="row"><label>CLOUD</label><input type="checkbox" switch name="CLOUD" disabled></div>
+  <h2>SHOWING MORE</h2>
+  <div class="row" show-if="AUTOSAVE"><label>EVERY (MIN)</label><input type="number" name="EVERYMIN" min="1" max="60" value="5"></div>
+  <p class="note">SHOW-IF="AUTOSAVE": THE ROW IS THERE ONLY WHILE AUTOSAVE IS ON.</p>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

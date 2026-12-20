@@ -1,0 +1,20 @@
+/* UX theme: QB64PE - QB64-PE's IDE: white-grey text on deep blue, cyan and yellow highlights, the 8 x 16 VGA font.
+   The --ux-* variables of the default look; UX_theme%("qb64pe") sets them for every form.
+   In a browser: <link rel="stylesheet" href="../THEMES/qb64pe.css"> after ux.css. */
+:root {
+    --ux-bg: #000080;  /* the form */
+    --ux-fg: #d0d0d0;  /* text */
+    --ux-dim: #8080c8;  /* hints, disabled */
+    --ux-field: #00005a;  /* inputs, lists */
+    --ux-border: #5c5cd0;
+    --ux-button: #1818a8;
+    --ux-button-hover: #2c2cc4;
+    --ux-accent: #55ffff;  /* checks, sliders, focus, the selection */
+    --ux-accent-fg: #000060;  /* text on the accent */
+    --ux-danger: #ff5555;
+    --ux-selection: #55ffff50;  /* selected text */
+    --ux-good: #55ff55;  /* a <meter> in its good range */
+    --ux-fair: #ffff55;
+    --ux-poor: #ff5555;
+    --ux-radius: 0px;  /* corners */
+}

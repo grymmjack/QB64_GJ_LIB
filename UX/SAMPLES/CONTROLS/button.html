@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>BUTTON</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+A button: <button>. CLICK (target = its name), or with action= an ACTION / SUBMIT / CANCEL /
+RESET event. toggle: a button that stays down, its value TRUE (-1) or 0.
+-->
+<form id="BUTTON" title="BUTTON">
+  <h2>PLAIN</h2>
+  <div class="row"><button name="GO">GO</button><button class="primary" name="SAVE">PRIMARY</button><button class="danger" name="REMOVE">DANGER</button><button name="NEVER" disabled>DISABLED</button></div>
+  <p class="note">A CLICK IS A CLICK EVENT WITH THE BUTTON'S NAME. SPACE / ENTER PRESS THE FOCUSED ONE.</p>
+  <h2>TOGGLE</h2>
+  <div class="row"><button toggle name="PINNED">PINNED</button><button toggle name="GRIDON" checked>GRID</button><span>PINNED = {PINNED}, GRID = {GRIDON}</span></div>
+  <h2>ACTIONS</h2>
+  <div class="row"><button action="reset">RESET</button><button action="cancel">CANCEL</button><button action="submit">OK</button><button action="EXPORT">EXPORT</button></div>
+  <p class="note">RESET PUTS THE FORM'S FIRST VALUES BACK. OK / CANCEL END A DIALOG (UX_RUN%). ANY OTHER ACTION= IS YOURS: AN ACTION EVENT.</p>
+  <h2>WITHOUT A PROGRAM</h2>
+  <div class="row"><button on-click="TALLY = TALLY + 1">ADD ONE</button><button on-click="TALLY = 0">ZERO</button><span>TALLY = {TALLY}</span></div>
+  <p class="note">ON-CLICK= RUNS BASIC ASSIGNMENTS.</p>
+  <input type="hidden" name="TALLY" value="0">
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

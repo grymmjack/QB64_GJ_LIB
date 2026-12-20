@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>TEXT FIELD</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+One line of text: <input type="text">, "password" (hidden as typed), "search" / "email" / "url" /
+"tel" (the same field). INPUT per key, CHANGE at Enter or when it loses the keyboard. Selection
+and the clipboard work as in any field.
+-->
+<form id="TEXTFIELD" title="TEXT FIELD">
+  <h2>PLAIN</h2>
+  <div class="row"><label>NAME</label><input type="text" name="FULLNAME" value="ADA"></div>
+  <div class="row"><label>WITH A HINT</label><input type="text" name="TITLE" placeholder="UNTITLED"></div>
+  <div class="row"><label>3 LETTERS</label><input type="text" name="INITIALS" maxlength="3" style="width: 60px"></div>
+  <h2>PASSWORD</h2>
+  <div class="row"><label>SECRET</label><input type="password" name="SECRET" value="QB64"><span>{LEN(SECRET)} LETTERS</span></div>
+  <h2>CHECKED BY AN EXPRESSION</h2>
+  <div class="row"><label>FILE NAME</label><input type="text" name="FILENAME" value="SUNSET"><span show-if="LEN(FILENAME) = 0" style="color: #c04040">NEEDS A NAME</span><span show-if="LEN(FILENAME) > 0">{UCASE$(FILENAME)}.PNG</span></div>
+  <h2>SHOWN, NOT TYPED</h2>
+  <div class="row"><label>FULL PATH</label><input type="text" value-if="'C:/ART/' + FILENAME + '.PNG'" disabled></div>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

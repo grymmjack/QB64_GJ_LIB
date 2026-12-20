@@ -1,0 +1,20 @@
+/* UX theme: C64 - The Commodore 64's start screen: light blue on blue.
+   The --ux-* variables of the default look; UX_theme%("c64") sets them for every form.
+   In a browser: <link rel="stylesheet" href="../THEMES/c64.css"> after ux.css. */
+:root {
+    --ux-bg: #40318d;  /* the form */
+    --ux-fg: #a8a0f8;  /* text */
+    --ux-dim: #7869c4;  /* hints, disabled */
+    --ux-field: #352879;  /* inputs, lists */
+    --ux-border: #7869c4;
+    --ux-button: #50449d;
+    --ux-button-hover: #6253b6;
+    --ux-accent: #b8c76f;  /* checks, sliders, focus, the selection */
+    --ux-accent-fg: #352879;  /* text on the accent */
+    --ux-danger: #e06060;
+    --ux-selection: #b8c76f50;  /* selected text */
+    --ux-good: #94e089;  /* a <meter> in its good range */
+    --ux-fair: #b8c76f;
+    --ux-poor: #e06060;
+    --ux-radius: 0px;  /* corners */
+}

@@ -1,11 +1,26 @@
-''
-' QB64_GJ_LIB/UX - host functions for a standalone program.
-' A program that has its own (fonts, images, pickers ...) defines these itself instead.
-'
 $INCLUDEONCE
+' ============================================================================
+' UX-HOST-DEFAULT.BM - what UX asks the program, answered for a program of its
+' own. Include it after UX.BM.
+'
+' QB64 has no function pointers, so UX calls these by name. To answer one
+' yourself (your fonts, your color picker ...), copy this file, change the
+' function, and include the copy instead.
+'
+' (c) 2026 grymmjack — MIT License
+' ============================================================================
 
-' A QB64 font handle for a CSS font: "QB64 8" / "QB64 14" / "QB64 16" are the built-in
-' fonts, an @font-face file is _LOADFONTed at the size asked for. 0 = UX's default.
+''
+' A font for a CSS font-family. Here: "QB64 8" / "QB64 14" / "QB64 16" are the built-in fonts,
+' an @font-face file is loaded at the size asked for.
+'
+' @param STRING family the font-family
+' @param STRING file the @font-face file, "" = none
+' @param INTEGER sizePx the size in px
+' @param INTEGER weight the CSS weight (400, 700 ...)
+' @param INTEGER italic 1 for italic
+' @return LONG a QB64 font handle (0 = UX's default)
+'
 FUNCTION UX_host_font& (family$, file$, sizePx AS INTEGER, weight AS INTEGER, italic AS INTEGER)
     DIM f AS STRING, fh AS LONG
     f = UCASE$(_TRIM$(family$))
@@ -23,69 +38,137 @@ FUNCTION UX_host_font& (family$, file$, sizePx AS INTEGER, weight AS INTEGER, it
     IF weight AND italic THEN f = "" ' (a host may pick bold / italic faces here)
 END FUNCTION
 
-' An image for a source UX cannot load itself ("scheme:NAME"): a QB64 image the caller
-' frees, or -1 for none.
+
+''
+' An image for a source UX cannot load itself: src="scheme:NAME". Here: none.
+'
+' @param STRING src the source as written
+' @return LONG a 32-bit image UX frees, -1 = none
+'
 FUNCTION UX_host_image& (src$)
     UX_host_image& = -1
     IF LEN(src$) = 0 THEN EXIT FUNCTION
 END FUNCTION
 
-' A variable the form names but does not define: var(--NAME) (asked without the dashes,
-' also for --ux-* the library defines - a host maps its theme onto them), or a name in an
-' expression no control gives a value (max="{W / 2}"). Here: the program's UX_let table.
+
+''
+' A variable the form names but does not define: var(--NAME) (asked without the dashes, also
+' for each --ux-* of the default look, so a program can map its theme onto them), or a name in
+' an expression no control gives a value (max="{W / 2}"). Here: UX_let.
+'
+' @param STRING name the name
+' @param INTEGER found set to TRUE when there is one
+' @return STRING its value
+'
 FUNCTION UX_host_var$ (name$, found AS INTEGER)
     UX_host_var$ = UX_let_get$(name$, found)
 END FUNCTION
 
-' A colour name CSS has and RmlUi does not, or the host's own ("fg", "pal-3"). Here: a
-' UX_let variable holding a colour ("#RRGGBB", "&HAARRGGBB").
+
+''
+' A color name CSS does not have (color: brand). Here: a UX_let variable holding a color.
+'
+' @param STRING name the name
+' @param INTEGER found set to TRUE when there is one
+' @return _UNSIGNED LONG the color
+'
 FUNCTION UX_host_color~& (name$, found AS INTEGER)
     DIM t AS STRING, ok AS INTEGER
     t = UX_let_get$(name$, found)
     IF found THEN UX_host_color~& = UX_color~&(t, ok): found = ok
 END FUNCTION
 
-' host-value="NAME": a setting of the host's, both ways. Here: UX_let variables.
+
+''
+' host-value="NAME": read a setting of the program's. Here: UX_let.
+'
+' @param STRING name the name
+' @return STRING its value
+'
 FUNCTION UX_host_value$ (name$)
     DIM found AS INTEGER
     UX_host_value$ = UX_let_get$(name$, found)
 END FUNCTION
 
+
+''
+' host-value="NAME": the control changed, write the setting. Here: UX_let.
+'
+' @param STRING name the name
+' @param STRING v the value
+'
 SUB UX_host_value_set (name$, v$)
     UX_let name$, v$
 END SUB
 
-' status="..." while hovered ("" = none). Here: kept in UX_STATUS for the program to show.
+
+''
+' The mouse is over an element with status="...". Here: kept in UX_STATUS for the program to show.
+'
+' @param STRING text the text ("" = none)
+'
 SUB UX_host_status (text$)
     UX_STATUS = text$
 END SUB
 
-' sound="NAME" on a click. Here: a sound file, played if it exists.
+
+''
+' An element with sound="NAME" was clicked. Here: a sound file, played if it exists.
+'
+' @param STRING name the sound
+'
 SUB UX_host_sound (name$)
     IF LEN(name$) _ANDALSO _FILEEXISTS(name$) THEN _SNDPLAYFILE name$
 END SUB
 
+
+''
 ' An action= UX does not know (the program gets the ACTION event as well). Here: logged.
+'
+' @param STRING action the action=
+' @param STRING target the element's name= or id
+'
 SUB UX_host_action (action$, target$)
     _LOGINFO "UX action " + action$ + " on " + target$
 END SUB
 
-' The value keys' ASK (UX_value_keys): a double-click on the value beside a slider. Return
-' the value typed, "" to leave it. Here: the OS's input box.
+
+''
+' The value keys: a double-click on the value beside a slider. Here: the OS's input box.
+'
+' @param STRING label the slider's label
+' @param STRING value its value now
+' @return STRING the value typed ("" = leave it)
+'
 FUNCTION UX_host_ask$ (label$, value$)
     UX_host_ask$ = _INPUTBOX$(label$, "Value:", value$)
 END FUNCTION
 
-' A click on a COLOR's swatch (<input type=color>): the colour picked as #RRGGBB, "" to
-' leave it. Here: the OS's input box for the hex (a host has a real picker).
+
+''
+' A click on the swatch of an <input type=color>. Here: the OS's color dialog.
+'
+' @param STRING label the control's label
+' @param STRING value its value now (#RRGGBB)
+' @return STRING the color picked as #RRGGBB ("" = leave it)
+'
 FUNCTION UX_host_pick_color$ (label$, value$)
-    UX_host_pick_color$ = _INPUTBOX$(label$, "Color (#RRGGBB):", value$)
+    DIM ok AS INTEGER, c AS _UNSIGNED LONG
+    c = UX_color~&(value$, ok)
+    c = _COLORCHOOSERDIALOG(label$, _RGB32(_RED32(c), _GREEN32(c), _BLUE32(c)))
+    IF _ALPHA32(c) THEN UX_host_pick_color$ = LEFT$(UX_css_color$(c), 7) ' (0: cancelled)
 END FUNCTION
 
-' A click on a FILE / FOLDER's browse button (<input type=file>, type=folder, or webkitdirectory
-' / directory / save on a file input): kind$ = "OPEN" / "SAVE" / "FOLDER", filter$ = the
-' accept= patterns ("*.png|*.jpg", "" = any file). The path chosen, "" to leave it. Here:
-' the OS's dialogs.
+
+''
+' A click on the browse button of an <input type=file / folder / save>. Here: the OS's dialogs.
+'
+' @param STRING kind OPEN, SAVE or FOLDER
+' @param STRING label the control's label
+' @param STRING value its path now
+' @param STRING filter the accept= patterns, such as "*.png|*.jpg" ("" = any file)
+' @return STRING the path chosen ("" = leave it)
+'
 FUNCTION UX_host_browse$ (kind$, label$, value$, filter$)
     SELECT CASE kind$
         CASE "FOLDER": UX_host_browse$ = _SELECTFOLDERDIALOG$(label$, value$)
@@ -94,10 +177,17 @@ FUNCTION UX_host_browse$ (kind$, label$, value$, filter$)
     END SELECT
 END FUNCTION
 
-' A KEYBIND (<input type=key>) took a key: code& = its QB64 _KEYHIT code (letters upper
-' case), mods% = 1 Ctrl + 2 Shift + 4 Alt + 8 Meta, name$ = UX's name ("CTRL+SHIFT+K").
-' The value it gets, "" to leave it (a key the host keeps for itself). Here: UX's name.
+
+''
+' An <input type=key> took a key: name it. Here: UX's name for it.
+'
+' @param LONG code its _KEYHIT code (letters upper case)
+' @param INTEGER mods 1 Ctrl + 2 Shift + 4 Alt + 8 Meta
+' @param STRING name UX's name ("CTRL+SHIFT+K")
+' @return STRING the value it gets ("" = leave it: a key the program keeps for itself)
+'
 FUNCTION UX_host_keyname$ (code&, mods%, name$)
     IF code& < 0 OR mods% < 0 THEN EXIT FUNCTION
     UX_host_keyname$ = name$
 END FUNCTION
+

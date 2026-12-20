@@ -1,4 +1,5 @@
 $INCLUDEONCE
+' ============================================================================
 ' UX-GEN.BM - QB64 code for the current form's values: a .BI of CONSTs (each value's name)
 ' and a TYPE (a field per value: STRING, or DOUBLE for a number / checkbox), a .BM of
 ' SUBs that read the form into one and put one back. The ux-gen tool (TOOLS/UX-GEN.BAS)
@@ -6,9 +7,19 @@ $INCLUDEONCE
 '     '$INCLUDE:'SETTINGS.BI'     ... UX_use f: SETTINGS_get v: PRINT v.SPEED
 '     '$INCLUDE:'SETTINGS.BM'
 ' Include this file (after UX.BM) only in a program that generates code.
+'
+' (c) 2026 grymmjack — MIT License
+' ============================================================================
 
-' prefix$: the generated names' start (CONSTs prefix_NAME, TYPE prefix_VALUES, SUBs
-' prefix_get / prefix_put); "" = the form's id. src$: the form's file, for the header.
+
+''
+' The .BI for the current form's values: a CONST per name, and a TYPE with a field per value
+' (STRING, or DOUBLE for a number / checkbox).
+'
+' @param STRING prefix what the names start with (CONST prefix_NAME, TYPE prefix_VALUES), "" = the form's id
+' @param STRING src the form's file, for the header
+' @return STRING the code
+'
 FUNCTION UX_gen_bi$ (prefix$, src$)
     DIM p AS STRING, o AS STRING, v AS STRING, i AS LONG, nm AS STRING, cur AS STRING, w AS LONG
     p = UX_gen_prefix$(prefix$)
@@ -37,6 +48,15 @@ FUNCTION UX_gen_bi$ (prefix$, src$)
     UX_gen_bi$ = o
 END FUNCTION
 
+
+''
+' The .BM for the current form's values: prefix_get reads the form into the TYPE, prefix_put
+' writes it back.
+'
+' @param STRING prefix as for UX_gen_bi$
+' @param STRING src the form's file, for the header
+' @return STRING the code
+'
 FUNCTION UX_gen_bm$ (prefix$, src$)
     DIM p AS STRING, o AS STRING, v AS STRING, i AS LONG, nm AS STRING, fl AS STRING
     p = UX_gen_prefix$(prefix$)
@@ -69,7 +89,13 @@ FUNCTION UX_gen_bm$ (prefix$, src$)
     UX_gen_bm$ = o
 END FUNCTION
 
-' the prefix: as given, else the form's id, else FORM - a QB64 name
+
+''
+' The prefix as a QB64 name: as given, else the form's id, else FORM.
+'
+' @param STRING prefix as given
+' @return STRING the prefix
+'
 FUNCTION UX_gen_prefix$ (prefix$)
     DIM p AS STRING
     p = prefix$: IF p = "" THEN p = UX_form_id$
@@ -77,8 +103,14 @@ FUNCTION UX_gen_prefix$ (prefix$)
     UX_gen_prefix$ = UX_gen_ident$(p)
 END FUNCTION
 
-' a value's name as a field / CONST name: A-Z 0-9 _ (others become _), not starting with a
-' digit, a QB64 keyword given _V (COLOR -> COLOR_V: a field cannot be called COLOR)
+
+''
+' A value's name as a field / CONST name. A QB64 keyword gets _V (COLOR -> COLOR_V: a field
+' cannot be called COLOR).
+'
+' @param STRING nm the value's name
+' @return STRING the name
+'
 FUNCTION UX_gen_field$ (nm$)
     DIM f AS STRING
     f = UX_gen_ident$(nm$)
@@ -86,6 +118,13 @@ FUNCTION UX_gen_field$ (nm$)
     UX_gen_field$ = f
 END FUNCTION
 
+
+''
+' Text as a QB64 name: A-Z 0-9 _ (others become _), not starting with a digit.
+'
+' @param STRING s the text
+' @return STRING the name
+'
 FUNCTION UX_gen_ident$ (s$)
     DIM r AS STRING, i AS LONG, c AS STRING
     r = UCASE$(s$)
@@ -98,12 +137,24 @@ FUNCTION UX_gen_ident$ (s$)
     UX_gen_ident$ = r
 END FUNCTION
 
-' TRUE when the value is a number (a slider, a number box, a checkbox ...)
+
+''
+' Whether a value of the current form is a number (a slider, a number box, a checkbox ...).
+'
+' @param STRING nm the value's name
+' @return INTEGER TRUE when it is
+'
 FUNCTION UX_gen_numeric% (nm$)
     IF UX_alive% THEN UX_gen_numeric% = uxr_value_type(UX_FORMS(UX_CUR).id, nm$ + CHR$(0)) = 1
 END FUNCTION
 
-' the NAME=value lines: how many, the i-th's name
+
+''
+' How many NAME=value lines there are.
+'
+' @param STRING v the lines
+' @return LONG the count
+'
 FUNCTION UX_gen_count& (v$)
     DIM n AS LONG, p AS LONG
     p = 1
@@ -115,6 +166,14 @@ FUNCTION UX_gen_count& (v$)
     UX_gen_count& = n
 END FUNCTION
 
+
+''
+' The name in a NAME=value line.
+'
+' @param STRING v the lines
+' @param LONG i which one, from 1
+' @return STRING the name
+'
 FUNCTION UX_gen_name$ (v$, i AS LONG)
     DIM n AS LONG, p AS LONG, e AS LONG, l AS STRING
     p = 1
@@ -130,10 +189,25 @@ FUNCTION UX_gen_name$ (v$, i AS LONG)
     LOOP
 END FUNCTION
 
+
+''
+' Text padded with spaces on the right.
+'
+' @param STRING s the text
+' @param LONG w to this length
+' @return STRING the text
+'
 FUNCTION UX_gen_pad$ (s$, w AS LONG)
     UX_gen_pad$ = s$ + SPACE$(_MAX(0, w - LEN(s$)))
 END FUNCTION
 
+
+''
+' A path without its folder.
+'
+' @param STRING f the path
+' @return STRING the file name
+'
 FUNCTION UX_gen_file_name$ (f$)
     DIM i AS LONG
     FOR i = LEN(f$) TO 1 STEP -1
@@ -142,7 +216,12 @@ FUNCTION UX_gen_file_name$ (f$)
     UX_gen_file_name$ = MID$(f$, i + 1)
 END FUNCTION
 
-' QB64's own words a name cannot be (lower case, @-separated)
+
+''
+' QB64's own words, which a name cannot be.
+'
+' @return STRING lower case, @ around each
+'
 FUNCTION UX_gen_keywords$
     STATIC k AS STRING
     IF LEN(k) THEN UX_gen_keywords$ = k: EXIT FUNCTION
@@ -153,3 +232,4 @@ FUNCTION UX_gen_keywords$
     k = k + "@ubound@ucase@uevent@unlock@until@using@val@varptr@varseg@view@wait@wend@while@width@window@write@xor@"
     UX_gen_keywords$ = k
 END FUNCTION
+

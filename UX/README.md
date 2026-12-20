@@ -1,153 +1,532 @@
-# UX - declarative forms for QB64-PE
+# QB64_GJ_LIB UX
 
-> Work in progress (branch `ux`). The design: DRAW's `PLANS/DRAW GUI SDK.md`.
+Windows, dialogs and tool panels for QB64-PE programs, written as plain **HTML + CSS**.
 
-Write a form as plain **HTML + CSS**, load it from QB64-PE, and read its values by name:
+You write a form as a web page, load it with one line, and read its values by name. The
+library lays it out, draws it into a 32-bit image and handles the mouse and the keyboard:
+
+- **Every control a tool needs**: buttons, menus, checkboxes, switches, dropdowns, lists,
+  sliders, number boxes, text fields, color / file / shortcut pickers, trees, tables, tabs,
+  a file browser, floating panels, dialogs and tooltips.
+- **Your own drawing inside the form**: a `<canvas>` shows any QB64 image, with zoom and pan,
+  and reports the mouse in the picture's pixels.
+- **Logic without code**: `show-if="MODE = 'FIRE'"`, `{WIDTH * 2} PX`, `on-click="N = N + 1"`,
+  in BASIC.
+- **Design it in a browser**: the same file opens there and works there.
+- **One executable**: no DLL, no browser and no runtime to ship.
+
+It is for Windows, macOS and Linux, and draws in software, so it works in any 32-bit `SCREEN`.
+
+![UX-SANDBOX: every control, live](docs/ux-sandbox.png)
+
+*`UX-SANDBOX.BAS`: every control to try, its values and events live beside it, its HTML to edit.*
+
+## Contents
+
+- [Quick start](#quick-start)
+- [Setting it up](#setting-it-up)
+- [Try every control](#try-every-control)
+- [Writing a form](#writing-a-form)
+- [API](#api)
+- [Answering for the program: the host](#answering-for-the-program-the-host)
+- [Shipping a program](#shipping-a-program)
+- [Larger: the scale](#larger-the-scale)
+- [Themes](#themes)
+- [Tips](#tips)
+- [How it works](#how-it-works)
+- [Testing](#testing)
+- [Troubleshooting](#troubleshooting)
+
+More: **[every control](docs/CONTROLS.md)** (markup, value, events, picture) ·
+[what HTML and CSS works](docs/SUPPORT.md) · [a form inside a `.bas` file](docs/SOURCE-FORMS.md) ·
+[the tools](TOOLS/README.md) · [the samples](SAMPLES/README.md)
+
+## Quick start
+
+`tool.html`:
+
+```html
+<form id="TOOL" title="MY TOOL">
+  <p>SIZE <input type="range" name="SIZE" min="10" max="180" value="90"> {SIZE}</p>
+  <p>INK <input type="color" name="INK" value="#ff8800"></p>
+  <button name="SAVE">SAVE PICTURE</button>
+</form>
+```
+
+`tool.bas`:
 
 ```basic
 '$INCLUDE:'QB64_GJ_LIB/UX/UX.BI'
-SCREEN _NEWIMAGE(800, 600, 32)
-IF UX_load%("TOOL.html") = 0 THEN PRINT UX_LAST_ERROR: END
+DIM ok AS INTEGER
+SCREEN _NEWIMAGE(720, 400, 32)
+IF UX_load%("tool.html") = 0 THEN PRINT UX_LAST_ERROR: END
+UX_place 400, 0: UX_size 320, 400              ' the form: the right part of the window
 DO
-    UX_frame
-    DO WHILE UX_poll%
-        IF UX_EVENT.target = "RENDER" THEN render_now UX_num#("SPEED"), UX_get$("MODE")
+    CLS
+    CIRCLE (200, 200), UX_num#("SIZE"), UX_color~&(UX_get$("INK"), ok)
+    UX_frame                                   ' mouse and keys in, the form on the screen
+    DO WHILE UX_poll%                          ' what happened
+        IF UX_EVENT.kind = UX_EV_CLICK _ANDALSO UX_EVENT.target = "SAVE" THEN _SAVEIMAGE "out.png", 0
     LOOP
     _DISPLAY: _LIMIT 60
-LOOP
+LOOP UNTIL _EXIT
+UX_shutdown
+SYSTEM
 '$INCLUDE:'QB64_GJ_LIB/UX/UX.BM'
+'$INCLUDE:'QB64_GJ_LIB/UX/UX-HOST-DEFAULT.BM'
 ```
 
-The same file opens in a browser (with `BROWSER-KIT/ux.css` + `ux.js` for the custom parts),
-so a form is designed there and used unchanged.
+![UX-EXAMPLE](docs/ux-example.png)
 
-Underneath, UX runs [RmlUi](https://github.com/mikke89/RmlUi) (MIT): layout (block, flex,
-positioned), CSS, controls, scrolling and data binding. UX adds the HTML conversion, the
-BASIC-flavoured expressions, a default look, the QB64 API and host functions - nothing in
-it knows about the program that uses it.
+*`UX-EXAMPLE.BAS`: this program with a few more controls, ready to compile.*
+
+## Setting it up
+
+UX has a C++ part. **Build it once** after cloning, before compiling a program that uses it.
+It needs nothing that QB64-PE does not need already.
+
+| OS | Once | Needs |
+|---|---|---|
+| **Windows** | `native\build.bat C:\path\to\qb64pe` | Nothing else: it uses QB64-PE's own compiler. From Git Bash, `QB64PE=/c/path/to/qb64pe native/build.sh` does the same. |
+| **macOS** | `native/build.sh` | Xcode's command line tools (QB64-PE needs them too). |
+| **Linux** | `native/build.sh` | `g++` (QB64-PE needs it too). |
+
+The first build compiles about 200 files: 20 to 40 seconds on a fast PC, a few minutes on an old
+one. Run it again after pulling a new version (only what changed is compiled) and after **moving
+the folder**: it writes `native/ux_link.bi`, which tells QB64-PE where the library is. A program's
+makefile can simply run it every time.
+
+Then compile as always. There are no compiler flags:
+
+```bash
+cd QB64_GJ_LIB/UX
+qb64pe -x -o "$PWD/ux-example" UX-EXAMPLE.BAS && ./ux-example
+```
+
+UX is not part of the unified `_GJ_LIB.BI`, so that the rest of the library keeps working without
+a build step. Include `UX.BI` at the top of a program, and `UX.BM` and `UX-HOST-DEFAULT.BM` at the
+bottom. Tested with QB64-PE v4.8.1.
+
+## Try every control
+
+**All of them at once**, without writing a line:
+
+```bash
+cd QB64_GJ_LIB/UX
+qb64pe -x -o "$PWD/ux-sandbox" UX-SANDBOX.BAS && ./ux-sandbox
+```
+
+| In the sandbox | |
+|---|---|
+| The tree on the left | Pick a control, or ALL CONTROLS for one form with everything in it. |
+| VALUES | Every value as the program sees it. Set one by name at the bottom. |
+| EVENTS | What `UX_poll%` gives, newest first. |
+| HTML | The form's source. Change it and press APPLY (Ctrl+Enter); SAVE AS writes it to a file. |
+| INSPECT (F12) | Click an element: its size and styles, and set a style live. |
+| OPEN... , RELOAD (F5) | Your own form: edit it in your editor, press F5. `ux-sandbox my.html` opens it at start. |
+| RESET, RANDOMIZE, AS DIALOG, VALUE KEYS | `UX_reset`, `UX_random_values$`, `UX_run%` and `UX_value_keys`. |
+| SCALE (Ctrl+= / Ctrl+- / Ctrl+0) | Every form larger: `UX_set_scale` ([the scale](#larger-the-scale)). `UX_SCALE=2 ./ux-sandbox` starts so. |
+| THEME | Every form in another look: `UX_theme%` ([themes](#themes)). `UX_THEME=light ./ux-sandbox` starts so. |
+
+**One at a time**: [`SAMPLES/CONTROLS`](SAMPLES/CONTROLS) has a page and a small program for each
+control (`slider.html` + `SLIDER.BAS`, 33 pairs). They are meant to be copied from.
+[docs/CONTROLS.md](docs/CONTROLS.md) shows them all.
+
+**In a browser**: double-click any of the `.html` files.
+
+## Writing a form
+
+A form is an ordinary page with one `<form>`. To make it look right in a browser too, link the
+browser kit; UX itself skips those two lines:
+
+```html
+<link rel="stylesheet" href="BROWSER-KIT/ux.css">
+<script src="BROWSER-KIT/ux.js" defer></script>
+```
+
+**`name=` makes a value.** `<input type="range" name="SPEED">` is `UX_num#("SPEED")` in the
+program and `{SPEED}` in the form. Names are the same in any case. Checkboxes are TRUE (-1) or 0.
+`<input type="hidden" name="X" value="0">` is a value with nothing to see.
+
+**`{ }` shows or follows one**, in text, attributes and styles:
+
+```html
+<output>{SPEED} PX / S</output>
+<input type="range" name="FRAME" min="1" max="{FRAMES}">
+<div style="background-color: {INK}; width: {SPEED * 2}px"></div>
+```
+
+**A few attributes** replace most event code:
+
+| Attribute | Does |
+|---|---|
+| `show-if="MODE = 'FIRE' AND SPEED > 10"` | The element is there only while this is true. |
+| `enable-if="SNAP"` | It (and everything in it) is disabled while this is false. |
+| `on-click="N = N + 1: MODE = 'ICE'"` | BASIC assignments, run on a click. Also `on-dblclick=` `on-mouseover=` `on-mouseout=` `on-mousedown=` `on-mouseup=` `on-focus=` `on-blur=` `on-change=`. `UX_changed$` tells the program. |
+| `hover` | A HOVER event when the mouse comes onto the element (`ENTER`) and leaves it (`LEAVE`): a hint, a preview. |
+| `value-if=`, `checked-if=` | A control shows an expression and never changes it. |
+| `action="submit / cancel / reset / close"` | What a button does. Any other word is an ACTION event for the program. |
+| `menu="ID"`, `contextmenu="ID"` | A click, or a right-click, opens that `<menu id="ID">`. |
+| `title="..."`, `status="..."` | A tooltip; a hint for the program's status line. |
+| `random="off"` | `UX_random_values$` leaves it alone. |
+
+The operators and functions are BASIC's: `= <> < > AND OR NOT MOD \ ^`, `IIF`, `MIN`, `MAX`,
+`CLAMP`, `INT`, `ROUND`, `LEN`, `UCASE$`, `LEFT$`, `MID$`, `FORMAT$(X, 2)` and more
+([the list](docs/SUPPORT.md#6-expressions)).
+
+**Laying it out**: use flex boxes. A row of a tool panel is usually
+
+```html
+<div style="display: flex; gap: 8px; align-items: center"><label>SPEED</label> ... </div>
+```
+
+**The look** comes from a built-in dark style sheet. Change it in your `<style>` through its
+variables, or give every form another look from the program with a [theme](#themes):
+
+```css
+body { --ux-bg: #f0f0f0; --ux-fg: #202020; --ux-dim: #707070; --ux-field: #ffffff; --ux-border: #b0b0b0;
+       --ux-button: #dddddd; --ux-button-hover: #cccccc; --ux-accent: #0066cc; --ux-accent-fg: #ffffff; }
+```
+
+`--ux-bg`, `-fg`, `-dim`, `-field`, `-border`, `-button`, `-button-hover`, `-accent`, `-accent-fg`,
+`-danger`, `-selection`, `-good` / `-fair` / `-poor` (a `<meter>`), `-radius`, `-font`, `-font-size`,
+`-row-height`.
+
+**Mouse over, pressed, focused**: CSS `:hover`, `:active` and `:focus` change the look; `on-mouseover=`
+and the others above run assignments; `hover` tells the program.
+[`SAMPLES/CONTROLS/states.html`](SAMPLES/CONTROLS/states.html) shows each.
+
+**What works and what does not**: most of CSS does; grid, shadows and `::before` do not. Run
+[`ux-check`](TOOLS/README.md) on a form: it names each thing that would be ignored, by line, and
+what to use instead. [docs/SUPPORT.md](docs/SUPPORT.md) is the full list.
 
 ## API
 
+Every routine works on the **current form**: the one loaded last, or picked with `UX_use`. Each is
+described in full, with its parameters, above its code in [UX.BM](UX.BM).
+
+### Forms
+
 | Routine | Does |
-|---------|------|
-| `UX_load%(file$)`, `UX_load_string%(html$)` | Load a form (HTML is converted, `.rml` loads as is); the handle, 0 + `UX_LAST_ERROR` on failure. It becomes the current form |
-| `UX_from_source%(file$)` | The form a QB64 source declares (below) |
-| `UX_use f`, `UX_current%`, `UX_free`, `UX_shutdown` | Pick / ask / free the current form; end UX |
-| `UX_place x, y`, `UX_size w, h`, `UX_image&` | Where `UX_frame` puts the form, its size, the image it is drawn into |
-| `UX_frame` | Input from QB64 (mouse, wheel, keys, clipboard, cursor shape) + draw + put on the destination |
-| `UX_mouse x, y, buttons`, `UX_wheel dy`, `UX_key%(k)`, `UX_draw%` | For a host with its own input loop: feed input in form pixels, draw (TRUE if anything changed) |
-| `UX_poll%` + `UX_EVENT` | The next event: `.kind` (`UX_EV_CHANGE` / `INPUT` / `CLICK` / `SUBMIT` / `CANCEL` / `FOCUS` / `CLOSE` / `ACTION` / `RESET` / `CANVAS` / `OPEN` - a browser went into a folder), `.target` (name= / id, upper case), `.value`, `.x` `.y` `.button` |
-| `UX_num#(n$)`, `UX_get$(n$)`, `UX_set n$, v$`, `UX_setn n$, v#` | Values by name (any case). Checkboxes are TRUE (-1) / 0 |
-| `UX_values$`, `UX_set_values s$`, `UX_changed$`, `UX_reset` | All values as `NAME=value` lines (save / restore a preset), the ones changed since the last ask, back to the form's own (a value's line breaks and `\` are escaped `\n` `\r` `\\` so each stays on its line; `UX_value_esc$` / `UX_value_unesc$`) |
-| `UX_random_values$(amount!, seed&)` | RANDOMIZE: `NAME=value` lines with every value moved toward a random one by `amount!` % (sliders / numbers in min / max on their step, choices / checkboxes changed with that chance, colours mixed); text, disabled and `random="off"` controls left alone. Sets nothing - `UX_set_values` it. `seed&` 0 = the clock |
-| `UX_choices$(name$)` | A dropdown's (`<select>`) or radio group's choices: the value of each option that is not disabled, a line feed after each, in order; `""` for any other control (a host keys a choice by its place in this list) |
-| `UX_preset_save%(file$, note$)`, `UX_preset_load%(file$)`, `UX_preset_read$(file$)`, `UX_preset_write%(file$, note$, vals$)` | Presets: `NAME=value` files (`.uxp`; `;` `'` `#` lines are notes) wherever the host keeps them - save / load the current form's values, read one's lines, write lines kept elsewhere |
-| `UX_form_id$`, `UX_attr$(sel$, attr$)` | The `<form id>` (a source's default form: its file name, upper case) - what a host names a presets folder by; any element's attribute (an id, else a CSS selector) |
-| `UX_menu name$, x&, y&` | Opens the current form's popup menu `<menu id="name$">` at x, y (form px) - a right-click on the program's own picture, say; `""` closes it. Its items are CLICK / ACTION events (`menu=` / `contextmenu=` open menus without code) |
-| `UX_canvas name$, img&`, `UX_canvas_zoom name$, zoom!` | A `<canvas name="name$" width height>` shows a copy of `img&` (fitted to its box; `pixelated`: whole pixels from 1:1 up) - call it again whenever the picture changes (the same size repaints in place). The mouse on it: `UX_EV_CANVAS` events, `.target` the name, `.value` `DOWN` / `DRAG` / `UP` / `MOVE` / `LEAVE`, `.x` `.y` in the picture's px (DRAG goes on past its edge until let go), `.button` 1 / 2 / 3. `<canvas zoom>`: the wheel zooms about the mouse, the middle button pans, a middle click fits it again. `UX_canvas_zoom` sets the zoom (0 = fit) |
-| `UX_browser name$, what$, v$`, `UX_browser_place label$, path$` | A `<browser name>`: `PATH` (go there), `VIEW` (`LIST` / `DETAILS` / `THUMBS`), `SORT` (`NAME` / `DATE` / `SIZE` / `TYPE`, + ` DESC`), `FILTER` (as `accept=`), `THUMB` (px), `HIDDEN` (1 / 0), `REFRESH`. Its value is the chosen path (several `\|`-joined with `multiple`); a double-click / Enter on a file is a CLICK with its path, going into a folder an OPEN. `UX_browser_place` adds a place every browser with `places` lists (a host's own folders; `""` clears them) |
-| `UX_value_keys on%` | The value keys for the current form (off by default): the wheel over a slider or a number box (or the value beside a slider) moves it a step, ten with Shift; over a select, the choice before / after. A middle-click gives a control its first value (so does a double-click on a slider); a double-click on the value beside a slider asks for one (`UX_host_ask$`). Each is one CHANGE |
-| `UX_window_open name$`, `UX_window_close name$`, `UX_window_shown%(name$)` | A window of the current form - `<panel id title x y width height>` (shown unless `closed`; resizable unless `resizable="off"`) or `<dialog id title open modal>` (shown when `open`; `modal` = a backdrop stops the form behind it; resizable only with `resizable`). Each has a title bar (drag it - it stays in the form -, a double-click folds the window to it), a close button (`closable="off"`: none; `movable="off"`: it stays put), a press raises it. Placed at `x` / `y`, else centred. The user closing it (its x, Esc on the modal on top) is a CLOSE, `.target` its id; a submit / cancel / close button in it is that event, then the window closes - CLOSE, `.value` the button. The program showing / hiding one sends nothing |
-| `UX_run%(file$)` | A modal dialog: its form in a window of its own (a title bar from the form's `title` / the page's `<title>` to move it by; x = `UX_CLOSED`, Esc = `UX_CANCEL`), the screen behind kept. `UX_OK` / `UX_CANCEL` / `UX_CLOSED` (0 = did not load); the form stays current so its values can be read, then `UX_free` |
-| `UX_result%` | 0 while open, else what `UX_run%` would return |
-| `UX_let n$, v$`, `UX_let_get$(n$, found%)` | The program's own variables, which the default host answers from |
-| `UX_focus%(sel$)`, `UX_focused$`, `UX_typing%`, `UX_blur` | Give an element the keyboard (an id, else a CSS selector; TRUE when it has it); the name of the one that has it (its `name=`, a LIST's / TABLE's / TREE's name, else its id); a text field or a list has it; let go of it |
-| `UX_drop_box&(what)`, `UX_drop_close` | The open dropdown's list: 0 x, 1 y, 2 w, 3 h (-1 = none open) - a list cannot draw past its form, so a host with a short form makes it taller (`UX_size`) while one is open; close it, nothing picked |
-| `UX_tree$`, `UX_el_at&(x, y)`, `UX_el_props$(n, every%)`, `UX_el_set%(n, prop$, value$)`, `UX_el_rml$(n)` | Devtools on the current form: its elements numbered depth-first from 1, a line each (`n` TAB depth TAB `tag#id.class[name=]` TAB x y w h TAB visible); the one under a point; element n's styles A-Z (`name` TAB value TAB `L` its own - a rule for it or set on it -, `C` inherited, `D` the default when `every%`); a style set live (`""` takes it away; FALSE = not a value for it); its inner RML. `UX-INSPECT.BI/BM` builds an inspector on them (below) |
+|---|---|
+| `UX_load%(file$)` | Loads a form and makes it current. Its handle, or 0 (`UX_LAST_ERROR` says why). |
+| `UX_load_string%(html$)` | The same from text. |
+| `UX_from_source%(file$)` | The form a `.bas` file declares ([how](docs/SOURCE-FORMS.md)). |
+| `UX_report$` | What the last load had to leave out, a line each. |
+| `UX_use f`, `UX_current%`, `UX_alive%` | Make form `f` current; which one is; is there one. |
+| `UX_place x, y`, `UX_size w, h` | Where `UX_frame` puts it, and how large it is. A new form is as large as the screen. |
+| `UX_free`, `UX_shutdown` | Free the current form; free everything at the end of the program. |
+| `UX_set_scale s!`, `UX_scale!`, `UX_auto_scale!` | Every form larger: 1, 1.5, 2, 2.5 ... ([the scale](#larger-the-scale)). |
+| `UX_theme%(t$)`, `UX_theme_name$`, `UX_themes$` | Every form in another look: a theme's name, a `.css` file or CSS text; `""` is the default. Which one; the names in `THEMES/` ([themes](#themes)). |
+| `UX_restyle` | Loads the open forms again, values kept: after `UX_let` changed a `--ux-*` variable. |
 
-## A form in a QB64 source
+### Each frame
+
+| Routine | Does |
+|---|---|
+| `UX_frame` | Reads the mouse and keyboard, updates the form, draws it on the screen. |
+| `UX_poll%` | Takes the next event into `UX_EVENT`. FALSE when there is none. |
+| `UX_draw%`, `UX_image&` | Without `UX_frame`: update and draw the form into its image (TRUE: pixels changed); the image. |
+| `UX_put_changed%(x, y)`, `UX_dirty&(what)`, `UX_dirty_box&(n, what)` | Put only what changed since the last call; where that is ([your own input loop](#your-own-input-loop)). |
+
+`UX_frame` reads `_MOUSEINPUT` and `_KEYHIT`. If the program needs those itself, see
+[your own input loop](#your-own-input-loop).
+
+### Events: `UX_EVENT`
+
+`.kind` is one of these, `.target` the element's `name=` (else its `id`) in capitals, `.value` a
+string, `.x` / `.y` / `.button` (1 left, 2 right, 3 middle) the mouse.
+
+| Kind | When | `.value` |
+|---|---|---|
+| `UX_EV_INPUT` | A value is changing: each step of a drag, each letter typed. | the value |
+| `UX_EV_CHANGE` | A value changed for good: let go, chosen, Enter. | the value |
+| `UX_EV_CLICK` | A button or menu item. Also a double-click on a tree, table or browser row. | the row |
+| `UX_EV_ACTION` | A button with your own `action=`, or a link (`open` and its address). | the action |
+| `UX_EV_SUBMIT`, `UX_EV_CANCEL`, `UX_EV_RESET` | A button with that `action=`; Esc in a dialog is CANCEL. | |
+| `UX_EV_CLOSE` | The user closed a `<panel>` or `<dialog>` (target: its id). | the button, if one did |
+| `UX_EV_OPEN` | A `<browser>` went into a folder. | the folder |
+| `UX_EV_CANVAS` | The mouse on a `<canvas>`; `.x` `.y` are the picture's pixels. | `DOWN` `DRAG` `UP` `MOVE` `LEAVE` |
+| `UX_EV_FOCUS` | An element got the keyboard. | |
+| `UX_EV_HOVER` | The mouse came onto an element marked `hover`, or left it. | `ENTER` `LEAVE` |
+
+### Values
+
+| Routine | Does |
+|---|---|
+| `UX_num#(name$)`, `UX_get$(name$)` | A value as a number, as text. |
+| `UX_set name$, v$`, `UX_setn name$, v#` | Sets one. The control shows it; no event comes back. |
+| `UX_color~&(text$, ok%)` | `"#RRGGBB"` as a QB64 color. |
+| `UX_changed$` | The next name that changed since the last call, `""` when none is left. An alternative to events. |
+| `UX_values$`, `UX_set_values s$` | All of them as `NAME=value` lines: save, compare, put back. |
+| `UX_reset` | The form's first values again. |
+| `UX_random_values$(amount!, seed&)` | The values moved toward random ones by `amount!` percent. Sets nothing: pass the result to `UX_set_values`. |
+| `UX_choices$(name$)` | The options of a dropdown or radio group, a line each. |
+| `UX_preset_save%(file$, note$)`, `UX_preset_load%(file$)` | The values to a text file and back. `UX_preset_read$` / `UX_preset_write%` do it without a form. |
+
+### Dialogs, windows, menus
+
+| Routine | Does |
+|---|---|
+| `UX_run%(file$)` | Shows a form as a **modal dialog** over the program and waits: `UX_OK`, `UX_CANCEL` or `UX_CLOSED`. Read its values, then `UX_free`. |
+| `UX_window_open id$`, `UX_window_close id$`, `UX_window_shown%(id$)` | A `<panel>` or `<dialog>` inside the form. |
+| `UX_menu id$, x&, y&` | Opens a `<menu>` there; `""` closes it. |
+| `UX_result%` | How a dialog was answered, when the program runs it in its own loop. |
+
+### Pictures and files
+
+| Routine | Does |
+|---|---|
+| `UX_canvas name$, img&` | Shows a copy of a 32-bit image in `<canvas name>`. Call it again after drawing into the image. |
+| `UX_canvas_zoom name$, zoom!` | 1 = 1:1, 0 = fit. |
+| `UX_browser name$, what$, v$` | Tells a `<browser>`: `PATH`, `VIEW`, `SORT`, `FILTER`, `THUMB`, `HIDDEN` or `REFRESH`. |
+| `UX_browser_place label$, path$` | Adds a folder to the places every browser lists. |
+
+### The keyboard
+
+| Routine | Does |
+|---|---|
+| `UX_focus%(sel$)`, `UX_focused$`, `UX_blur` | Give an element the keyboard, ask which has it, take it away. |
+| `UX_typing%` | TRUE while a text field is being edited: leave the program's own shortcuts alone. |
+| `UX_value_keys on%` | Extras for tool panels, off by default: the wheel changes the slider or number under it (Shift: ten steps), a middle-click puts its first value back, a double-click on a slider's number asks for one. |
+
+### Your own input loop
+
+A program that has its own input and drawing loop does not call `UX_frame`:
 
 ```basic
-'$UX:INPUT SECTION "MOTION"
-'$UX:INPUT SPEED   RANGE  1 100 40  "SPEED"
-'$UX:INPUT WRAP    CHECK  TRUE      "WRAP AROUND"
-'$UX:INPUT PALETTE SELECT FIRE|ICE
-'$UX:INPUT TINT    COLOR  #FF8800
+UX_mouse _MOUSEX - panelX, _MOUSEY - panelY, buttons&     ' 1 left + 2 right + 4 middle
+IF wheel THEN UX_wheel wheel
+IF k& THEN used% = UX_key%(k&)                            ' TRUE: a field took it
+IF UX_draw% THEN redraw% = TRUE                           ' TRUE: its pixels changed
+_PUTIMAGE (panelX, panelY), UX_image&
 ```
 
-Types: `RANGE min max value [step]`, `NUMBER min max value [step]`, `CHECK` / `SWITCH TRUE|FALSE`,
-`SELECT a|b|c [value]`, `RADIO a|b|c [value]`, `COLOR #RRGGBB`, `TEXT "value"`, `FILE [filter]`,
-`FOLDER`, `KEY [value]`; `SECTION "TITLE"` starts a disclosure. The label is the last quoted word (else the
-name). A choice may hold spaces: `SELECT FG/BG|TWO COLOURS|GRAY TWO COLOURS "LOOK"` - the value is the
-words after the last choice that name a choice (else the last word); quoting (`"A|B C" "B C"`) also works. The lines make a default form - a label column and a control column. A
-`'$UX:FORM` ... `'$UX:END FORM` block (HTML, each line after a `'`) replaces it and may use the
-inputs' names; inputs it leaves out stay values. A sidecar beside the source overrides both:
-`NAME.html`, NAME being the file name less its last extension, then less every extension
-(`PLASMA.x.bas` -> `PLASMA.x.html`, then `PLASMA.html`); `NAME.css` is added to whichever form is used.
-
-## Tools (`TOOLS/`)
-
-Build after `native/build.sh`: `qb64pe -x -o ux-check UX-CHECK.BAS`, `qb64pe -x -o ux-gen UX-GEN.BAS`.
-
-- **`ux-check [--fix] FORM.html`** - what UX does not support in a form, line by line (also its
-  linked style sheets). CSS goes through RmlUi's own property parser, so the report names exactly
-  what the engine would drop, with what to use instead. `--fix` writes `FORM.ux.html` (never over
-  the original) with the safe rewrites, each marked by a comment: so far `display: grid` -> flex rows.
-  Exit 0 = nothing to report. In code: `UX_check$(file$)`, `UX_check_fix$(html$)`.
-- **`ux-gen --html SOURCE.bas [--kit DIR] > NAME.html`** - a source's `'$UX:INPUT` lines (or its
-  `'$UX:FORM` block) as an HTML page with the browser kit linked: open it in a browser, restyle it,
-  keep it beside the source as its sidecar.
-- **`ux-gen --bi FORM [--prefix P] > P.BI`**, **`ux-gen --bm FORM [--prefix P] > P.BM`** - a form's
-  values as QB64 code, so a typo in a name is a compile error, not a silent 0. FORM: an `.html`
-  form, or a source (its `'$UX:INPUT` lines / `'$UX:FORM` block / sidecar). `P.BI`: `CONST P_FORM_ID`,
-  a `CONST P_NAME = "NAME"` per value and `TYPE P_VALUES` (a `STRING` field per text / choice /
-  colour, `DOUBLE` per number / slider / checkbox); `P.BM`: `P_get v` (the current form -> `v`) and
-  `P_put v` (back). P: the form's id. A name that is a QB64 word gets `_V` (`COLOR` -> `COLOR_V`).
-  Include `P.BI` after `UX.BI` and `P.BM` after `UX.BM`; run ux-gen again when the form changes.
-  In code: `UX-GEN.BM`'s `UX_gen_bi$(prefix$, src$)` / `UX_gen_bm$` (the current form).
+**A screen that is not cleared each frame** can take only what changed, and stay still for free:
 
 ```basic
-'$INCLUDE:'SETTINGS.BI'                 ' ux-gen --bi settings.html > SETTINGS.BI
-DIM v AS SETTINGS_VALUES
-f = UX_load%("settings.html")
-SETTINGS_get v: PRINT v.SPEED, v.TINT   ' typed, by name
-v.SPEED = 50: SETTINGS_put v
-'$INCLUDE:'SETTINGS.BM'                 ' ux-gen --bm settings.html > SETTINGS.BM
+r = UX_draw%
+IF UX_put_changed%(panelX, panelY) THEN _DISPLAY            ' FALSE: nothing changed, nothing to show
 ```
 
-## The host
+`UX_put_changed%` puts the few boxes the form changed since its last call (`UX_dirty_box&` lists
+them, `UX_dirty&` is one box around them). The sandbox works this way: at 2x, 2560 x 1600, a still
+window takes under 1 ms a frame and a hover 1 to 4 ms.
 
-QB64 has no function pointers, so UX calls functions the program defines. A standalone
-program includes `UX-HOST-DEFAULT.BM` after `UX.BM`; a program with its own fonts, theme
-and settings (DRAW) defines them itself.
+`UX_drop_box&(what&)` says where an open dropdown list is, for a form that is only as tall as its
+controls: make it taller (`UX_size`) while the list is open. `UX_drop_close` closes it.
 
-| Function | Asked for | `UX-HOST-DEFAULT` |
-|----------|-----------|-------------------|
-| `UX_host_font&(family$, file$, sizePx%, weight%, italic%)` | a CSS font: a QB64 font handle | `QB64 8 / 14 / 16`, an `@font-face` file |
-| `UX_host_image&(src$)` | an image source UX cannot load (`scheme:NAME`) | none |
-| `UX_host_var$(name$, found%)` | `var(--NAME)` the form does not define (also each `--ux-*`, so a host can map its theme onto them), a name in an expression nothing in the form sets (`max="{W / 2}"`) | `UX_let` |
-| `UX_host_color~&(name$, found%)` | a colour name RmlUi does not know (`color: brand`) | `UX_let` (`"#RRGGBB"`) |
-| `UX_host_value$(name$)`, `UX_host_value_set name$, v$` | `host-value="NAME"`: a control shows a host setting and writes it back as it changes | `UX_let` |
-| `UX_host_status text$` | the hovered element's `status="..."` (`""` = none) | `UX_STATUS` |
-| `UX_host_sound name$` | a click on `sound="NAME"` | plays the file |
-| `UX_host_action action$, target$` | an `action=` UX does not know (the program gets the ACTION event too) | logged |
-| `UX_host_pick_color$(label$, value$)` | a click on a COLOR's swatch (`<input type=color>`): the colour picked as `#RRGGBB` (`""` = leave it) | `_INPUTBOX$` for the hex |
-| `UX_host_browse$(kind$, label$, value$, filter$)` | a click on a FILE / FOLDER's browse button: `kind$` `OPEN` / `SAVE` / `FOLDER`, `filter$` the `accept=` patterns (`*.png\|*.jpg`, `""` = any); the path chosen (`""` = leave it) | `_OPENFILEDIALOG$` / `_SAVEFILEDIALOG$` / `_SELECTFOLDERDIALOG$` |
-| `UX_host_keyname$(code&, mods%, name$)` | a KEYBIND (`<input type=key>`) took a key: its `_KEYHIT` code (letters upper case), mods 1 Ctrl + 2 Shift + 4 Alt + 8 Meta, UX's name for it; the value (`""` = leave it - a key the host keeps) | `name$` |
-| `UX_host_ask$(label$, value$)` | the value keys' double-click on a slider's value: the value typed (`""` = leave it; not a number = left alone; clamped to the slider) | `_INPUTBOX$` |
+**Several forms on one screen:** a list can open over another form, which is drawn after it and
+covers it (`z-index` orders a form's own elements, not forms). Draw the forms, then
+`UX_put_drop x, y` for the form with the list (`x, y` = where the form is); and before handing
+out the mouse, `UX_drop_hit%(mx, my)` tells whether it is on that list. The sandbox does both.
 
-A load asks once per name and keeps the answers; `UX_host_forget ""` after the host's theme
-changes, `UX_host_refresh` after its settings change (the current form's `host-value=`
-controls read them again). The widget hosts still to come (palette, eyedropper) come with
-those widgets.
+### Looking inside
 
-## Layout
+| Routine | Does |
+|---|---|
+| `UX_box&(sel$, what&)` | Where an element is: 0 x, 1 y, 2 width, 3 height, 4 visible. |
+| `UX_attr$(sel$, name$)`, `UX_text$(sel$)`, `UX_form_id$` | An attribute, the markup inside, the form's id. `sel$` is an id or a CSS selector. |
+| `UX_tree$`, `UX_el_at&`, `UX_el_props$`, `UX_el_set%`, `UX_el_rml$` | Every element with its box and styles, and setting one live. |
+| `UX-INSPECT.BI` / `.BM` | A ready inspector on top of those: `UXI_open form`, `UXI_tick` each frame. The sandbox uses it. |
+
+## Answering for the program: the host
+
+QB64 has no function pointers, so when a form needs something only the program knows, UX calls a
+function with a fixed name. `UX-HOST-DEFAULT.BM` has all of them, good enough for most programs.
+To change one, copy the file, edit it, and include the copy instead.
+
+| Function | Asked for | The default |
+|---|---|---|
+| `UX_host_font&` | a CSS font | `QB64 8` / `14` / `16`, and `@font-face` files |
+| `UX_host_image&` | `<img src="scheme:NAME">` | none |
+| `UX_host_var$` | `var(--NAME)` or `{NAME}` the form does not define, and each `--ux-*` of the look | `UX_let` |
+| `UX_host_color~&` | a color name CSS does not have | `UX_let` |
+| `UX_host_value$`, `UX_host_value_set` | `host-value="NAME"`: a control on one of the program's settings | `UX_let` |
+| `UX_host_status` | `status="..."` under the mouse | kept in `UX_STATUS` |
+| `UX_host_sound` | `sound="NAME"` on a click | plays that file |
+| `UX_host_action` | an `action=` of your own (it is an event as well) | logged |
+| `UX_host_pick_color$` | the swatch of a color field | the OS's color dialog |
+| `UX_host_browse$` | the `...` button of a file field | the OS's file dialogs |
+| `UX_host_keyname$` | the name of a key in a shortcut field | `CTRL+SHIFT+S` |
+| `UX_host_ask$` | a slider's value, typed | the OS's input box |
+
+With the default host, `UX_let` is all it takes to **theme every form** from the program, or to
+bind controls to its settings:
+
+```basic
+UX_let "ux-accent", "#3cb371"                   ' before loading
+UX_let "VOLUME", "8"                            ' <input type="range" host-value="VOLUME" ...>
+...
+v = VAL(UX_let_get$("VOLUME", found%))          ' always current
+```
+
+UX keeps the answers. After a change call `UX_host_forget ""` (variables and colors: forms loaded
+from then on ask again; `UX_restyle` loads the open ones again) or `UX_host_refresh` (the current
+form's `host-value=` controls). A [theme](#themes) is a set of these `UX_let`s.
+
+## Shipping a program
+
+The library is linked into the executable (about 8 MB). Only the forms are separate files. Ship
+them beside the program, or put them **inside** it:
+
+```basic
+$EMBED:'./tool.html','tool'
+IF UX_load_string%(_EMBEDDED$("tool")) = 0 THEN PRINT UX_LAST_ERROR: END
+```
+
+Files a form names (`<img src>`, `<link>`, `@font-face`) are looked for beside the form; from
+`UX_load_string%`, in the current folder. The samples use `UX_HOME`, the UX folder on **your**
+machine: handy here, wrong in a program you ship.
+
+## Larger: the scale
+
+One call makes every form larger, for a high-resolution screen or for eyes that like it big:
+
+```basic
+UX_set_scale 2      ' 1 = as written, 1.5, 2, 2.5 ... up to 8 (rounded to halves); 0 = from the screen
+```
+
+- **Everything grows together:** text, padding, borders, controls, pictures, windows, tooltips and
+  your own CSS. A form says `width: 120px` and is 240 real pixels wide at 2x. The "CSS magic":
+  every `px` a form gives is read as `dp`, a unit RmlUi multiplies by the scale. Write `px` as you
+  always do; it works in a browser too.
+- **It is laid out again, not stretched.** At 2x a form is exactly its 1x picture with each pixel
+  doubled; at 1.5x the text wraps and the rows fit as they would in a browser zoomed to 150%.
+- **Fonts stay sharp.** A font file (`@font-face`) is loaded at the larger size. QB64's built-in
+  fonts come in one size each, so they are drawn larger as pixels: sharp at 2x, 3x, 4x; at 1.5x and
+  2.5x some pixel rows are doubled - use a font file if that matters.
+- **The program's numbers stay in real pixels:** `UX_size`, `UX_place`, `UX_box&`, mouse
+  positions, `UX_menu x, y` and a canvas's picture. The form's own numbers (CSS, `<panel x= y=>`,
+  `<browser thumb=>`) grow. Make the window larger as well - the [sandbox](UX-SANDBOX.BAS) does
+  it in `set_scale`.
+- **Any UX program, larger, without changing it:** `UX_SCALE=2 ./tool` (Windows:
+  `set UX_SCALE=2`). A program that calls `UX_set_scale` itself decides instead; a program that
+  makes its whole window larger by itself calls `UX_set_scale 1` so forms do not grow twice.
+- Change it any time; forms take it on their next frame. Try it in the sandbox: SCALE, or
+  Ctrl+= / Ctrl+- / Ctrl+0.
+
+## Themes
+
+A theme is a CSS file of the look's `--ux-*` variables. One call gives every form that look:
+
+```basic
+IF UX_theme%("light") = 0 THEN PRINT UX_LAST_ERROR   ' a name from THEMES/, a .css file, or CSS text
+ok% = UX_theme%("")                                   ' the default (dark) look again
+```
+
+| Theme | |
+|---|---|
+| `dark` | The default: dark grey, an orange accent. |
+| `light` | White fields on pale grey, a blue accent, softly rounded. |
+| `qb64pe` | QB64-PE's IDE: light grey on deep blue, cyan and yellow highlights. |
+| `c64` | The Commodore 64's start screen: light blue on blue. |
+| `amber`, `green` | Monochrome monitors. |
+| `contrast` | High contrast: white on black, a yellow accent, strong borders. |
+| `paper` | Ink brown on cream, a rust accent. |
+| `midnight` | Blue-grey night, a teal accent. |
+
+- **Make one:** copy a file in [`THEMES/`](THEMES), change the colors, keep the name lowercase.
+  `UX_themes$` lists what is there (the sandbox's THEME list comes from it). A theme names only the
+  variables it changes; the others keep the default.
+- **Open forms change at once.** They are loaded again (`UX_restyle`) with their values kept.
+- **A form's own `:root { --ux-... }` still wins**, so a form that sets its colors keeps them.
+- **The theme is the host's.** It goes through `UX_let` and the default `UX_host_var$`: a program
+  with its own host answers `--ux-*` itself (and can ignore themes).
+- **Any UX program, themed, without changing it:** `UX_THEME=light ./tool` (Windows:
+  `set UX_THEME=light`). A program that calls `UX_theme%` itself decides instead.
+- **In a browser:** `<link rel="stylesheet" href="THEMES/light.css">` after `ux.css`.
+
+## Tips
+
+- **Follow a slider with INPUT, do slow work on CHANGE.** INPUT comes for every step of a drag.
+- **Draw behind the form first**, then `UX_frame`. The form is put on top each frame; it is only
+  redrawn when something in it changed.
+- **Keep the HTML in a file while you work on it**, with the sandbox open: save, F5, look.
+  `$EMBED` it at the end.
+- **A typo in a name reads as 0**, not as an error. [`ux-gen`](TOOLS/README.md) writes `CONST`s and
+  a `TYPE` for a form's values, so the compiler catches it.
+- **Check `UX_typing%`** before acting on a letter key, or typing a name fires your shortcuts.
+- **Windows inside the form or around it?** `<dialog>` and `<panel>` live in the form and can be
+  shown any time. `UX_run%` stops the program until it is answered, like a message box.
+- **Pixel art** stays sharp: pictures scale without smoothing, and `<canvas pixelated>` uses whole
+  steps.
+
+## How it works
+
+Underneath is [RmlUi](https://github.com/mikke89/RmlUi), a C++ library for game interfaces: layout,
+CSS, text fields, scrolling. It is kept in `native/rmlui` and compiled by the build script. UX adds
+what makes it plain HTML and BASIC:
+
+1. **The converter** (`native/ux_convert.cpp`) turns an HTML page into RmlUi's own language: it
+   forgives what HTML forgives, rewrites the elements RmlUi has no equivalent for, replaces
+   `var(--x)`, and translates BASIC expressions.
+2. **The values** (`native/ux_model.cpp`) are one list of names that the controls, the `{ }`
+   expressions and the program all read and write.
+3. **The controls** RmlUi lacks - lists, trees, tables, the browser, menus, windows, the canvas -
+   and all events are in `native/ux_events.cpp`.
+4. **Drawing** (`native/ux_rml.cpp`) is a software rasterizer that writes straight into the form's
+   QB64 image. Nothing touches OpenGL, so it cannot get in the way of the program's own. Each frame
+   is recorded as a list of draw commands and compared with the last one; only the boxes where they
+   differ are drawn again (a hover is a button, not the whole form), and none when nothing changed.
+5. **Text** is drawn with QB64-PE's fonts. `UX.BM` prints each font into an image once and hands it
+   over, so the built-in fonts and every `_LOADFONT` font work and no font library is linked.
+6. **The default look** is a style sheet, `native/ux_sheet.cpp`.
 
 | Path | Contents |
-|------|----------|
-| `UX.BI` / `UX.BM` | The QB64 API (`UX_`) |
-| `UX-HOST-DEFAULT.BM` | Host functions for a standalone program |
-| `UX-INSPECT.BI` / `.BM` | The inspector (`UXI_`): a form of its own for another form - its elements (a click on the form picks one: `UXI_pick`), the picked one's box and styles, a style set live (NAME + VALUE + SET / Enter, CLEAR). The host draws both forms, routes the mouse and keys (`UXI_key%` first for Enter), calls `UXI_tick` each frame and outlines `UXI_box%` of `UXI.sel` / `UXI_at&` over the target. Test `UX-INSPECT` |
-| `native/` | The C++ side: `vendor.sh` (RmlUi at a pinned release), `build.sh` (the archive `libux_link.a` + `ux_link.bi`, which names it by absolute path - run it once per checkout), the wrapper `ux_rml.*` |
-| `docs/SUPPORT.md` | What HTML / CSS is supported, converted, drawn by UX or not supported |
-| `SAMPLES/` | Sample forms (each opens in a browser; `widgets.html` the M3 widgets, `windows.html` panels and dialogs); `DEMO.BAS`, a standalone program whose form drives a live plasma; `APP/VIEWER.BAS`, a picture viewer app (browser, canvas, menus, a panel, a dialog) |
-| `BROWSER-KIT/` | `ux.css` + `ux.js` for designing forms in a browser |
-| `TOOLS/` | `ux-check`, `ux-gen` (below) |
-| `TEST/` | Headless tests: `TEST/run.sh [NAME...]` builds and runs them (each a `$CONSOLE:ONLY` program, exit code = failures). `UX-TEST.BAS` checks every sample against `TEST/golden/` (its RML exactly, its first frame within 0.2% of the pixels) and drives the samples with scripted input; after a change meant to alter them, `UX_TEST_UPDATE=1` rewrites the goldens - look at the PNGs before committing |
+|---|---|
+| `UX.BI`, `UX.BM` | The library |
+| `UX-HOST-DEFAULT.BM` | The host functions for a program of its own |
+| `UX-INSPECT.BI`, `UX-INSPECT.BM` | The inspector |
+| `UX-GEN.BM` | Code generation, used by `ux-gen` |
+| `UX-EXAMPLE.BAS`, `UX-SANDBOX.BAS` | The quick start; the sandbox |
+| `SAMPLES/` | [Forms and programs](SAMPLES/README.md), `SAMPLES/CONTROLS` one per control |
+| `TOOLS/` | [`ux-check` and `ux-gen`](TOOLS/README.md) |
+| `BROWSER-KIT/` | `ux.css` and `ux.js`, for designing in a browser |
+| `docs/` | The reference |
+| `native/` | The C++ part and its build scripts |
+| `TEST/` | The tests |
 
-## Licences
+## Testing
 
-UX: MIT, like the rest of QB64_GJ_LIB. RmlUi 6.3: MIT (`native/rmlui/LICENSE.txt`; its debugger and
-containers carry their own MIT notices beside them). RmlUi is vendored from
-[grymmjack/RmlUi](https://github.com/grymmjack/RmlUi) by `native/vendor.sh` (pinned tag + sha256).
-The font engine's licence is listed here once it is chosen.
+```bash
+TEST/run.sh              # every test, no display needed
+TEST/run.sh UX-KEYS      # one
+TEST/samples.sh          # builds every example and, on Linux with Xvfb, starts each one
+```
+
+| Test | Checks |
+|---|---|
+| `UX-CONTROLS` | Every page in `SAMPLES/CONTROLS` loads with nothing left out, has its program, and looks like its picture in `docs/controls`. |
+| `UX-TEST` | The sample forms against stored conversions and pictures (`TEST/golden`), and scripted input. |
+| `UX-API`, `UX-VALUES`, `UX-EVENTS`, `UX-KEYS`, `UX-WIDGETS`, `UX-WINDOWS`, `UX-HOST` | The routines, values, events, keyboard, controls, windows and host functions. |
+| `UX-CONVERT`, `UX-SOURCE`, `UX-CHECK`, `UX-CODEGEN`, `UX-INSPECT`, `UX-SMOKE` | The converter, forms in a source, the tools, the inspector. |
+| `UX-SCALE`, `UX-STATES` | The scale; the mouse's events (`on-mouseover=` ..., `hover`) and themes. |
+| `UX-DIRTY` | Drawing only what changed: every frame of a long session equals drawing the whole form. |
+
+After a change that is meant to alter the look, run the test program with `UX_TEST_UPDATE=1` to
+store the new pictures, and look at them.
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `File native/ux_link.bi not found` | Run `native/build.sh` (Windows: `native\build.bat`) once. |
+| `LIBRARY not found in line 2 of ... ux_link.bi` | The folder was moved or copied: run the build script again. |
+| `Illegal string-number conversion in ... UX.BM`, with `UX_HOST_FONT&` in it | Include `UX-HOST-DEFAULT.BM` (or your own copy) after `UX.BM`. |
+| `UX_load%` returns 0 | Print `UX_LAST_ERROR`. Usually the path: it is relative to the current folder. |
+| Part of the form is missing or looks wrong | `PRINT UX_report$`, or run `ux-check` on it. |
+| A value is always 0 or empty | The `name=` is different, or the control has none. `PRINT UX_values$` lists them. |
+| Text turns up in the wrong font | `UX_host_font&` got a family it does not know. Use `"QB64 8"`, `"QB64 14"`, `"QB64 16"` or an `@font-face` file. |
+| The program's own keys stopped working | `UX_frame` reads `_KEYHIT`. Use [your own input loop](#your-own-input-loop), or `_KEYDOWN`. |
+| The dropdown list is cut off | It cannot leave the form's image: make the form taller. |
+| It looks different in a browser | Link the browser kit. Fonts and text widths still differ a little. |
+
+## Licenses
+
+RmlUi 6.3 is MIT (`native/rmlui/LICENSE.txt`; its debugger and containers carry their own notices
+beside them). `native/vendor.sh` fetched it from
+[grymmjack/RmlUi](https://github.com/grymmjack/RmlUi), an unchanged copy of the 6.3 release.
+`native/stb_image.h` is public domain / MIT.
+
+(c) 2026 grymmjack — MIT License

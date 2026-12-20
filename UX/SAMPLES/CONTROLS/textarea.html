@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>TEXT AREA</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+Several lines of text: <textarea>. Its value holds CHR$(10) between lines. INPUT per key, CHANGE
+when it loses the keyboard. Size it with CSS (or rows / cols).
+-->
+<form id="TEXTAREA" title="TEXT AREA">
+  <h2>NOTES</h2>
+  <textarea name="NOTES" style="width: 100%; height: 120px">FIRST LINE
+SECOND LINE
+A LONGER LINE THAT WRAPS WHEN IT REACHES THE EDGE OF THE BOX IT IS IN.</textarea>
+  <p>{LEN(NOTES)} LETTERS</p>
+  <h2>WITH A HINT, AT MOST 40 LETTERS</h2>
+  <textarea name="TWEET" maxlength="40" placeholder="WHAT IS NEW?" style="width: 100%; height: 48px"></textarea>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

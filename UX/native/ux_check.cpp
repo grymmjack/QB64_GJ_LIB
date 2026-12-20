@@ -71,15 +71,35 @@ struct Checker {
         return v;
     }
 
-    static std::string advice(const std::string& p, const std::string& v) {
+    static std::string advice(const std::string& p, const std::string& v, bool known) { // known: the property is, the value is not
         std::string lv = lower(v);
         if (p == "display" && lv.find("grid") != std::string::npos) return "use flex rows (--fix: display: flex + flex-wrap: wrap)";
         if (lv.find("calc(") != std::string::npos) return "use a {BASIC expression} or flex-grow";
         if (p.rfind("grid", 0) == 0) return "use flex rows";
-        if (p.find("color") != std::string::npos || p == "background" || p.rfind("border", 0) == 0)
-            return "not a colour RmlUi knows (fine if the program's host gives it: UX_host_color~&)";
-        if (lv.find("url(") != std::string::npos) return "images: an <img>, or a decorator: image(...)";
+        if (lv.find("gradient(") != std::string::npos) return "decorator: horizontal-gradient(#f00 #00f) or vertical-gradient(...)";
+        if (p.rfind("background", 0) == 0 && p != "background-color") return "a picture: an <img>, or decorator: image(file.png)";
+        static const std::map<std::string, std::string> instead = {
+            {"outline", "a border"}, {"accent-color", "style the parts: slidertrack, sliderbar, fill, input:checked"},
+            {"scrollbar-width", "style scrollbarvertical / scrollbarhorizontal"}, {"scrollbar-color", "style scrollbarvertical / scrollbarhorizontal"},
+            {"text-shadow", "draw the text in a <canvas>"}, {"object-fit", "width / height on the <img>"},
+            {"image-rendering", "pictures are drawn with sharp pixels already"}, {"user-select", "text is never selected outside a field: leave it out"},
+            {"order", "put the elements in that order"}, {"aspect-ratio", "width and height"}, {"list-style", "style .ux-li"},
+            {"justify-items", "align-items on a flex box"}, {"place-items", "align-items + justify-content on a flex box"}};
+        auto it = instead.find(p);
+        if (it != instead.end()) return it->second;
+        if (p == "position") return "static, relative, absolute or fixed";
+        if (lv == "inherit" || lv == "initial" || lv == "unset" || lv == "currentcolor") return "write the value (text colors are inherited anyway)";
+        if (known && (p.find("color") != std::string::npos || p == "background" || p.rfind("border", 0) == 0))
+            return "not a color UX knows (fine if the program gives it: UX_host_color~&)";
         return "";
+    }
+
+    static std::string css_colors(const std::string& value) { // as the converter writes them
+        std::string v = css_color_functions(value), out, w;
+        auto flush = [&]() { std::string c = css_color_name(lower(w)); out += c.empty() ? w : c; w.clear(); };
+        for (char c : v) { if (std::isalpha((unsigned char)c) || ((c == '#' || std::isalnum((unsigned char)c)) && !w.empty())) w += c; else { flush(); out += c; } }
+        flush();
+        return out;
     }
 
     void decl(int line, const std::string& prop, const std::string& value) {
@@ -105,13 +125,16 @@ struct Checker {
         }
         if (Rml::StyleSheetSpecification::GetPropertyId(p) == Rml::PropertyId::Invalid &&
             Rml::StyleSheetSpecification::GetShorthandId(p) == Rml::ShorthandId::Invalid) {
-            std::string a = advice(p, v);
+            std::string a = advice(p, v, false);
             note(line, p + " is not supported" + (a.empty() ? "" : ": " + a));
             return;
         }
+        if (const char* use = css_not_drawn(p, v); *use) { note(line, p + " is not drawn: " + use); return; }
+        if (p.find("color") != std::string::npos || p == "background" || p.rfind("border", 0) == 0) v = css_colors(v);
+        else if (p == "decorator") v = css_color_functions(v);
         Rml::PropertyDictionary d;
         if (!Rml::StyleSheetSpecification::ParsePropertyDeclaration(d, p, v)) {
-            std::string a = advice(p, v);
+            std::string a = advice(p, v, true);
             note(line, p + ": " + v + " is not supported" + (a.empty() ? "" : ": " + a));
         }
     }
@@ -126,6 +149,12 @@ struct Checker {
             std::string pc = lower(sel.substr(p + 1, e - p - 1));
             if (!pc.empty() && !known.count(pc)) note(line, sel + ": :" + pc + " never matches in UX");
         }
+    }
+
+    static bool only_vars(const std::string& body) { // --NAME: value declarations only (:root { --x: 1px })
+        std::istringstream in(body); std::string d;
+        while (std::getline(in, d, ';')) { d = trim(d); if (!d.empty() && d.compare(0, 2, "--") != 0) return false; }
+        return true;
     }
 
     // a style sheet; first_line = the line its text starts on in the form
@@ -145,7 +174,7 @@ struct Checker {
             if (sel.rfind("@font-face", 0) == 0 || sel.rfind("@keyframes", 0) == 0) continue;
             if (sel.rfind("@", 0) == 0) { note(sl, sel.substr(0, sel.find(' ')) + " is not supported (dropped)"); continue; }
             std::string one; std::istringstream ss(sel); bool any = false;
-            while (std::getline(ss, one, ',')) { selector(sl, trim(one)); if (one.find("::") == std::string::npos) any = true; }
+            while (std::getline(ss, one, ',')) { if (trim(one) != ":root" || !only_vars(body)) selector(sl, trim(one)); if (one.find("::") == std::string::npos) any = true; }
             if (any) declarations(body, first_line + line_at(s, ob) - 1); // (a pseudo-element's rule is said once)
         }
     }
@@ -157,7 +186,7 @@ struct Checker {
             if (c == ';' && lvl == 0) {
                 std::string d = body.substr(start, p - start);
                 size_t colon = d.find(':');
-                if (colon != std::string::npos) {
+                if (colon != std::string::npos && d.find('{', colon) == std::string::npos) { // ({expr} in style= follows a value: bound, not CSS)
                     size_t at = start + d.find_first_not_of(" \t\r\n");
                     decl(first_line + line_at(body, at) - 1, d.substr(0, colon), d.substr(colon + 1));
                 }
@@ -188,13 +217,26 @@ struct Checker {
             std::string attrs = html.substr(e, close - e), la = lh.substr(e, close - e);
             auto t = tags.find(tag);
             if (t != tags.end()) note(line, "<" + tag + "> " + t->second);
-            // on* handlers
-            for (size_t a = 0; a < la.size(); a++) {
-                if ((a == 0 || std::isspace((unsigned char)la[a - 1])) && la.compare(a, 2, "on") == 0 && a + 2 < la.size() && std::isalpha((unsigned char)la[a + 2])) {
-                    size_t n = a; while (n < la.size() && (std::isalnum((unsigned char)la[n]) || la[n] == '-')) n++;
-                    std::string an = la.substr(a, n - a);
-                    if (an != "on-click" && an != "on-change") note(line, an + "= does not run - use on-click= (BASIC statements), action= or show-if=");
-                }
+            // on* handlers, and attributes that are HTML's (or planned) and do nothing in UX yet
+            static const std::map<std::string, std::string> idle = {
+                {"readonly", "show the text with value-if=, or disabled"}, {"required", "check the value in the program"},
+                {"pattern", "check the value in the program"}, {"accesskey", "read the key in the program"},
+                {"hotkey", "read the key in the program"}, {"autofocus", "UX_focus% after loading"},
+                {"default", "RESET goes back to value="}, {"tabindex", "CSS tab-index: none keeps Tab off it"}, {"draggable", "a <canvas>'s CANVAS events"}, {"list", "a <select>"}};
+            for (size_t a = 0; a < la.size();) { // (names only: a quoted value is stepped over)
+                if (la[a] == '"' || la[a] == '\'') { size_t q = la.find(la[a], a + 1); if (q == std::string::npos) break; a = q + 1; continue; }
+                if (!std::isalpha((unsigned char)la[a])) { a++; continue; }
+                size_t n = a; while (n < la.size() && (std::isalnum((unsigned char)la[n]) || la[n] == '-')) n++;
+                auto it = idle.find(la.substr(a, n - a));
+                std::string an = la.substr(a, n - a);
+                static const std::set<std::string> runs = {"on-click", "on-change", "on-dblclick", "on-mouseover", "on-mouseout",
+                                                           "on-mousedown", "on-mouseup", "on-focus", "on-blur"};
+                if (an.size() > 2 && an.compare(0, 2, "on") == 0 && !runs.count(an))
+                    note(line, an + "= does not run - use on-click= / on-mouseover= ... (BASIC statements), action=, hover or show-if=");
+                if (it != idle.end()) note(line, "<" + tag + " " + it->first + "> does nothing yet - " + it->second);
+                a = n; while (a < la.size() && std::isspace((unsigned char)la[a])) a++;
+                if (a < la.size() && la[a] == '=') { a++; while (a < la.size() && std::isspace((unsigned char)la[a])) a++; // (its value)
+                    if (a < la.size() && la[a] != '"' && la[a] != '\'') while (a < la.size() && !std::isspace((unsigned char)la[a])) a++; }
             }
             if (tag == "style") {
                 size_t end = lh.find("</style", close);
@@ -266,7 +308,7 @@ const char* uxr_check(const char* html, const char* base_dir) {
     // the converter's notes that say something the checks above did not
     std::istringstream in(conv_report); std::string l;
     while (std::getline(in, l))
-        if (!l.empty() && l.find("(dropped)") == std::string::npos && r.find(l) == std::string::npos) r += l + "\n"; // (@rules: said above)
+        if (!l.empty() && l.find("(dropped)") == std::string::npos && l.find(" is not drawn - ") == std::string::npos && r.find(l) == std::string::npos) r += l + "\n"; // (@rules: said above)
     return ret(r);
 }
 

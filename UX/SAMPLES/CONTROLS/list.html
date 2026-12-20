@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>LIST</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+One or several of many, in a box that scrolls: <select size="N">, with multiple for several.
+The value is the chosen one's; several are joined by | in the list's order. Each choice is one
+CHANGE. Arrows, Home / End, PgUp / PgDn work while it has the keyboard.
+-->
+<form id="LIST" title="LIST">
+  <h2>ONE</h2>
+  <div class="row"><select name="TOOL" size="5"><option>BRUSH</option><option selected>LINE</option><option>RECT</option><option>ELLIPSE</option><option>FILL</option><option>TEXT</option><option>ZOOM</option></select><span>TOOL = {TOOL}</span></div>
+  <h2>SEVERAL</h2>
+  <div class="row"><select name="TAGS" multiple size="6"><optgroup label="KIND"><option selected>SPRITE</option><option>TILE</option><option>FONT</option></optgroup><optgroup label="STATE"><option selected>DRAFT</option><option disabled>LOCKED</option></optgroup></select><span>TAGS = {TAGS}</span></div>
+  <p class="note">CTRL+CLICK ADDS OR TAKES ONE AWAY, SHIFT+CLICK TAKES ALL BETWEEN.</p>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

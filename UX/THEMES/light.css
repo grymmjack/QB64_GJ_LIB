@@ -1,0 +1,20 @@
+/* UX theme: LIGHT - Light: white fields on pale grey, a blue accent, softly rounded.
+   The --ux-* variables of the default look; UX_theme%("light") sets them for every form.
+   In a browser: <link rel="stylesheet" href="../THEMES/light.css"> after ux.css. */
+:root {
+    --ux-bg: #eef1f5;  /* the form */
+    --ux-fg: #1d2430;  /* text */
+    --ux-dim: #6b7585;  /* hints, disabled */
+    --ux-field: #ffffff;  /* inputs, lists */
+    --ux-border: #aeb8c6;
+    --ux-button: #dde3eb;
+    --ux-button-hover: #ccd5e1;
+    --ux-accent: #2f6fdb;  /* checks, sliders, focus, the selection */
+    --ux-accent-fg: #ffffff;  /* text on the accent */
+    --ux-danger: #c8393b;
+    --ux-selection: #2f6fdb40;  /* selected text */
+    --ux-good: #2e9d5b;  /* a <meter> in its good range */
+    --ux-fair: #c98f12;
+    --ux-poor: #cc3d3d;
+    --ux-radius: 3px;  /* corners */
+}

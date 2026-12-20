@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>MOUSE + STATES</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+<style>
+  .card { flex: 1 1 0; padding: 8px; text-align: center; border: 1px solid var(--ux-border); background-color: var(--ux-field);
+          transition: background-color 0.15s; tab-index: auto; }
+  .card:hover { border-color: var(--ux-accent); background-color: var(--ux-button-hover); }
+  .card:active { background-color: var(--ux-accent); color: var(--ux-accent-fg); }
+  .card:focus { border-color: var(--ux-fg); }
+  .pad { flex: 1 1 0; padding: 8px; text-align: center; border: 1px solid var(--ux-border); background-color: var(--ux-button); }
+  .tile { flex: 1 1 0; }
+  .tile:hover { border-color: var(--ux-accent); }
+  .state { color: var(--ux-accent); }
+</style>
+</head><body>
+<!--
+The mouse over things, pressing them, the keyboard on them - three ways to show it:
+  CSS        :hover :active :focus :disabled on any element (and transition: for a fade). No code.
+  on-...=    BASIC statements run by the form: on-mouseover= on-mouseout= on-mousedown= on-mouseup=
+             on-click= on-dblclick= on-focus= on-blur= on-change=. No code either.
+  hover      an element with a name and the hover attribute sends HOVER events to the program:
+             value ENTER when the mouse comes onto it, LEAVE when it goes.
+-->
+<form id="STATES" title="MOUSE + STATES">
+  <h2>CSS: HOVER, PRESSED, FOCUSED</h2>
+  <div class="row"><div class="card">HOVER ME</div><div class="card">PRESS ME</div><div class="card">CLICK, THEN TAB</div></div>
+  <p class="note">.CARD:HOVER / :ACTIVE / :FOCUS IN THE PAGE'S STYLE. THE COLOR FADES (TRANSITION).</p>
+  <h2>ON-MOUSEOVER, ON-MOUSEOUT</h2>
+  <div class="row"><div class="pad" on-mouseover="OVER = 'IN': ENTERS = ENTERS + 1" on-mouseout="OVER = 'OUT'">MOVE THE MOUSE IN AND OUT</div>
+    <span>THE MOUSE IS <span class="state">{OVER}</span>, IN <span class="state">{ENTERS}</span> TIMES</span></div>
+  <h2>CLICKS</h2>
+  <div class="row"><div class="pad" on-mousedown="PRESS = 'DOWN'" on-mouseup="PRESS = 'UP'" on-click="CLICKS = CLICKS + 1" on-dblclick="DOUBLES = DOUBLES + 1">CLICK, DOUBLE-CLICK, HOLD</div>
+    <span>BUTTON <span class="state">{PRESS}</span>, <span class="state">{CLICKS}</span> CLICKS, <span class="state">{DOUBLES}</span> DOUBLE</span></div>
+  <h2>FOCUS</h2>
+  <div class="row"><input type="text" name="WHO" value="ADA" on-focus="TYPING = 'YES'" on-blur="TYPING = 'NO'"><span>TYPING IN IT: <span class="state">{TYPING}</span></span></div>
+  <h2>HOVER EVENTS FOR THE PROGRAM</h2>
+  <div class="row"><button class="tile" name="NEWFILE" hover>NEW</button><button class="tile" name="OPENFILE" hover>OPEN</button><button class="tile" name="SAVEFILE" hover>SAVE</button></div>
+  <p class="note">HOVER ON AN ELEMENT WITH A NAME: A HOVER EVENT, ENTER / LEAVE. THE PROGRAM SHOWS IT BELOW.</p>
+  <h2>ENABLED, DISABLED</h2>
+  <div class="row"><label><input type="checkbox" name="ARMED"> ARMED</label><button name="LAUNCH" enable-if="ARMED">LAUNCH</button><span class="note">:DISABLED UNTIL ARMED (ENABLE-IF=)</span></div>
+  <input type="hidden" name="OVER" value="OUT"><input type="hidden" name="ENTERS" value="0">
+  <input type="hidden" name="PRESS" value="UP"><input type="hidden" name="CLICKS" value="0"><input type="hidden" name="DOUBLES" value="0">
+  <input type="hidden" name="TYPING" value="NO">
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

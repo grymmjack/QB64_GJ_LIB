@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>UX SANDBOX</title>
+<link rel="stylesheet" href="BROWSER-KIT/ux.css">
+<script src="BROWSER-KIT/ux.js" defer></script>
+<style>
+  body { margin: 0; overflow: hidden; }
+  form { display: flex; flex-direction: column; width: 100%; height: 100%; }
+  .bar { display: flex; flex: 0 0 auto; gap: 4px; align-items: center; padding: 4px; min-height: 28px; border-bottom: 1px solid var(--ux-border); white-space: nowrap; overflow: hidden; }
+  .bar .sep { width: 8px; }
+  .bar .fill { flex: 1 1 0; overflow: hidden; text-align: right; color: var(--ux-dim); }
+  .main { display: flex; flex: 1 1 0; min-height: 0; }
+  #LEFT { flex: 0 0 190px; min-height: 0; padding: 4px; }
+  #LEFT .ux-tree { width: 100%; height: 100%; }
+  #STAGE { flex: 1 1 0; min-width: 0; border-left: 1px solid var(--ux-border); border-right: 1px solid var(--ux-border); }
+  #RIGHT { flex: 0 0 400px; min-height: 0; padding: 4px; }
+  #RIGHT .ux-tabs { width: 100%; height: 100%; }
+  #RIGHT .ux-tabpanel { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+  .rows { flex: 1 1 0; min-height: 0; overflow-y: auto; border: 1px solid var(--ux-border); background-color: var(--ux-field); }
+  .rows table { width: 100%; border-width: 0; }
+  .line { display: flex; flex: 0 0 auto; gap: 4px; align-items: center; margin-top: 4px; }
+  .line > input { flex: 1 1 0; width: 1px; }
+  .line .fill { flex: 1 1 0; }
+  #HTMLBOX { flex: 1 1 0; width: 100%; min-height: 0; white-space: pre; }
+  #INSPECTBOX { flex: 1 1 0; min-height: 0; }
+  .note { flex: 1 1 0; min-width: 0; overflow: hidden; }
+</style>
+</head><body>
+<!-- UX-SANDBOX.BAS's own window: the examples on the left, the chosen one live in #STAGE (a
+     form of its own), what it says and is made of on the right. The program puts the examples
+     of SAMPLES/CONTROLS/index.txt where NODES is. -->
+<form id="SANDBOX" title="UX SANDBOX">
+  <div class="bar">
+    <button name="OPENFORM" status="A FORM OF YOURS: ANY .HTML FILE">OPEN...</button>
+    <button name="RELOAD" status="F5 - THE FILE AGAIN, AFTER YOU CHANGED IT IN AN EDITOR">RELOAD</button>
+    <span class="sep"></span>
+    <button name="TORESET" status="UX_RESET - THE FORM'S FIRST VALUES BACK">RESET</button>
+    <button name="TORANDOM" status="UX_RANDOM_VALUES$ - EVERY SLIDER, CHOICE AND COLOR SOMEWHERE ELSE">RANDOMIZE</button>
+    <button name="ASDIALOG" status="UX_RUN% - THE SAME FORM AS A MODAL DIALOG">AS DIALOG</button>
+    <span class="sep"></span>
+    <label status="UX_VALUE_KEYS - THE WHEEL CHANGES SLIDERS, NUMBERS AND DROPDOWNS, A MIDDLE-CLICK PUTS THE FIRST VALUE BACK"><input type="checkbox" name="VALUEKEYS" checked> VALUE KEYS</label>
+    <span class="sep"></span>
+    <label status="UX_SET_SCALE - EVERY FORM LARGER, THIS WINDOW TOO: CTRL+= / CTRL+- / CTRL+0">SCALE <select name="SCALE">
+      <option value="1">1X</option><option value="1.5">1.5X</option><option value="2">2X</option><option value="2.5">2.5X</option>
+      <option value="3">3X</option><option value="3.5">3.5X</option><option value="4">4X</option></select></label>
+    <label status="UX_THEME% - EVERY FORM IN ANOTHER LOOK: A CSS FILE OF --UX-* COLORS IN THEMES/">THEME <select name="THEME"><!-- THEMES --></select></label>
+    <span class="fill">{FILENAME}</span>
+  </div>
+  <div class="main">
+    <div id="LEFT"><tree name="EXAMPLE">
+      <node value="all-controls" selected>ALL CONTROLS</node>
+      <!-- NODES -->
+      <node label="WHOLE FORMS" open>
+        <node value="../settings">SETTINGS</node>
+        <node value="../tool-app">TOOL WINDOW</node>
+        <node value="../plasma">PLASMA</node>
+        <node value="../effect-blur">EFFECT DIALOG</node>
+        <node value="../dialog-confirm">CONFIRM</node>
+        <node value="../windows">WINDOWS</node>
+        <node value="../scroll-list">SCROLLING</node>
+        <node value="../layout-flex">FLEX LAYOUT</node>
+        <node value="../layout-text">TEXT LAYOUT</node>
+      </node>
+    </tree></div>
+    <div id="STAGE"></div>
+    <div id="RIGHT"><tabs name="SIDE">
+      <tab label="VALUES">
+        <div class="rows"><table name="VALUE" data-rows="VALUEROWS" resizable><thead><tr><th>NAME</th><th>VALUE</th></tr></thead></table></div>
+        <div class="line"><input type="text" name="SETNAME" placeholder="NAME"><input type="text" name="SETVALUE" placeholder="VALUE"><button name="SETIT" status="UX_SET NAME, VALUE - AS A PROGRAM DOES">SET</button></div>
+      </tab>
+      <tab label="EVENTS">
+        <div class="rows"><table name="EVENT" data-rows="EVENTROWS" resizable><thead><tr><th>EVENT</th><th>TARGET</th><th>VALUE</th></tr></thead></table></div>
+        <div class="line"><span class="fill">NEWEST FIRST</span><label status="CANVAS MOVES AND FOCUS CHANGES TOO"><input type="checkbox" name="ALLEVENTS"> ALL</label><button name="NOEVENTS">CLEAR</button></div>
+      </tab>
+      <tab label="HTML">
+        <textarea id="HTMLBOX" name="HTML" wrap="nowrap"></textarea>
+        <div class="line"><span class="fill"></span><button name="APPLYIT" status="CTRL+ENTER - SHOW THE FORM AS CHANGED HERE (THE FILE IS LEFT ALONE)">APPLY</button><button name="SAVEIT" status="WRITE IT TO A FILE OF YOURS">SAVE AS...</button></div>
+      </tab>
+      <tab label="INSPECT">
+        <div class="line" style="margin: 0 0 4px 0"><label status="OFF: CLICKS GO TO THE FORM"><input type="checkbox" name="PICKING" checked> A CLICK ON THE FORM PICKS AN ELEMENT</label></div>
+        <div id="INSPECTBOX"></div>
+      </tab>
+    </tabs></div>
+  </div>
+  <div class="bar" style="border-top: 1px solid var(--ux-border)"><span class="note">{NOTE}</span></div>
+  <input type="hidden" name="FILENAME" value=""><input type="hidden" name="NOTE" value="">
+</form>
+</body></html>

@@ -1,0 +1,20 @@
+/* UX theme: AMBER - An amber monochrome monitor.
+   The --ux-* variables of the default look; UX_theme%("amber") sets them for every form.
+   In a browser: <link rel="stylesheet" href="../THEMES/amber.css"> after ux.css. */
+:root {
+    --ux-bg: #140b00;  /* the form */
+    --ux-fg: #ffb000;  /* text */
+    --ux-dim: #a06e00;  /* hints, disabled */
+    --ux-field: #0c0600;  /* inputs, lists */
+    --ux-border: #6e4800;
+    --ux-button: #2a1900;
+    --ux-button-hover: #3d2500;
+    --ux-accent: #ffb000;  /* checks, sliders, focus, the selection */
+    --ux-accent-fg: #140b00;  /* text on the accent */
+    --ux-danger: #ff6a00;
+    --ux-selection: #ffb00048;  /* selected text */
+    --ux-good: #ffcc33;  /* a <meter> in its good range */
+    --ux-fair: #d08c00;
+    --ux-poor: #ff6a00;
+    --ux-radius: 0px;  /* corners */
+}

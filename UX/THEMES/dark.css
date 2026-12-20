@@ -1,0 +1,20 @@
+/* UX theme: DARK - The default look: dark grey, orange accent.
+   The --ux-* variables of the default look; UX_theme%("dark") sets them for every form.
+   In a browser: <link rel="stylesheet" href="../THEMES/dark.css"> after ux.css. */
+:root {
+    --ux-bg: #1e1f24;  /* the form */
+    --ux-fg: #d8d8d8;  /* text */
+    --ux-dim: #8a8a8a;  /* hints, disabled */
+    --ux-field: #121317;  /* inputs, lists */
+    --ux-border: #4a4c55;
+    --ux-button: #33353d;
+    --ux-button-hover: #40434d;
+    --ux-accent: #e08a2c;  /* checks, sliders, focus, the selection */
+    --ux-accent-fg: #000000;  /* text on the accent */
+    --ux-danger: #c04040;
+    --ux-selection: #e08a2c66;  /* selected text */
+    --ux-good: #3cb371;  /* a <meter> in its good range */
+    --ux-fair: #e0b030;
+    --ux-poor: #d04848;
+    --ux-radius: 0px;  /* corners */
+}

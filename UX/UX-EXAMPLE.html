@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>UX EXAMPLE</title>
+<link rel="stylesheet" href="BROWSER-KIT/ux.css">
+<script src="BROWSER-KIT/ux.js" defer></script>
+<style>
+  form { padding: 8px; }
+  .row { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+  .row > label:first-child { flex: 0 0 5em; }
+  .row > input[type=range] { flex: 1 1 0; width: 1px; }
+</style>
+</head><body>
+<form id="EXAMPLE" title="UX EXAMPLE">
+  <div class="row"><label>SHAPE</label><select name="SHAPE"><option>CIRCLE</option><option>SQUARE</option></select></div>
+  <div class="row"><label>SIZE</label><input type="range" name="SIZE" min="10" max="180" value="90"><output>{SIZE}</output></div>
+  <div class="row"><label>INK</label><input type="color" name="INK" value="#ff8800"></div>
+  <div class="row"><label><input type="checkbox" name="FILLED" checked> FILLED</label></div>
+  <div class="row"><button action="reset">RESET</button><button class="primary" name="SAVE">SAVE PICTURE</button></div>
+  <p show-if="SAVED">SAVED AS UX-EXAMPLE.PNG</p>
+  <input type="hidden" name="SAVED" value="0">
+</form>
+</body></html>

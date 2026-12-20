@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>TREE</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+Things in things: <tree name> of <node label value open selected>, nested. The value is the
+chosen node's value= (else its label): one CHANGE each; a double-click is also a CLICK. The twisty,
+Left / Right or Space open and close.
+-->
+<form id="TREE" title="TREE">
+  <h2>A PROJECT</h2>
+  <tree name="ASSET" style="height: 200px">
+    <node label="SPRITES" open>
+      <node label="HERO"><node value="hero/idle">IDLE</node><node value="hero/run">RUN</node></node>
+      <node selected>SLIME</node>
+    </node>
+    <node label="SOUNDS"><node>JUMP</node><node>COIN</node></node>
+    <node>README</node>
+  </tree>
+  <p>CHOSEN: {ASSET}</p>
+  <div class="row"><button name="SHOWRUN">CHOOSE HERO / RUN</button><span class="note">THE PROGRAM CAN, TOO: ITS BRANCH OPENS.</span></div>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

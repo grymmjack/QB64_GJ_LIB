@@ -23,13 +23,16 @@
 #include <RmlUi/Core/StringUtilities.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstring>
 #include <deque>
 #include <memory>
 #include <string>
+#include <climits>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #define STB_IMAGE_STATIC
@@ -81,8 +84,16 @@ void request(int kind, const std::string& name, const std::string& file, int siz
 }
 
 // ======================================================================== rendering
-struct Geo { std::vector<Rml::Vertex> v; std::vector<int> i; };
-struct Tex { int w = 0, h = 0; std::vector<uint8_t> rgba; }; // premultiplied RGBA
+// FNV-1a over bytes: what a geometry or a texture holds, so the same thing made again (RmlUi
+// rebuilds the text of elements it did not change) is not taken for a change
+static uint64_t fnv(uint64_t k, const void* p, size_t n) {
+    const uint8_t* b = (const uint8_t*)p;
+    for (size_t i = 0; i < n; i++) { k ^= b[i]; k *= 1099511628211ull; }
+    return k;
+}
+static const uint64_t FNV0 = 1469598103934665603ull;
+struct Geo { std::vector<Rml::Vertex> v; std::vector<int> i; float x1 = 0, y1 = 0, x2 = 0, y2 = 0; uint64_t hash = 0; }; // (its box: what a change of it can touch)
+struct Tex { int w = 0, h = 0; std::vector<uint8_t> rgba; uint64_t hash = 0; }; // premultiplied RGBA
 
 // one recorded draw command; a frame is a list of them
 struct Cmd {
@@ -115,6 +126,11 @@ public:
     Rml::CompiledGeometryHandle CompileGeometry(Rml::Span<const Rml::Vertex> v, Rml::Span<const int> i) override {
         auto g = std::make_unique<Geo>();
         g->v.assign(v.begin(), v.end()); g->i.assign(i.begin(), i.end());
+        if (!g->v.empty()) {
+            g->x1 = g->x2 = g->v[0].position.x; g->y1 = g->y2 = g->v[0].position.y;
+            for (const auto& q : g->v) { g->x1 = std::min(g->x1, q.position.x); g->x2 = std::max(g->x2, q.position.x); g->y1 = std::min(g->y1, q.position.y); g->y2 = std::max(g->y2, q.position.y); }
+        }
+        g->hash = fnv(fnv(FNV0, g->v.data(), g->v.size() * sizeof(Rml::Vertex)), g->i.data(), g->i.size() * sizeof(int));
         uintptr_t id = next++; geos[id] = std::move(g); return id;
     }
     void ReleaseGeometry(Rml::CompiledGeometryHandle h) override { geos.erase(h); }
@@ -124,6 +140,7 @@ public:
     Rml::TextureHandle LoadTexture(Rml::Vector2i& dim, const Rml::String& source) override;
     Rml::TextureHandle GenerateTexture(Rml::Span<const Rml::byte> src, Rml::Vector2i dim) override {
         auto t = std::make_unique<Tex>(); t->w = dim.x; t->h = dim.y; t->rgba.assign(src.begin(), src.end());
+        t->hash = fnv(fnv(FNV0, &dim, sizeof dim), t->rgba.data(), t->rgba.size());
         uintptr_t id = next++; texs[id] = std::move(t); return id;
     }
     void ReleaseTexture(Rml::TextureHandle h) override { texs.erase(h); tex_src.erase(h); }
@@ -142,16 +159,107 @@ public:
         if (rec) { Cmd c{Cmd::MASK_GEOM}; c.geo = g; c.tx = t.x; c.ty = t.y; c.r[0] = (int)op; rec->push_back(c); }
     }
 
-    // ---- rasterizing a recorded frame
-    void raster(const std::vector<Cmd>& cmds) {
+    // ---- what a recorded frame draws: an item per geometry, with everything that decides its
+    // pixels (the key) and the box it can touch. Two frames' items compared give the part of
+    // the picture that changed, and only that is drawn again.
+    struct Item { uint64_t key; uintptr_t tex; int x1, y1, x2, y2; };
+    typedef std::array<int, 4> Box; // x1, y1, x2, y2
+    void items(const std::vector<Cmd>& cmds, int iw, int ih, std::vector<Item>& out) {
+        out.clear();
+        bool sc = false, mk = false, hm = false; int s[4] = {0, 0, iw, ih}; Rml::Matrix4f m;
+        for (const Cmd& c : cmds) {
+            switch (c.kind) {
+            case Cmd::SCISSOR_ON: sc = true; break;
+            case Cmd::SCISSOR_OFF: sc = false; break;
+            case Cmd::SCISSOR_RECT: memcpy(s, c.r, sizeof s); break;
+            case Cmd::TRANSFORM: hm = c.has_m; if (hm) memcpy(m.data(), c.m, sizeof c.m); break;
+            case Cmd::MASK_ON: mk = true; break;
+            case Cmd::MASK_OFF: mk = false; break;
+            case Cmd::GEOM: case Cmd::MASK_GEOM: {
+                auto gi = geos.find(c.geo); if (gi == geos.end()) break;
+                const Geo& g = *gi->second;
+                float bx[4] = {g.x1 + c.tx, g.x2 + c.tx, g.x1 + c.tx, g.x2 + c.tx}, by[4] = {g.y1 + c.ty, g.y1 + c.ty, g.y2 + c.ty, g.y2 + c.ty};
+                float x1 = 1e9f, y1 = 1e9f, x2 = -1e9f, y2 = -1e9f;
+                for (int k = 0; k < 4; k++) {
+                    float X = bx[k], Y = by[k];
+                    if (hm) { Rml::Vector4f q = m * Rml::Vector4f(X, Y, 0.f, 1.f); if (q.w != 0.f) { X = q.x / q.w; Y = q.y / q.w; } else { X = q.x; Y = q.y; } }
+                    x1 = std::min(x1, X); y1 = std::min(y1, Y); x2 = std::max(x2, X); y2 = std::max(y2, Y);
+                }
+                Item it;
+                it.tex = c.tex;
+                it.x1 = std::max(0, (int)std::floor(x1) - 1); it.y1 = std::max(0, (int)std::floor(y1) - 1);
+                it.x2 = std::min(iw, (int)std::ceil(x2) + 2); it.y2 = std::min(ih, (int)std::ceil(y2) + 2);
+                if (sc) { it.x1 = std::max(it.x1, s[0]); it.y1 = std::max(it.y1, s[1]); it.x2 = std::min(it.x2, s[2]); it.y2 = std::min(it.y2, s[3]); }
+                uint64_t th = 0;
+                if (c.tex) { auto ti = texs.find(c.tex); th = ti != texs.end() ? ti->second->hash : (uint64_t)c.tex; }
+                uint64_t k = FNV0;
+                k = fnv(k, &c.kind, sizeof c.kind); k = fnv(k, &g.hash, sizeof g.hash); k = fnv(k, &th, sizeof th);
+                k = fnv(k, &c.tx, sizeof c.tx); k = fnv(k, &c.ty, sizeof c.ty); k = fnv(k, &c.r[0], sizeof c.r[0]);
+                k = fnv(k, &sc, 1); if (sc) k = fnv(k, s, sizeof s);
+                k = fnv(k, &mk, 1); k = fnv(k, &hm, 1); if (hm) k = fnv(k, m.data(), sizeof(float) * 16);
+                it.key = k;
+                out.push_back(it);
+            } break;
+            }
+        }
+    }
+    // boxes near each other made one, until at most cap are left (fewer, larger boxes: each
+    // is a pass over the frame's commands; more, smaller ones: less drawn)
+    static long long area(const Box& b) { return (long long)(b[2] - b[0]) * (b[3] - b[1]); }
+    static Box join(const Box& a, const Box& b) { return {std::min(a[0], b[0]), std::min(a[1], b[1]), std::max(a[2], b[2]), std::max(a[3], b[3])}; }
+    static void merge_boxes(std::vector<Box>& v, size_t cap) {
+        if (v.size() > 256) { Box u = v[0]; for (auto& b : v) u = join(u, b); v.assign(1, u); return; }
+        bool again = true;
+        while (again) {
+            again = false;
+            for (size_t i = 0; i < v.size() && !again; i++)
+                for (size_t j = i + 1; j < v.size(); j++) {
+                    Box u = join(v[i], v[j]);
+                    if (area(u) <= area(v[i]) + area(v[j]) + 4096) { v[i] = u; v.erase(v.begin() + j); again = true; break; }
+                }
+        }
+        while (v.size() > cap) { // the two that add least when made one
+            size_t bi = 0, bj = 1; long long best = LLONG_MAX;
+            for (size_t i = 0; i < v.size(); i++)
+                for (size_t j = i + 1; j < v.size(); j++) { long long d = area(join(v[i], v[j])) - area(v[i]) - area(v[j]); if (d < best) { best = d; bi = i; bj = j; } }
+            v[bi] = join(v[bi], v[bj]); v.erase(v.begin() + bj);
+        }
+    }
+    // the boxes two frames' items differ in
+    static void changed_boxes(const std::vector<Item>& was, const std::vector<Item>& now, const std::unordered_set<uintptr_t>& texDirty, std::vector<Box>& out) {
+        out.clear();
+        auto add = [&](const Item& i) { if (i.x2 > i.x1 && i.y2 > i.y1) out.push_back({i.x1, i.y1, i.x2, i.y2}); };
+        size_t a = 0, n = std::min(was.size(), now.size());
+        while (a < n && was[a].key == now[a].key) a++;
+        size_t e = 0;
+        while (e < n - a && was[was.size() - 1 - e].key == now[now.size() - 1 - e].key) e++;
+        // the middle: what is in one and not the other (a multiset: the same item moved in the
+        // order still counts, below)
+        std::unordered_map<uint64_t, int> left;
+        for (size_t i = a; i < was.size() - e; i++) left[was[i].key]++;
+        bool any = false;
+        for (size_t i = a; i < now.size() - e; i++) { auto l = left.find(now[i].key); if (l != left.end() && l->second > 0) l->second--; else { add(now[i]); any = true; } }
+        for (size_t i = a; i < was.size() - e; i++) { auto l = left.find(was[i].key); if (l != left.end() && l->second > 0) { l->second--; add(was[i]); any = true; } }
+        if (!any) { for (size_t i = a; i < was.size() - e; i++) add(was[i]); for (size_t i = a; i < now.size() - e; i++) add(now[i]); } // (only the order changed)
+        if (!texDirty.empty()) for (const Item& i : now) if (i.tex && texDirty.count(i.tex)) add(i); // a CANVAS repainted in place
+    }
+
+    // ---- rasterizing a recorded frame (within the box ax1..ax2, ay1..ay2)
+    void raster(const std::vector<Cmd>& cmds, const std::vector<Item>& its, int ax1, int ay1, int ax2, int ay2) {
+        size_t at = 0; // (the item of each GEOM / MASK_GEOM, in order: one outside the box is not drawn)
+        auto outside = [&](const Cmd& c) {
+            if (at >= its.size() || !geos.count(c.geo)) return false;
+            const Item& i = its[at++];
+            return i.x2 <= cx1 || i.x1 >= cx2 || i.y2 <= cy1 || i.y1 >= cy2;
+        };
         sc_on = mask_on = has_m = false;
         int sx1 = 0, sy1 = 0, sx2 = w, sy2 = h;
-        auto clip = [&] { if (sc_on) { cx1 = std::max(0, sx1); cy1 = std::max(0, sy1); cx2 = std::min(w, sx2); cy2 = std::min(h, sy2); }
-                          else { cx1 = 0; cy1 = 0; cx2 = w; cy2 = h; } };
+        auto clip = [&] { if (sc_on) { cx1 = std::max(ax1, sx1); cy1 = std::max(ay1, sy1); cx2 = std::min(ax2, sx2); cy2 = std::min(ay2, sy2); }
+                          else { cx1 = ax1; cy1 = ay1; cx2 = ax2; cy2 = ay2; } };
         clip();
         for (const Cmd& c : cmds) {
             switch (c.kind) {
-            case Cmd::GEOM: geom(c.geo, c.tx, c.ty, c.tex, -1); break;
+            case Cmd::GEOM: if (!outside(c)) geom(c.geo, c.tx, c.ty, c.tex, -1); break;
             case Cmd::SCISSOR_ON: sc_on = true; clip(); break;
             case Cmd::SCISSOR_OFF: sc_on = false; clip(); break;
             case Cmd::SCISSOR_RECT: sx1 = c.r[0]; sy1 = c.r[1]; sx2 = c.r[2]; sy2 = c.r[3]; clip(); break;
@@ -159,6 +267,7 @@ public:
             case Cmd::MASK_ON: mask_on = true; break;
             case Cmd::MASK_OFF: mask_on = false; break;
             case Cmd::MASK_GEOM: {
+                if (at < its.size() && geos.count(c.geo)) at++; // (a mask is written whole: its effect reaches past its box)
                 auto op = (Rml::ClipMaskOperation)c.r[0];
                 bool save = mask_on; mask_on = false;
                 if (op == Rml::ClipMaskOperation::Set) { memset(mask, 0, (size_t)w * h); geom(c.geo, c.tx, c.ty, 0, 1); }
@@ -297,6 +406,7 @@ Rml::TextureHandle Render::LoadTexture(Rml::Vector2i& dim, const Rml::String& so
         }
     }
     auto t = std::make_unique<Tex>(); t->w = iw; t->h = ih; t->rgba = std::move(rgba);
+    t->hash = fnv(fnv(FNV0, &iw, sizeof iw), t->rgba.data(), t->rgba.size()) ^ (uint64_t)ih;
     dim = {iw, ih};
     uintptr_t id = next++; texs[id] = std::move(t);
     if (hi != host_images.end()) tex_src[id] = source;
@@ -402,6 +512,7 @@ public:
     }
     const Glyph* glyph(Face* f, char32_t c) {
         auto it = f->glyphs.find(c); if (it != f->glyphs.end()) return &it->second;
+        if (c < 32) return nullptr; // (a line's end, a tab: nothing to draw)
         it = f->glyphs.find(U'?'); return it != f->glyphs.end() ? &it->second : nullptr;
     }
     int GetStringWidth(Rml::FontFaceHandle h, Rml::StringView s, const Rml::TextShapingContext& ctx, Rml::Character) override {
@@ -442,6 +553,11 @@ struct Form {
     std::vector<uint32_t> px;
     std::vector<uint8_t> mask;
     std::vector<Cmd> last, cur;
+    std::vector<Render::Item> lastItems, curItems;
+    std::unordered_set<uintptr_t> texDirty; // textures repainted in place since the last frame (a CANVAS)
+    intptr_t lastDst = 0; int lastDw = 0, lastDh = 0; // where the last frame went: it is there still
+    int dirty[4] = {0, 0, 0, 0};                      // what the last drawn frame changed: x, y, w, h
+    std::vector<std::array<int, 4>> pending;          // what the frames since uxr_form_pending_clear changed (boxes x1 y1 x2 y2)
     bool force = true;
 };
 
@@ -451,6 +567,7 @@ Fonts* F = nullptr;
 bool ready = false;
 std::vector<std::unique_ptr<Form>> forms;
 int ctx_serial = 0;
+float ui_scale = 1.f;
 
 Form* form(int id) { return id >= 1 && id <= (int)forms.size() ? forms[id - 1].get() : nullptr; }
 Rml::Context* form_context(int id) { Form* f = form(id); return f ? f->ctx : nullptr; }
@@ -518,6 +635,7 @@ int32_t uxr_form_new(int32_t w, int32_t h) {
     f->w = std::max(1, w); f->h = std::max(1, h);
     f->ctx = Rml::CreateContext("ux" + std::to_string(++ctx_serial), Rml::Vector2i(f->w, f->h));
     if (!f->ctx) { last_error = "cannot make a context"; return 0; }
+    f->ctx->SetDensityIndependentPixelRatio(ui_scale);
     f->px.assign((size_t)f->w * f->h, 0); f->mask.assign((size_t)f->w * f->h, 0);
     for (size_t i = 0; i < forms.size(); i++) if (!forms[i]) { forms[i] = std::move(f); return (int32_t)i + 1; }
     forms.push_back(std::move(f)); return (int32_t)forms.size();
@@ -534,13 +652,24 @@ void uxr_form_size(int32_t id, int32_t w, int32_t h) {
     f->w = std::max(1, w); f->h = std::max(1, h);
     f->ctx->SetDimensions(Rml::Vector2i(f->w, f->h));
     f->px.assign((size_t)f->w * f->h, 0); f->mask.assign((size_t)f->w * f->h, 0); f->force = true;
+    f->pending.clear(); // (the next frame is all of it)
+}
+// A document's address as RmlUi keeps it: "C:/forms/a.rml" is "C|/forms/a.rml" there (it takes
+// what stands before a ':' for a protocol, and a form with no address finds no picture).
+static std::string doc_url(const char* path) {
+    std::string u = path && *path ? path : "form.rml";
+    if (u.size() > 1 && isalpha((unsigned char)u[0]) && u[1] == ':') {
+        u[1] = '|';
+        for (auto& c : u) if (c == '\\') c = '/';
+    }
+    return u;
 }
 int32_t uxr_form_load_rml(int32_t id, const char* rml, const char* base_url) {
     Form* f = form(id); if (!f) { last_error = "no such form"; return 0; }
     if (f->doc) { ux_events_detach(id); f->doc->Close(); f->doc = nullptr; f->ctx->Update(); }
     last_error.clear();
     ux_model_build(id, f->ctx, rml);
-    f->doc = f->ctx->LoadDocumentFromMemory(rml, base_url && *base_url ? base_url : "form.rml");
+    f->doc = f->ctx->LoadDocumentFromMemory(rml, doc_url(base_url));
     if (!f->doc) { if (last_error.empty()) last_error = "the form did not load"; return 0; }
     ux_events_attach(id, f->doc);
     f->doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
@@ -602,29 +731,67 @@ int32_t uxr_form_render(int32_t id, intptr_t dst, int32_t dw, int32_t dh, int32_
     R->rec = &f->cur;
     f->ctx->Render();
     R->rec = nullptr;
-    if (!force && !f->force && f->cur == f->last) return 0;
-    std::fill(f->px.begin(), f->px.end(), 0u);
+    if (!force && !f->force && f->cur == f->last && f->texDirty.empty()) return 0;
+    R->items(f->cur, f->w, f->h, f->curItems);
+    // only what changed is drawn again: the boxes the items that differ cover (all of it when
+    // forced, the first time, or a different size)
+    std::vector<Render::Box> boxes;
+    bool whole = force || f->force || f->lastItems.empty() || f->px.size() != (size_t)f->w * f->h;
+    if (whole) boxes.push_back({0, 0, f->w, f->h});
+    else {
+        Render::changed_boxes(f->lastItems, f->curItems, f->texDirty, boxes);
+        for (auto& b : boxes) { b[0] = std::max(0, b[0]); b[1] = std::max(0, b[1]); b[2] = std::min(f->w, b[2]); b[3] = std::min(f->h, b[3]); }
+        boxes.erase(std::remove_if(boxes.begin(), boxes.end(), [](const Render::Box& b) { return b[2] <= b[0] || b[3] <= b[1]; }), boxes.end());
+        Render::merge_boxes(boxes, 8);
+    }
+    f->texDirty.clear();
+    f->last.swap(f->cur); f->lastItems.swap(f->curItems); f->force = false;
+    if (boxes.empty()) return 0; // (nothing that shows)
     R->px = f->px.data(); R->mask = f->mask.data(); R->w = f->w; R->h = f->h;
-    R->raster(f->cur);
+    for (const auto& b : boxes) {
+        for (int y = b[1]; y < b[3]; y++) std::fill(f->px.begin() + (size_t)y * f->w + b[0], f->px.begin() + (size_t)y * f->w + b[2], 0u);
+        R->raster(f->last, f->lastItems, b[0], b[1], b[2], b[3]);
+    }
     R->px = nullptr; R->mask = nullptr;
+    // the image the frame goes to: the boxes only, if the last frame went there; else all of it
+    if (dst != f->lastDst || dw != f->lastDw || dh != f->lastDh) boxes.assign(1, {0, 0, f->w, f->h});
+    f->lastDst = dst; f->lastDw = dw; f->lastDh = dh;
+    Render::Box u = boxes[0];
+    for (const auto& b : boxes) u = Render::join(u, b);
+    f->dirty[0] = u[0]; f->dirty[1] = u[1]; f->dirty[2] = u[2] - u[0]; f->dirty[3] = u[3] - u[1];
+    f->pending.insert(f->pending.end(), boxes.begin(), boxes.end());
+    Render::merge_boxes(f->pending, 16);
     if (dst) { // to QB64's layout: 0xAARRGGBB, straight alpha
         uint32_t* out = (uint32_t*)dst;
-        int cw = std::min(dw, f->w), ch = std::min(dh, f->h);
-        for (int y = 0; y < ch; y++) {
-            const uint32_t* s = &f->px[(size_t)y * f->w];
-            uint32_t* d = &out[(size_t)y * dw];
-            for (int x = 0; x < cw; x++) {
-                uint32_t p = s[x]; uint32_t a = p >> 24;
-                if (a == 255 || a == 0) { d[x] = p; continue; }
-                uint32_t r = ((p >> 16) & 255) * 255 / a, g = ((p >> 8) & 255) * 255 / a, b = (p & 255) * 255 / a;
-                d[x] = (a << 24) | (std::min(r, 255u) << 16) | (std::min(g, 255u) << 8) | std::min(b, 255u);
+        for (const auto& b : boxes) {
+            int cw = std::min({dw, f->w, b[2]}), ch = std::min({dh, f->h, b[3]});
+            for (int y = b[1]; y < ch; y++) {
+                const uint32_t* s = &f->px[(size_t)y * f->w];
+                uint32_t* d = &out[(size_t)y * dw];
+                for (int x = b[0]; x < cw; x++) {
+                    uint32_t p = s[x]; uint32_t a = p >> 24;
+                    if (a == 255 || a == 0) { d[x] = p; continue; }
+                    uint32_t r = ((p >> 16) & 255) * 255 / a, g = ((p >> 8) & 255) * 255 / a, bl = (p & 255) * 255 / a;
+                    d[x] = (a << 24) | (std::min(r, 255u) << 16) | (std::min(g, 255u) << 8) | std::min(bl, 255u);
+                }
             }
         }
     }
-    f->last.swap(f->cur);
-    f->force = false;
     return 1;
 }
+// the part of the form the last frame drawn changed, all its boxes in one (what 0 x, 1 y,
+// 2 w, 3 h)
+int32_t uxr_form_dirty(int32_t id, int32_t what) { Form* f = form(id); return f && what >= 0 && what <= 3 ? f->dirty[what] : 0; }
+// what the frames drawn since uxr_form_pending_clear changed: a few boxes (n = -1: how many;
+// what 0 x, 1 y, 2 w, 3 h). A program copies just those to the screen.
+int32_t uxr_form_pending(int32_t id, int32_t n, int32_t what) {
+    Form* f = form(id); if (!f) return 0;
+    if (n < 0) return (int32_t)f->pending.size();
+    if (n >= (int32_t)f->pending.size() || what < 0 || what > 3) return 0;
+    const auto& b = f->pending[n];
+    return what == 0 ? b[0] : what == 1 ? b[1] : what == 2 ? b[2] - b[0] : b[3] - b[1];
+}
+void uxr_form_pending_clear(int32_t id) { if (Form* f = form(id)) f->pending.clear(); }
 // an element by id, else the first a CSS selector matches ("" = the document)
 static Rml::Element* find_el(Form* f, const char* eid) {
     if (!eid || !*eid) return f->doc;
@@ -826,6 +993,7 @@ const char* uxr_form_el_props(int32_t id, int32_t n, int32_t every) {
             kind = (dv && dv->ToString() == val) ? "D" : "C";
         }
         if (kind == "D" && !every) continue;
+        if (p->unit == Rml::Unit::DP && val.size() > 2) val.replace(val.size() - 2, 2, "px"); // (as the form wrote it: dp is the scale's)
         rows.push_back(nm + "\t" + val + "\t" + kind);
     }
     std::sort(rows.begin(), rows.end());
@@ -838,7 +1006,7 @@ const char* uxr_form_el_props(int32_t id, int32_t n, int32_t every) {
 int32_t uxr_form_el_set(int32_t id, int32_t n, const char* name, const char* value) {
     Form* f = form(id); Rml::Element* e = f ? el_nth(f, n) : nullptr; if (!e || !name || !*name) return 0;
     bool ok = true;
-    if (!value || !*value) e->RemoveProperty(name); else ok = e->SetProperty(name, value);
+    if (!value || !*value) e->RemoveProperty(name); else ok = e->SetProperty(name, css_px_to_dp(value));
     f->force = true;
     return ok ? 1 : 0;
 }
@@ -893,6 +1061,20 @@ void uxr_font_add(const char* family, int32_t style, int32_t weight, int32_t siz
 }
 int32_t uxr_fonts(void) { return F ? (int32_t)F->faces.size() : 0; }
 
+// every form's scale: its lengths (written in px, kept as dp) times s. The fonts are asked for
+// again at their new sizes; the forms lay out again on their next update.
+void uxr_set_scale(float s) {
+    if (!(s > 0)) s = 1;
+    s = std::clamp(s, 0.25f, 8.f);
+    if (s == ui_scale) return;
+    ui_scale = s;
+    if (!ready) return;
+    F->faces.clear(); // (a built-in font's faces were drawn at the old scale)
+    fonts_changed = true;
+    for (auto& g : forms) if (g) { g->ctx->SetDensityIndependentPixelRatio(s); g->force = true; }
+}
+float uxr_scale(void) { return ui_scale; }
+
 static HostImage host_image_of(intptr_t pixels, int32_t w, int32_t h) { // QB64's 0xAARRGGBB -> premultiplied RGBA
     HostImage im{w, h, std::vector<uint8_t>((size_t)w * h * 4)};
     const uint32_t* s = (const uint32_t*)pixels;
@@ -919,8 +1101,10 @@ void uxr_canvas_set(const char* name, intptr_t pixels, int32_t w, int32_t h) {
     if (fresh) { images_changed = true; return; } // (its element asked for it and got nothing / another size)
     if (!R) return;
     for (auto& [tid, ts] : R->tex_src)
-        if (ts == src) { auto t = R->texs.find(tid); if (t != R->texs.end() && t->second->w == w && t->second->h == h) t->second->rgba = im.rgba; }
-    for (auto& g : forms) if (g) g->force = true;
+        if (ts == src) {
+            auto t = R->texs.find(tid);
+            if (t != R->texs.end() && t->second->w == w && t->second->h == h) { t->second->rgba = im.rgba; for (auto& g : forms) if (g) g->texDirty.insert(tid); }
+        }
 }
 
 } // extern "C"

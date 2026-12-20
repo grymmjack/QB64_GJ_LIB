@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>LOGIC</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+What needs no program: show-if / enable-if, {expressions} in text, attributes and styles, on-click /
+on-change statements, hidden values. BASIC-flavoured: = <> < > AND OR NOT MOD \ IIF() UCASE$() LEN()
+... (docs/SUPPORT.md section 6).
+-->
+<form id="LOGIC" title="LOGIC">
+  <h2>SHOW-IF, ENABLE-IF</h2>
+  <div class="row"><label>SHAPE</label><select name="SHAPE"><option>RECT</option><option>CIRCLE</option></select></div>
+  <div class="row" show-if="SHAPE = 'RECT'"><label>WIDTH</label><input type="number" name="SHAPEW" min="1" max="99" value="20"><label>HEIGHT</label><input type="number" name="SHAPEH" min="1" max="99" value="10"></div>
+  <div class="row" show-if="SHAPE = 'CIRCLE'"><label>RADIUS</label><input type="number" name="SHAPER" min="1" max="99" value="8"></div>
+  <p>AREA: {IIF(SHAPE = "RECT", SHAPEW * SHAPEH, INT(3.14159 * SHAPER * SHAPER))}</p>
+  <h2>IN ATTRIBUTES AND STYLES</h2>
+  <div class="row"><label>HOW MANY</label><input type="range" name="MANY" min="0" max="10" value="4"><output>{MANY} {IIF(MANY = 1, "SPRITE", "SPRITES")}</output></div>
+  <div style="height: 12px; background-color: #e08a2c; width: {MANY * 40}px"></div>
+  <h2>STATEMENTS</h2>
+  <div class="row"><button on-click="MANY = MIN(MANY + 1, 10)">MORE</button><button on-click="MANY = MAX(MANY - 1, 0)">LESS</button><button on-click="SHAPE = 'CIRCLE': SHAPER = 5">SMALL CIRCLE</button></div>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

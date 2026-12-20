@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>SPINNER</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+A number by typing or stepping: <input type="number" min max step value>. The arrows beside it
+(held: again and again), Up / Down, Shift for ten steps. INPUT while typing, CHANGE when it is
+done; what is typed past min / max is brought back inside.
+-->
+<form id="SPINNER" title="SPINNER">
+  <h2>PLAIN</h2>
+  <div class="row"><label>COPIES</label><input type="number" name="COPIES" min="1" max="99" value="7"></div>
+  <h2>STEPS</h2>
+  <div class="row"><label>OPACITY %</label><input type="number" name="OPACITY" min="0" max="100" step="5" value="80"></div>
+  <div class="row"><label>LINE HEIGHT</label><input type="number" name="LINEHEIGHT" min="0.5" max="3" step="0.1" value="1.2"></div>
+  <h2>A PAIR</h2>
+  <div class="row"><label>SIZE</label><input type="number" name="PICW" min="1" max="4096" value="320"><span>X</span><input type="number" name="PICH" min="1" max="4096" value="200"><span>= {PICW * PICH} PX</span></div>
+  <h2>DISABLED</h2>
+  <div class="row"><label>DPI</label><input type="number" name="DPI" value="72" disabled></div>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

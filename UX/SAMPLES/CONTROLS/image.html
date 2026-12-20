@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>IMAGE</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+A picture: <img src>. A file beside the form (PNG, JPG, BMP, GIF, TGA), sized by width / height
+or CSS. image-rendering: pixelated keeps pixel art sharp (the default). No value, no events.
+-->
+<form id="IMAGE" title="IMAGE">
+  <h2>AS IT IS, AND SCALED</h2>
+  <div class="row"><img src="../checker.png" alt="CHECKER"><img src="../checker.png" width="64" height="64" alt="CHECKER, 64 X 64"><img src="../checker.png" width="128" height="32" alt="CHECKER, STRETCHED"></div>
+  <h2>WITH A BORDER, DIMMED</h2>
+  <div class="row"><img src="../checker.png" width="64" height="64" style="border: 2px solid #e08a2c"><img src="../checker.png" width="64" height="64" style="opacity: 0.3"></div>
+  <h2>AS A BUTTON</h2>
+  <div class="row"><button name="PICBUTTON"><img src="../checker.png" width="32" height="32"></button><span class="note">A BUTTON MAY HOLD ANYTHING.</span></div>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

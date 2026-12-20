@@ -486,6 +486,8 @@ _FREEIMAGE pic
 DIM bd AS STRING, ff AS INTEGER
 bd = _CWD$: IF RIGHT$(bd, 1) = "/" OR RIGHT$(bd, 1) = "\" THEN bd = LEFT$(bd, LEN(bd) - 1)
 bd = bd + "/ux-brtest" ' (a scratch folder where the test runs)
+FOR ff = 1 TO LEN(bd): IF MID$(bd, ff, 1) = "\" THEN MID$(bd, ff, 1) = "/"
+NEXT ' (a BROWSER's paths have / on Windows too)
 IF _DIREXISTS(bd) = 0 THEN MKDIR bd
 IF _DIREXISTS(bd + "/sub") = 0 THEN MKDIR bd + "/sub"
 pic = _NEWIMAGE(128, 64, 32)

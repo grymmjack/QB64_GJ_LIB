@@ -1,7 +1,16 @@
 $INCLUDEONCE
+' ============================================================================
 ' UX-INSPECT: devtools for a form (see UX-INSPECT.BI).
+'
+' (c) 2026 grymmjack — MIT License
+' ============================================================================
 
-' inspect form target: the inspector's form is made at the next UXI_tick (or now)
+
+''
+' Inspect a form: makes the inspector's own form, UXI.frm.
+'
+' @param LONG target the form's handle
+'
 SUB UXI_open (target AS LONG)
     UXI_close
     UXI.target = target: UXI.sel = 0: UXI.every = 0: UXI.status = ""
@@ -9,6 +18,10 @@ SUB UXI_open (target AS LONG)
     UXI_make
 END SUB
 
+
+''
+' Free the inspector's form.
+'
 SUB UXI_close
     DIM keep AS LONG
     IF UXI.frm > 0 THEN
@@ -19,7 +32,14 @@ SUB UXI_close
     UXI.frm = 0: UXI.want = 0
 END SUB
 
-' field i (1-based) of a TAB-separated line
+
+''
+' A field of a TAB-separated line.
+'
+' @param STRING ln the line
+' @param INTEGER i which one, from 1
+' @return STRING the field ("" = none)
+'
 FUNCTION UXI_field$ (ln AS STRING, i AS INTEGER)
     DIM p AS LONG, e AS LONG, n AS INTEGER
     p = 1
@@ -31,7 +51,14 @@ FUNCTION UXI_field$ (ln AS STRING, i AS INTEGER)
     UXI_field$ = MID$(ln, p, e - p)
 END FUNCTION
 
-' line n of a text of lines ("" = none)
+
+''
+' A line of a text.
+'
+' @param STRING t the text
+' @param LONG n which one, from 1
+' @return STRING the line ("" = none)
+'
 FUNCTION UXI_line$ (t AS STRING, n AS LONG)
     DIM p AS LONG, e AS LONG, i AS LONG
     p = 1
@@ -44,6 +71,13 @@ FUNCTION UXI_line$ (t AS STRING, n AS LONG)
     UXI_line$ = MID$(t, p, e - p)
 END FUNCTION
 
+
+''
+' Text as HTML: & < > and quotes escaped.
+'
+' @param STRING s the text
+' @return STRING the HTML
+'
 FUNCTION UXI_esc$ (s AS STRING)
     DIM r AS STRING, i AS LONG, c AS STRING
     FOR i = 1 TO LEN(s)
@@ -60,7 +94,17 @@ FUNCTION UXI_esc$ (s AS STRING)
     UXI_esc$ = r
 END FUNCTION
 
-' element n's box in target px; FALSE = no such element
+
+''
+' Where an element is, for an outline over the target.
+'
+' @param LONG n its number in UX_tree$
+' @param LONG x set to its left, target px
+' @param LONG y set to its top
+' @param LONG w set to its width
+' @param LONG h set to its height
+' @return INTEGER FALSE = no such element
+'
 FUNCTION UXI_box% (n AS LONG, x AS LONG, y AS LONG, w AS LONG, h AS LONG)
     DIM ln AS STRING
     IF n < 1 THEN EXIT FUNCTION
@@ -71,13 +115,26 @@ FUNCTION UXI_box% (n AS LONG, x AS LONG, y AS LONG, w AS LONG, h AS LONG)
     UXI_box% = -1
 END FUNCTION
 
-' element n's label (tag#id.class[name=]); "" = none
+
+''
+' An element's label.
+'
+' @param LONG n its number in UX_tree$
+' @return STRING tag#id.class[name=] ("" = none)
+'
 FUNCTION UXI_label$ (n AS LONG)
     IF n >= 1 THEN UXI_label$ = UXI_field$(UXI_line$(UXI.tree, n), 3)
 END FUNCTION
 
-' the target's element under its point x, y (0 = none): the deepest visible one whose box
-' holds it (the last in the depth-first list) - from the tree, so what the list shows
+
+''
+' The element under a point of the target: the deepest visible one, from the tree the list
+' shows. For an outline under the mouse.
+'
+' @param LONG x in target px
+' @param LONG y in target px
+' @return LONG its number (0 = none)
+'
 FUNCTION UXI_at& (x AS LONG, y AS LONG)
     DIM n AS LONG, ln AS STRING, bx AS LONG, by AS LONG, r AS LONG
     n = 0
@@ -92,20 +149,38 @@ FUNCTION UXI_at& (x AS LONG, y AS LONG)
     UXI_at& = r
 END FUNCTION
 
+
+''
+' Pick the element under a point of the target: the list and the styles follow.
+'
+' @param LONG x in target px
+' @param LONG y in target px
+'
 SUB UXI_pick (x AS LONG, y AS LONG)
     DIM n AS LONG
     n = UXI_at&(x, y)
     IF n > 0 _ANDALSO n <> UXI.sel THEN UXI.sel = n: UXI.want = -1
 END SUB
 
-' a tree row's indent: two spaces a level (spaces the markup keeps)
+
+''
+' A tree row's indent: two spaces a level, which the markup keeps.
+'
+' @param INTEGER d the level
+' @return STRING the markup
+'
 FUNCTION UXI_indent$ (d AS INTEGER)
     DIM r AS STRING, i AS INTEGER
     FOR i = 1 TO d * 2: r = r + "&nbsp;": NEXT i
     UXI_indent$ = r
 END FUNCTION
 
-' the inspector's form, made from the target as it is now
+
+''
+' The inspector's form, made from the target as it is now.
+'
+' @return STRING the HTML
+'
 FUNCTION UXI_html$
     DIM h AS STRING, t AS STRING, ln AS STRING, n AS LONG, d AS INTEGER, k AS STRING
     h = "<style>form { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 4px; }" + _
@@ -150,7 +225,10 @@ FUNCTION UXI_html$
     UXI_html$ = h
 END FUNCTION
 
-' (re)make the inspector's form, keeping its fields and which one had the keyboard
+
+''
+' Make the inspector's form again, keeping its fields and which one had the keyboard.
+'
 SUB UXI_make
     DIM keep AS LONG, pn AS STRING, pv AS STRING, fo AS STRING, oldDest AS LONG
     DIM x AS LONG, y AS LONG, w AS LONG, h AS LONG, b AS STRING
@@ -188,8 +266,12 @@ SUB UXI_make
     IF keep > 0 _ANDALSO keep <> UXI.frm THEN UX_use keep
 END SUB
 
-' set the NAME field's property to the VALUE field's on the picked element (takeAway: take away
-' what was set on it - its style sheet's value comes back)
+
+''
+' Set the NAME field's property to the VALUE field's on the picked element.
+'
+' @param INTEGER takeAway TRUE: take away what was set on it, its style sheet's value comes back
+'
 SUB UXI_apply (takeAway AS INTEGER)
     DIM keep AS LONG, pn AS STRING, pv AS STRING, ok AS INTEGER
     IF UXI.frm <= 0 _ORELSE UXI.target <= 0 THEN EXIT SUB
@@ -216,7 +298,13 @@ SUB UXI_apply (takeAway AS INTEGER)
     IF keep > 0 THEN UX_use keep
 END SUB
 
-' Enter in the NAME / VALUE fields = SET; TRUE = the key was the inspector's
+
+''
+' Enter in the NAME / VALUE fields = SET. Call it before UX_key%.
+'
+' @param LONG k a _KEYHIT value
+' @return INTEGER TRUE = the key was the inspector's
+'
 FUNCTION UXI_key% (k AS LONG)
     DIM keep AS LONG, fo AS STRING
     IF UXI.frm <= 0 _ORELSE k <> 13 THEN EXIT FUNCTION
@@ -227,8 +315,11 @@ FUNCTION UXI_key% (k AS LONG)
     IF fo = "PNAME" _ORELSE fo = "PVAL" THEN UXI_apply 0: UXI_key% = -1
 END FUNCTION
 
-' each frame: the inspector's events; the target changed (its tree, the picked element's
-' styles) or a pick -> the inspector's form again
+
+''
+' Once per frame: the inspector's events, and its form again when the target changed or
+' another element was picked.
+'
 SUB UXI_tick
     DIM keep AS LONG, kind AS INTEGER, tg AS STRING, v AS STRING, ln AS STRING, n AS LONG
     IF UXI.target <= 0 THEN EXIT SUB
@@ -268,3 +359,4 @@ SUB UXI_tick
     IF keep > 0 THEN UX_use keep
     IF UXI.want THEN UXI_make
 END SUB
+

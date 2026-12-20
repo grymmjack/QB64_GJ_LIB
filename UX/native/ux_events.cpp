@@ -35,7 +35,7 @@ std::string ux_model_default_text(int id, const std::string& name, bool* found);
 void ux_model_reset(int id);
 bool ux_model_form_set(int id, const std::string& name, const std::string& v); // the form set it (a LIST): a change
 
-enum { EV_CHANGE = 1, EV_INPUT, EV_CLICK, EV_SUBMIT, EV_CANCEL, EV_FOCUS, EV_OPEN, EV_CLOSE, EV_CANVAS, EV_ACTION, EV_RESET, EV_STATUS, EV_SOUND, EV_ASK, EV_PICK, EV_BROWSE, EV_KEYNAME };
+enum { EV_CHANGE = 1, EV_INPUT, EV_CLICK, EV_SUBMIT, EV_CANCEL, EV_FOCUS, EV_OPEN, EV_CLOSE, EV_CANVAS, EV_ACTION, EV_RESET, EV_STATUS, EV_SOUND, EV_ASK, EV_PICK, EV_BROWSE, EV_KEYNAME, EV_HOVER };
 
 struct Event { int kind = 0; std::string target, value, bound, label, detail; int x = 0, y = 0, button = 0; };
 // bound: the value binding; its value is read when the program takes the event, because this
@@ -52,6 +52,7 @@ struct Events {
     int result = 0;                     // 1 submitted, 2 cancelled, 3 closed
     std::string status;                 // the status text last sent
     Rml::ObserverPtr<Rml::Element> asking; // the control an ASK is for (uxr_form_answer)
+    Rml::ObserverPtr<Rml::Element> hov;    // the hover element (data-hover) the mouse is over: HOVER ENTER / LEAVE
     Rml::ObserverPtr<Rml::Element> last;   // the value keys' double-click: the last press's control,
     bool last_beside = false;              // on its value?, when, where (a slider stops RmlUi's own
     double last_t = 0; float last_x = 0, last_y = 0; // dblclick: its track takes the press)
@@ -360,7 +361,7 @@ static bool within_class(Rml::Element* e, Rml::Element* stop, const char* cls) {
 static Rml::Element* backdrop_of(Events* E, Rml::Element* w) {
     if (!E->doc) return nullptr;
     Rml::ElementList bs; E->doc->QuerySelectorAll(bs, "div.ux-backdrop");
-    for (Rml::Element* b : bs) if (attr(b, "data-for-win") == w->GetId()) return b;
+    for (Rml::Element* b : bs) if (attr(b, "data-backdrop") == w->GetId()) return b;
     return nullptr;
 }
 static void win_raise(Events* E, Rml::Element* w) {
@@ -403,7 +404,8 @@ static void win_put(Events* E, Rml::Element* w, float l, float t) {
     float wd = w->GetBox().GetSize(Rml::BoxArea::Border).x;
     Rml::Vector2f po(0, 0); // (left / top are its offset parent's: kept in the form's own px)
     if (Rml::Element* op = w->GetOffsetParent()) po = op->GetAbsoluteOffset(Rml::BoxArea::Padding);
-    l = std::clamp(l, std::min(40.f - wd, 0.f) - po.x, std::max(0.f, (float)d.x - 40.f) - po.x);
+    const float keep = 40.f * ui_scale;
+    l = std::clamp(l, std::min(keep - wd, 0.f) - po.x, std::max(0.f, (float)d.x - keep) - po.x);
     t = std::clamp(t, -po.y, std::max(0.f, (float)d.y - bar_h(w)) - po.y);
     std::string L = std::to_string((int)std::lround(l)) + "px", T = std::to_string((int)std::lround(t)) + "px";
     if (attr(w, "data-at") != L + " " + T) { w->SetProperty("left", L); w->SetProperty("top", T); w->SetAttribute("data-at", L + " " + T); }
@@ -411,9 +413,9 @@ static void win_put(Events* E, Rml::Element* w, float l, float t) {
 static int win_edges(Rml::Element* w, float mx, float my) { // the edges under the mouse (resizable ones)
     if (!w->HasAttribute("data-resizable")) return 0;
     Rml::Vector2f o = w->GetAbsoluteOffset(Rml::BoxArea::Border), sz = w->GetBox().GetSize(Rml::BoxArea::Border);
-    int m = 0;
-    if (mx < o.x + 5) m |= 2; else if (mx > o.x + sz.x - 6) m |= 4;
-    if (!w->IsClassSet("ux-min")) { if (my < o.y + 3) m |= 8; else if (my > o.y + sz.y - 6) m |= 16; }
+    int m = 0; const float k = ui_scale;
+    if (mx < o.x + 5 * k) m |= 2; else if (mx > o.x + sz.x - 6 * k) m |= 4;
+    if (!w->IsClassSet("ux-min")) { if (my < o.y + 3 * k) m |= 8; else if (my > o.y + sz.y - 6 * k) m |= 16; }
     return m;
 }
 static const char* edge_cursor(int m) {
@@ -460,8 +462,8 @@ static void windows_place(Events* E) {
         if (sz.x <= 0 || d.x <= 0) continue;
         Rml::Vector2f po(0, 0);
         if (Rml::Element* op = w->GetOffsetParent()) po = op->GetAbsoluteOffset(Rml::BoxArea::Padding);
-        float l = w->HasAttribute("data-x") ? (float)std::atof(attr(w, "data-x").c_str()) : std::floor((d.x - sz.x) / 2);
-        float tp = w->HasAttribute("data-y") ? (float)std::atof(attr(w, "data-y").c_str()) : std::floor((d.y - sz.y) / 2);
+        float l = w->HasAttribute("data-x") ? std::floor((float)std::atof(attr(w, "data-x").c_str()) * ui_scale) : std::floor((d.x - sz.x) / 2);
+        float tp = w->HasAttribute("data-y") ? std::floor((float)std::atof(attr(w, "data-y").c_str()) * ui_scale) : std::floor((d.y - sz.y) / 2);
         win_put(E, w, l - po.x, std::max(0.f, tp) - po.y);
         w->SetAttribute("data-placed", "1");
         w->SetClass("ux-unplaced", false);
@@ -567,6 +569,7 @@ static void browser_fill(int id, Rml::Element* b) {
     if (!b->HasAttribute("data-filled")) { // the first time: a relative path= is from the form's folder
         Rml::ElementDocument* d = b->GetOwnerDocument();
         std::string url = d ? d->GetSourceURL() : "";
+        if (url.size() > 1 && url[1] == '|') url[1] = ':'; // (a drive, as RmlUi keeps it: doc_url)
         path = norm_path(path.empty() ? "." : path, url.empty() ? "" : std::filesystem::path(url).parent_path().generic_string());
     } else path = norm_path(path);
     if (!is_dir(path)) { std::error_code ec; path = norm_path(std::filesystem::current_path(ec).generic_string()); } // (none / gone: here)
@@ -574,7 +577,7 @@ static void browser_fill(int id, Rml::Element* b) {
     std::string view = attr(b, "data-view"), sort = attr(b, "data-sort"), accept = attr(b, "data-accept");
     int thumb = std::clamp(std::atoi(attr(b, "data-thumb").c_str()), 16, 512);
     bool hidden = b->HasAttribute("data-hidden");
-    std::string key = path + "\n" + accept + "\n" + view + "\n" + sort + "\n" + std::to_string(thumb) + (hidden ? "h" : "") + "\n" + attr(b, "data-serial");
+    std::string key = path + "\n" + accept + "\n" + view + "\n" + sort + "\n" + std::to_string(thumb) + "@" + std::to_string(ui_scale) + (hidden ? "h" : "") + "\n" + attr(b, "data-serial");
     if (attr(b, "data-filled") == key) return;
     b->SetAttribute("data-filled", key);
     Rml::Element* files = browser_part(b, "ux-br-files");
@@ -669,15 +672,15 @@ static void browser_fill(int id, Rml::Element* b) {
         hd->SetClass("ux-br-shown", view == "details");
     }
     // the files
-    std::string rml, th = std::to_string(thumb);
+    std::string rml, th = std::to_string(thumb), thPx = std::to_string((int)std::lround(thumb * ui_scale)); // (the picture made at its size on screen)
     bool thumbs = view == "thumbs";
     auto row = [&](const std::string& p, const std::string& label, bool dir, const Item* m) {
         std::string cls = std::string("ux-opt ux-br-item") + (dir ? " ux-br-dir" : "") + (thumbs ? " ux-br-tile" : "");
-        rml += "<div class=\"" + cls + "\" data-opt=\"" + esc_rml(p) + "\"" + (thumbs ? " style=\"width: " + th + "px;\"" : "") + ">";
+        rml += "<div class=\"" + cls + "\" data-opt=\"" + esc_rml(p) + "\"" + (thumbs ? " style=\"width: " + th + "dp;\"" : "") + ">";
         const std::string icon = "<span class=\"ux-br-mark\"></span>"; // a folder (filled) / a file (outlined): boxes, not glyphs - any font draws them
         if (thumbs) {
-            rml += "<div class=\"ux-br-pic\" style=\"width: " + th + "px; height: " + th + "px;\">";
-            if (m && !dir && is_picture(m->ext)) rml += "<img src=\"ux-thumb:" + th + ":" + esc_rml(p) + "\"/>";
+            rml += "<div class=\"ux-br-pic\" style=\"width: " + th + "dp; height: " + th + "dp;\">";
+            if (m && !dir && is_picture(m->ext)) rml += "<img src=\"ux-thumb:" + thPx + ":" + esc_rml(p) + "\"/>";
             else rml += "<span class=\"ux-br-icon\">" + icon + "</span>";
             rml += "</div><div class=\"ux-br-name\">" + esc_rml(label) + "</div>";
         } else {
@@ -1453,6 +1456,18 @@ void ux_events_hover(int id, Rml::Element* hover, float mx, float my, int button
     auto it = all.find(id);
     if (it == all.end()) return;
     Events* E = it->second.get();
+    // HOVER: the nearest element marked hover= the mouse is over - ENTER when it comes in,
+    // LEAVE when it goes (to another, to none, off the form)
+    {
+        Rml::Element* h = nullptr;
+        for (Rml::Element* e = hover; e && e != E->doc; e = e->GetParentNode()) if (e->HasAttribute("data-hover")) { h = e; break; }
+        Rml::Element* was = E->hov.get();
+        if (h != was) {
+            if (was) { Event x; x.kind = EV_HOVER; x.target = target_of(was); x.value = "LEAVE"; x.x = (int)mx; x.y = (int)my; E->queue.push_back(x); }
+            if (h) { Event x; x.kind = EV_HOVER; x.target = target_of(h); x.value = "ENTER"; x.x = (int)mx; x.y = (int)my; E->queue.push_back(x); }
+            E->hov = h ? h->GetObserverPtr() : Rml::ObserverPtr<Rml::Element>();
+        }
+    }
     // tooltips (title=): the nearest element with one; a bubble after a moment (ux_events_tick)
     Rml::Element* t = nullptr;
     for (Rml::Element* e = hover; e && e != E->doc; e = e->GetParentNode()) {
@@ -1567,15 +1582,15 @@ void ux_events_tick(int id) {
         Rml::ElementPtr b = E->doc->CreateElement("div");
         b->SetClass("ux-tip", true);
         b->SetInnerRML(rml);
-        b->SetProperty("left", std::to_string((int)E->tip_x + 12) + "px");
-        b->SetProperty("top", std::to_string((int)E->tip_y + 18) + "px");
+        b->SetProperty("left", std::to_string((int)(E->tip_x + 12 * ui_scale)) + "px");
+        b->SetProperty("top", std::to_string((int)(E->tip_y + 18 * ui_scale)) + "px");
         E->tip = E->doc->AppendChild(std::move(b))->GetObserverPtr();
     }
     if (Rml::Element* b = E->tip.get()) { // kept in the form (its size is known after a layout)
         Rml::Vector2f sz = b->GetBox().GetSize(Rml::BoxArea::Border);
         Rml::Vector2i dim = E->doc->GetContext() ? E->doc->GetContext()->GetDimensions() : Rml::Vector2i(0, 0);
         if (sz.x > 0 && dim.x > 0) {
-            int bx = (int)E->tip_x + 12, by = (int)E->tip_y + 18;
+            int bx = (int)(E->tip_x + 12 * ui_scale), by = (int)(E->tip_y + 18 * ui_scale);
             if (bx + sz.x > dim.x - 2) bx = std::max(2, dim.x - 2 - (int)sz.x);
             if (by + sz.y > dim.y - 2) by = std::max(2, (int)E->tip_y - 4 - (int)sz.y);
             std::string L = std::to_string(bx) + "px", T = std::to_string(by) + "px";
@@ -1886,7 +1901,7 @@ const char* uxr_form_random_values(int32_t id, double amount, int32_t seed) {
             bool range = ty == "range";
             double lo = num_attr(e, "min", range ? 0 : cur - 10), hi = num_attr(e, "max", range ? 100 : cur + 10);
             if (lo > hi) std::swap(lo, hi);
-            double v = cur + amount * (lo + U(rng) * (hi - lo) - cur), st = num_attr(e, "step", range ? 1 : 0);
+            double v = cur + amount * (lo + U(rng) * (hi - lo) - cur), st = num_attr(e, "step", 1);
             if (st > 0) v = lo + std::round((v - lo) / st) * st;
             add(b, num_txt(std::min(hi, std::max(lo, v))));
         } else if (e->IsClassSet("ux-color-field") || e->IsClassSet("ux-color")) {

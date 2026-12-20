@@ -104,11 +104,18 @@ f = UX_load_string%("<form id='RUNME' title='PICK ONE'><p>HELLO</p><button type=
 uxr_run_wrap 0
 settle: settle
 check "the form in a modal window: shown, centred, its title", UX_box&("#UXRUN", 4) = 1 AND UX_box&("div.ux-backdrop", 4) = 1 AND ABS(UX_box&("#UXRUN", 0) - (480 - UX_box&("#UXRUN", 2)) \ 2) <= 1 AND INSTR(UX_text$("#UXRUN .ux-win-title"), "PICK ONE") > 0, UX_text$("#UXRUN .ux-win-title")
+_SOURCE UX_image&
+check "the screen behind it shows: dimmed at the corner, the window itself solid", _ALPHA32(POINT(2, 2)) > 0 AND _ALPHA32(POINT(2, 2)) < 200 AND _ALPHA32(POINT(UX_box&("#UXRUN", 0) + 5, UX_box&("#UXRUN", 1) + 5)) = 255, STR$(_ALPHA32(POINT(2, 2)))
 r = UX_key%(27): r = UX_key%(-27): settle
 check "Esc: CANCEL (the result 2), the window stays for UX_run% to end", UX_result% = UX_CANCEL, STR$(UX_result%)
 UX_free
 f = UX_load_string%("<form id='PLAIN'><p>X</p></form>"): settle
 check "the next form is not wrapped", UX_box&("#UXRUN", 4) = -1, ""
+UX_free
+
+' -- a dialog whose id is a value's name too: its backdrop is still there
+f = UX_load_string%("<form><dialog id='MODE' title='MODE' modal open><p>X</p></dialog><input type='text' name='MODE' value='A'></form>"): settle
+check "a value named as the dialog: its backdrop shows", UX_box&("div.ux-backdrop", 4) = 1, STR$(UX_box&("div.ux-backdrop", 4))
 UX_free
 
 _DEST _CONSOLE: PRINT: IF fails THEN PRINT fails; "FAILED" ELSE PRINT "ALL PASSED"

@@ -15,6 +15,9 @@
   --ux-accent-fg: #000000;
   --ux-danger: #c04040;
   --ux-selection: #e08a2c66;
+  --ux-good: #3cb371;         /* a <meter> in its good / fair / poor range */
+  --ux-fair: #e0b030;
+  --ux-poor: #d04848;
   --ux-radius: 0px;
   --ux-gap: 6px;
   --ux-row-height: 20px;
@@ -28,6 +31,9 @@ h1 { font-size: 2em; } h2 { font-size: 1.25em; } h3 { font-size: 1.1em; } h4 { f
 h1, h2, h3, h4 { margin: 8px 0 4px 0; font-weight: bold; }
 p { margin: 4px 0; }
 hr { border: 0; border-top: 1px solid var(--ux-border); margin: 6px 0; }
+ul, ol { margin: 4px 0; padding-left: 20px; } ol { padding-left: 28px; }
+li::marker { color: var(--ux-dim); }
+blockquote { margin: 4px 0; padding-left: 8px; border-left: 2px solid var(--ux-border); color: var(--ux-dim); }
 code, kbd { background: var(--ux-field); padding: 0 3px; }
 kbd { border: 1px solid var(--ux-border); }
 label { cursor: default; }
@@ -76,7 +82,7 @@ details > :not(summary) { margin-left: 12px; }
 
 /* tabs: <tabs><tab label="..."> */
 tabs { display: flex; flex-direction: column; min-height: 0; }
-tabs > .ux-tabbar { display: flex; border-bottom: 1px solid var(--ux-border); flex: 0 0 auto; }
+tabs > .ux-tabbar { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--ux-border); flex: 0 0 auto; }
 tabs > .ux-tabbar > button { border-bottom: 0; margin-right: 2px; }
 tabs > .ux-tabbar > button.ux-pressed { background: var(--ux-bg); color: var(--ux-fg); border-color: var(--ux-accent); }
 tab { display: none; flex: 1 1 auto; }

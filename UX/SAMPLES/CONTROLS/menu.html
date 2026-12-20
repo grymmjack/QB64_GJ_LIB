@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>MENU</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+A popup menu: <menu id> of <li>. menu="ID" on an element opens it on a click, contextmenu="ID"
+on a right-click; UX_menu opens one from the program. An item is a CLICK with its name (or an
+ACTION with action=); type="checkbox" / "radio" items are values.
+-->
+<form id="MENU" title="MENU">
+  <h2>A MENU BAR</h2>
+  <div class="row"><button menu="FILEMENU">FILE</button><button menu="VIEWMENU">VIEW</button></div>
+  <menu id="FILEMENU">
+    <li name="NEWFILE" shortcut="CTRL+N">NEW</li>
+    <li name="OPENFILE" shortcut="CTRL+O">OPEN...</li>
+    <menu label="RECENT"><li name="RECENT1">SUNSET.PNG</li><li name="RECENT2">HERO.PNG</li></menu>
+    <hr>
+    <li name="SAVEFILE" disabled>SAVE</li>
+  </menu>
+  <menu id="VIEWMENU">
+    <li type="checkbox" name="RULERS" checked>RULERS</li>
+    <li type="checkbox" name="GUIDES">GUIDES</li>
+    <hr>
+    <li type="radio" name="ZOOMTO" value="1" checked>1X</li>
+    <li type="radio" name="ZOOMTO" value="2">2X</li>
+    <li type="radio" name="ZOOMTO" value="4">4X</li>
+  </menu>
+  <p>RULERS = {RULERS}, GUIDES = {GUIDES}, ZOOM = {ZOOMTO}X</p>
+  <h2>A CONTEXT MENU</h2>
+  <div contextmenu="EDITMENU" style="height: 80px; border: 1px solid #4a4c55; padding: 8px;">RIGHT-CLICK IN HERE</div>
+  <menu id="EDITMENU"><li name="CUTIT" shortcut="CTRL+X">CUT</li><li name="COPYIT" shortcut="CTRL+C">COPY</li><li name="PASTEIT" shortcut="CTRL+V">PASTE</li></menu>
+  <p class="note">SHORTCUT= IS ONLY SHOWN: THE PROGRAM READS THE KEY ITSELF.</p>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

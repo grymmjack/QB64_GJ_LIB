@@ -27,6 +27,10 @@ r = UX_check$(_STARTDIR$ + "/source/missing.html")
 check "a missing file: UX_LAST_ERROR", r = "" AND INSTR(UX_LAST_ERROR, "cannot read") > 0, UX_LAST_ERROR
 fx = UX_check_fix$(".a { display:grid; gap: 4px } .b { display: inline-grid }")
 check "--fix: grids -> flex rows, marked", INSTR(fx, ".a { display: flex; flex-wrap: wrap /* ux-check --fix: was display: grid */; gap: 4px }") > 0 AND INSTR(fx, "was display: inline-grid") > 0, fx
+r = UX_check$(_STARTDIR$ + "/source/css.html")
+check "box-shadow / filter: RmlUi reads them, nothing draws them - said once", INSTR(r, "line 4: box-shadow is not drawn") > 0 AND INSTR(r, "line 5: filter is not drawn") > 0 AND INSTR(r, "<style>") = 0, r
+check "outline: what to use instead", INSTR(r, "line 6: outline is not supported: a border") > 0, r
+check ":root with variables, a CSS color name, rgba(): nothing", INSTR(r, "line 3:") = 0 AND INSTR(r, "line 7:") = 0 AND INSTR(r, "line 8:") = 0, r
 UX_shutdown
 
 PRINT: IF fails THEN PRINT fails; "FAILED" ELSE PRINT "ALL PASSED"

@@ -71,6 +71,25 @@ click "select"
 check "a click: the list is open", UX_drop_box&(3) >= 0, STR$(UX_drop_box&(1)) + STR$(UX_drop_box&(3))
 UX_size 120, 200: settle
 check "the form taller: the whole list", UX_drop_box&(3) >= 6 * 8, STR$(UX_drop_box&(3))
+DIM top AS LONG, under AS LONG, scr AS LONG, ly AS LONG, c AS _UNSIGNED LONG, r AS INTEGER
+top = UX_current%
+' -- UX_put_drop: a second form drawn after it, where the list is, covers the list; the list put
+'    again on top shows it, and UX_drop_hit% gives the mouse there to the first form
+under = UX_load_string%("<style>body { background-color: #ff00ff; }</style>")
+UX_size 120, 160: settle
+scr = _NEWIMAGE(120, 200, 32)
+UX_use top: r = UX_draw%: _PUTIMAGE (0, 0), UX_image&, scr
+UX_use under: r = UX_draw%: _PUTIMAGE (0, 40), UX_image&, scr
+UX_use top: ly = UX_drop_box&(1) + UX_drop_box&(3) - 4
+_SOURCE scr: c = POINT(10, ly): _SOURCE 0
+check "the form drawn after covers the list", c = _RGB32(255, 0, 255), HEX$(c)
+od = _DEST: _DEST scr: UX_put_drop 0, 0: _DEST od
+_SOURCE scr: c = POINT(10, ly): _SOURCE 0
+check "UX_put_drop: the list on top", c <> _RGB32(255, 0, 255), HEX$(c)
+check "UX_drop_hit%: on the list yes, beside it no", UX_drop_hit%(10, ly) _ANDALSO UX_drop_hit%(10, 199) = 0, STR$(ly)
+_FREEIMAGE scr
+UX_use under: UX_free
+UX_use top
 UX_drop_close: settle
 check "UX_drop_close: closed, ONE still", UX_drop_box&(3) = -1 AND UX_get$("S") = "1", UX_get$("S")
 UX_free

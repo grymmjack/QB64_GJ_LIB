@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>FIELDSET</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+A box round what belongs together: <fieldset> with a <legend>. disabled (or enable-if=) on it
+reaches every control inside. No value of its own.
+-->
+<form id="FIELDSET" title="FIELDSET">
+  <h2>A GROUP</h2>
+  <fieldset><legend>PEN</legend>
+    <div class="row"><label>WIDTH</label><input type="range" name="PENWIDTH" min="1" max="32" value="3"><output>{PENWIDTH}</output></div>
+    <label><input type="checkbox" name="PENROUND" checked> ROUND TIP</label>
+  </fieldset>
+  <h2>ALL ON OR OFF AT ONCE</h2>
+  <p><label><input type="checkbox" name="USEGRID" checked> USE A GRID</label></p>
+  <fieldset enable-if="USEGRID"><legend>GRID</legend>
+    <div class="row"><label>CELL</label><input type="number" name="GRIDCELL" min="1" max="256" value="16"></div>
+    <div class="row"><label>COLOR</label><input type="color" name="GRIDCOLOR" value="#404040"></div>
+  </fieldset>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

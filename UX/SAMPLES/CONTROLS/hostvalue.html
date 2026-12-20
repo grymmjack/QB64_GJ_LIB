@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>HOST VALUES</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+The program's own settings in a form: host-value="NAME" shows one and writes it back as it
+changes (UX_host_value$ / UX_host_value_set); {NAME} and var(--NAME) ask the program too
+(UX_host_var$). With the default host all of them are UX_let / UX_let_get$.
+-->
+<form id="HOSTVALUE" title="HOST VALUES">
+  <h2>BOUND TO THE PROGRAM'S SETTINGS</h2>
+  <div class="row"><label>VOLUME</label><input type="range" host-value="VOLUME" min="0" max="10"><span class="note">UX_LET "VOLUME", "8"</span></div>
+  <div class="row"><label>PLAYER</label><input type="text" host-value="PLAYER"></div>
+  <h2>THE PROGRAM'S COLOR</h2>
+  <p style="background-color: var(--brand, #336699); padding: 6px">VAR(--BRAND): THE FORM TAKES THE PROGRAM'S COLOR.</p>
+  <p class="note">NO UX_SET, NO UX_GET: THE SETTING IS ALWAYS CURRENT.</p>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

@@ -1,0 +1,20 @@
+/* UX theme: GREEN - A green phosphor terminal.
+   The --ux-* variables of the default look; UX_theme%("green") sets them for every form.
+   In a browser: <link rel="stylesheet" href="../THEMES/green.css"> after ux.css. */
+:root {
+    --ux-bg: #001408;  /* the form */
+    --ux-fg: #3dff7a;  /* text */
+    --ux-dim: #1f9a48;  /* hints, disabled */
+    --ux-field: #000c04;  /* inputs, lists */
+    --ux-border: #147a36;
+    --ux-button: #002a12;
+    --ux-button-hover: #003d1a;
+    --ux-accent: #3dff7a;  /* checks, sliders, focus, the selection */
+    --ux-accent-fg: #001408;  /* text on the accent */
+    --ux-danger: #c8ff3d;
+    --ux-selection: #3dff7a40;  /* selected text */
+    --ux-good: #3dff7a;  /* a <meter> in its good range */
+    --ux-fair: #a8ff3d;
+    --ux-poor: #ffd23d;
+    --ux-radius: 0px;  /* corners */
+}

@@ -484,8 +484,10 @@ struct Css {
                 std::string w = v.substr(i, e - i), hv;
                 if (e < v.size() && v[e] == '(') { out += w; i = e; continue; } // rgb( ... )
                 if (!known.count(lower(w))) {
-                    if (host_lookup(2, w, hv)) w = hv;
-                    else if (host_known(2, w)) report->push_back(where + ": colour " + w + " is not known");
+                    std::string css = css_color_name(lower(w));
+                    if (!css.empty()) w = css;
+                    else if (host_lookup(2, w, hv)) w = hv;
+                    else if (host_known(2, w)) report->push_back(where + ": color " + w + " is not known");
                 }
                 out += w; i = e; continue;
             }
@@ -511,8 +513,10 @@ struct Css {
             }
             v = out;
         }
-        if (takes_colour(p)) v = colours(v);
-        return p + ": " + v + ";";
+        if (const char* use = css_not_drawn(p, v); *use) { report->push_back(where + ": " + p + " is not drawn - " + use); return ""; }
+        if (takes_colour(p)) v = colours(css_color_functions(v));
+        else if (p == "decorator") v = css_color_functions(v);
+        return p + ": " + css_px_to_dp(v) + ";";
     }
     std::string block(const std::string& body) { // declarations
         std::string out; std::string cur; int lvl = 0;
@@ -553,8 +557,9 @@ struct Css {
             for (; e < s.size() && lvl; e++) { if (s[e] == '{') lvl++; else if (s[e] == '}') lvl--; }
             std::string body = s.substr(ob + 1, e - ob - 2);
             i = e;
-            if (sel.rfind("@media", 0) == 0) { std::string inner = sheet(body); if (!inner.empty()) out += sel + " {\n" + inner + "}\n"; continue; }
-            if (sel.rfind("@keyframes", 0) == 0 || sel.rfind("@font-face", 0) == 0) { out += sel + " {" + body + "}\n"; continue; }
+            if (sel.rfind("@media", 0) == 0) { std::string inner = sheet(body); if (!inner.empty()) out += css_px_to_dp(sel) + " {\n" + inner + "}\n"; continue; }
+            if (sel.rfind("@keyframes", 0) == 0) { out += sel + " {" + css_px_to_dp(body) + "}\n"; continue; }
+            if (sel.rfind("@font-face", 0) == 0) { out += sel + " {" + body + "}\n"; continue; }
             if (sel.rfind("@", 0) == 0) { report->push_back(where + ": " + sel.substr(0, sel.find(' ')) + " is not supported (dropped)"); continue; }
             std::string decls = block(body);
             if (decls.empty()) continue;
@@ -576,7 +581,7 @@ struct Converter {
     bool wrapped = false, wrapped_open = false; // UX_run%: the first <form> wrapped as a modal window
     Css css;
 
-    Converter() { css.report = &report; }
+    Converter() { css.report = &report; css.where = "<style>"; }
 
     void note(const Node* n, const std::string& m) { report.push_back("line " + std::to_string(n ? n->line : 0) + ": " + m); }
 
@@ -695,7 +700,9 @@ struct Converter {
             const std::string& k = a.first; const std::string& v = a.second;
             if (k == "show-if") { std::string e = expr(n, k, v); if (!e.empty()) out += " data-if=\"" + esc_attr(e) + "\""; continue; }
             if (k == "enable-if") { std::string e = expr(n, k, v); if (!e.empty()) out += " data-attrif-disabled=\"" + esc_attr("!(" + e + ")") + "\""; continue; }
-            if (k == "on-click" || k == "on-change") {
+            if (k == "hover") { out += " data-hover=\"1\""; continue; } // HOVER ENTER / LEAVE events (ux_events_hover)
+            if (k == "on-click" || k == "on-change" || k == "on-dblclick" || k == "on-mouseover" || k == "on-mouseout" ||
+                k == "on-mousedown" || k == "on-mouseup" || k == "on-focus" || k == "on-blur") {
                 std::string err, st = translate_statements(v, err);
                 if (!err.empty()) { note(n, k + "=\"" + v + "\": " + err); continue; }
                 out += " data-event-" + k.substr(3) + "=\"" + esc_attr(st) + "\"";
@@ -715,7 +722,7 @@ struct Converter {
                     size_t colon = d.find(':');
                     if (d.find('{') == std::string::npos || colon == std::string::npos) { plain_css += d + ";"; continue; }
                     std::string prop = lower(trim(d.substr(0, colon)));
-                    bool pl; std::string t = templ(n, "style " + prop, trim(d.substr(colon + 1)), pl);
+                    bool pl; std::string t = templ(n, "style " + prop, css_px_to_dp(trim(d.substr(colon + 1))), pl);
                     if (!t.empty()) out += " data-style-" + prop + "=\"" + esc_attr(t) + "\"";
                 }
                 std::string old = css.where; css.where = "style=\"" + v + "\"";
@@ -785,6 +792,7 @@ struct Converter {
             std::string ty = lower(n->val("type", "text"));
             if (ty == "hidden") { if (!name.empty()) value(name, is_number(n->val("value")), n->val("value")); return; }
             if (!name.empty()) {
+                if (ty == "range" && n->has("orient")) { n->set("orientation", n->val("orient")); n->drop("orient"); } // (Firefox's name for it)
                 if (ty == "range") { value(name, true, n->val("value", n->has("min") && n->has("max") ? num_text((std::atof(n->val("min").c_str()) + std::atof(n->val("max").c_str())) / 2) : "50")); n->set("data-value", name); }
                 else if (ty == "checkbox") { value(name, true, n->has("checked") ? "-1" : "0"); n->set("data-checked", name); if (n->has("switch")) { n->drop("switch"); klass(n, "ux-switch"); } }
                 else if (ty == "radio") { if (n->has("checked")) value(name, false, n->val("value")); n->set("data-checked", name); }
@@ -899,7 +907,7 @@ struct Converter {
         if (t == "form" && run_wrap && !wrapped) { // (UX_run%: the form is a modal window of its own)
             wrapped = true;
             std::string title = n->has("title") ? n->val("title") : head_title;
-            out += "<div class=\"ux-backdrop ux-open\" data-for-win=\"UXRUN\"></div>";
+            out += "<div class=\"ux-backdrop ux-open\" data-backdrop=\"UXRUN\"></div>";
             out += "<div id=\"UXRUN\" class=\"ux-window ux-dialog ux-modal ux-open ux-run\" data-movable=\"1\" data-closable=\"1\">";
             out += "<div class=\"ux-win-bar\"><span class=\"ux-win-title\">" + esc_text(title) + "</span><button class=\"ux-win-close\" tab-index=\"none\">x</button></div>";
             out += "<div class=\"ux-win-body\">";
@@ -926,6 +934,14 @@ struct Converter {
         out += "<" + n->tag + attrs_out(n);
         if (is_void(n->tag)) { out += "/>"; return; }
         out += ">";
+        if (t == "li" && n->parent && (n->parent->tag == "ul" || n->parent->tag == "ol")) { // (RmlUi draws no list markers)
+            int nr = 1;
+            if (n->parent->tag == "ol") {
+                if (n->parent->has("start")) nr = std::atoi(n->parent->val("start").c_str());
+                for (auto& k : n->parent->kids) { if (k.get() == n) break; if (!k->text && k->tag == "li") nr++; }
+            }
+            out += "<span class=\"ux-li\">" + (n->parent->tag == "ol" ? std::to_string(nr) + "." : std::string("\xE2\x80\xA2")) + "</span>";
+        }
         children(n, out);
         out += "</" + n->tag + ">";
         if (t == "form" && wrapped_open) { wrapped_open = false; out += "</div></div>"; }
@@ -999,7 +1015,7 @@ struct Converter {
                 if (kids) cls += " ux-branch";
                 if (kids && nd->has("open")) cls += " ux-open";
                 if (nd->has("selected") && chosen.empty()) { chosen = key; cls += " ux-sel"; }
-                char pad[48]; std::snprintf(pad, sizeof pad, "padding-left: %dpx;", 2 + depth * 14);
+                char pad[48]; std::snprintf(pad, sizeof pad, "padding-left: %ddp;", 2 + depth * 14);
                 out += "<div class=\"" + cls + "\" data-key=\"" + esc_attr(key) + "\"><div class=\"ux-node-row\" style=\"" + pad + "\">";
                 if (kids) out += "<span class=\"ux-twist\"><span class=\"ux-tw-c\">\xE2\x96\xBA</span><span class=\"ux-tw-o\">\xE2\x96\xBC</span></span>";
                 else out += "<span class=\"ux-twist\"></span>";
@@ -1045,7 +1061,7 @@ struct Converter {
         if (!st.empty()) n->set("style", st + n->val("style"));
         for (const char* a : {"title", "open", "modal", "closed", "resizable", "closable", "movable", "x", "y", "width", "height", "dock", "name"}) n->drop(a);
         n->tag = "div";
-        if (modal) out += "<div class=\"ux-backdrop" + std::string(open ? " ux-open" : "") + "\" data-for-win=\"" + esc_attr(wid) + "\"></div>";
+        if (modal) out += "<div class=\"ux-backdrop" + std::string(open ? " ux-open" : "") + "\" data-backdrop=\"" + esc_attr(wid) + "\"></div>";
         out += "<div" + attrs_out(n) + "><div class=\"ux-win-bar\"><span class=\"ux-win-title\">" + esc_text(title) + "</span>";
         if (closable) out += "<button class=\"ux-win-close\" tab-index=\"none\">x</button>";
         out += "</div><div class=\"ux-win-body\">";
@@ -1276,6 +1292,7 @@ struct Converter {
         css.where = "the default sheet";
         r += "<style>\n" + css.sheet(ux_default_sheet()) + "</style>\n";
         if (!styles.empty()) r += "<style>\n" + styles + "</style>\n";
+        if (wrapped) r += "<style>body { background-color: transparent; }</style>\n"; // (UX_run%: the program's screen shows round the dialog)
         r += "</head>\n<body data-model=\"ux\"" + body_attrs;
         if (!init_s.empty()) r += " ux-init=\"" + esc_attr(init_s) + "\"";
         std::string host_s;

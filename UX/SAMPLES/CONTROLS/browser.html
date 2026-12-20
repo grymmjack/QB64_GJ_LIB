@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>BROWSER</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+A file browser inside the form: <browser name path accept view sort places multiple>. The value
+is the chosen path (several joined by |): one CHANGE each; a double-click on a file is a CLICK
+with its path, going into a folder an OPEN. UX_browser changes the folder, view, sort and filter.
+-->
+<form id="BROWSER" title="BROWSER">
+  <h2>A FOLDER</h2>
+  <div class="row"><div role="segmented" name="LOOK"><button value="LIST">LIST</button><button value="DETAILS">DETAILS</button><button value="THUMBS">THUMBS</button></div><label><input type="checkbox" name="ONLYPNG"> PNG ONLY</label></div>
+  <browser name="FILES" path=".." places style="width: 100%; height: 210px"></browser>
+  <p>CHOSEN: {FILES}</p>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

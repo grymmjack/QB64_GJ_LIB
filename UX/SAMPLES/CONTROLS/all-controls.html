@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>ALL CONTROLS</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!-- Every example in one form. Written from the other pages by TEST/UX-CONTROLS
+     (UX_TEST_UPDATE=1): change them, not this. -->
+<form id="ALL_CONTROLS" title="ALL CONTROLS">
+  <tabs name="GROUP">
+    <tab label="TEXT">
+    <!-- text.html -->
+    <div class="control"><h1 class="name">TEXT</h1>
+  <h1>HEADING 1</h1>
+  <h2>HEADING 2</h2>
+  <p>A PARAGRAPH WRAPS AT THE EDGE OF ITS BOX, WITH <b>BOLD</b>, <i>ITALIC</i>, <u>UNDERLINED</u> WORDS, <code>CODE</code>, A KEY <kbd>CTRL+Z</kbd> AND <span style="color: #e08a2c">A COLOR</span>.</p>
+  <hr>
+  <h2>LIVE TEXT</h2>
+  <p class="note">A VALUE'S NAME IN BRACES SHOWS IT. TYPE:</p>
+  <div class="row"><label>WHO</label><input type="text" name="WHO" value="WORLD"><span>HELLO, {WHO}! ({LEN(WHO)} LETTERS)</span></div>
+  <h2>LISTS, QUOTES, CODE</h2>
+  <ul><li>ONE</li><li>TWO</li></ul>
+  <ol><li>FIRST</li><li>SECOND</li></ol>
+  <blockquote>A QUOTE.</blockquote>
+  <pre>FOR I = 1 TO 10
+    PRINT I
+NEXT</pre>
+  <p><a href="https://qb64phoenix.com">A LINK</a> ASKS THE PROGRAM TO OPEN IT.</p>
+    </div>
+    <!-- image.html -->
+    <div class="control"><h1 class="name">IMAGE</h1>
+  <h2>AS IT IS, AND SCALED</h2>
+  <div class="row"><img src="../checker.png" alt="CHECKER"><img src="../checker.png" width="64" height="64" alt="CHECKER, 64 X 64"><img src="../checker.png" width="128" height="32" alt="CHECKER, STRETCHED"></div>
+  <h2>WITH A BORDER, DIMMED</h2>
+  <div class="row"><img src="../checker.png" width="64" height="64" style="border: 2px solid #e08a2c"><img src="../checker.png" width="64" height="64" style="opacity: 0.3"></div>
+  <h2>AS A BUTTON</h2>
+  <div class="row"><button name="PICBUTTON"><img src="../checker.png" width="32" height="32"></button><span class="note">A BUTTON MAY HOLD ANYTHING.</span></div>
+    </div>
+    </tab>
+    <tab label="BUTTONS">
+    <!-- button.html -->
+    <div class="control"><h1 class="name">BUTTON</h1>
+  <h2>PLAIN</h2>
+  <div class="row"><button name="GO">GO</button><button class="primary" name="SAVE">PRIMARY</button><button class="danger" name="REMOVE">DANGER</button><button name="NEVER" disabled>DISABLED</button></div>
+  <p class="note">A CLICK IS A CLICK EVENT WITH THE BUTTON'S NAME. SPACE / ENTER PRESS THE FOCUSED ONE.</p>
+  <h2>TOGGLE</h2>
+  <div class="row"><button toggle name="PINNED">PINNED</button><button toggle name="GRIDON" checked>GRID</button><span>PINNED = {PINNED}, GRID = {GRIDON}</span></div>
+  <h2>ACTIONS</h2>
+  <div class="row"><button action="reset">RESET</button><button action="cancel">CANCEL</button><button action="submit">OK</button><button action="EXPORT">EXPORT</button></div>
+  <p class="note">RESET PUTS THE FORM'S FIRST VALUES BACK. OK / CANCEL END A DIALOG (UX_RUN%). ANY OTHER ACTION= IS YOURS: AN ACTION EVENT.</p>
+  <h2>WITHOUT A PROGRAM</h2>
+  <div class="row"><button on-click="TALLY = TALLY + 1">ADD ONE</button><button on-click="TALLY = 0">ZERO</button><span>TALLY = {TALLY}</span></div>
+  <p class="note">ON-CLICK= RUNS BASIC ASSIGNMENTS.</p>
+  <input type="hidden" name="TALLY" value="0">
+    </div>
+    <!-- menu.html -->
+    <div class="control"><h1 class="name">MENU</h1>
+  <h2>A MENU BAR</h2>
+  <div class="row"><button menu="FILEMENU">FILE</button><button menu="VIEWMENU">VIEW</button></div>
+  <menu id="FILEMENU">
+    <li name="NEWFILE" shortcut="CTRL+N">NEW</li>
+    <li name="OPENFILE" shortcut="CTRL+O">OPEN...</li>
+    <menu label="RECENT"><li name="RECENT1">SUNSET.PNG</li><li name="RECENT2">HERO.PNG</li></menu>
+    <hr>
+    <li name="SAVEFILE" disabled>SAVE</li>
+  </menu>
+  <menu id="VIEWMENU">
+    <li type="checkbox" name="RULERS" checked>RULERS</li>
+    <li type="checkbox" name="GUIDES">GUIDES</li>
+    <hr>
+    <li type="radio" name="ZOOMTO" value="1" checked>1X</li>
+    <li type="radio" name="ZOOMTO" value="2">2X</li>
+    <li type="radio" name="ZOOMTO" value="4">4X</li>
+  </menu>
+  <p>RULERS = {RULERS}, GUIDES = {GUIDES}, ZOOM = {ZOOMTO}X</p>
+  <h2>A CONTEXT MENU</h2>
+  <div contextmenu="EDITMENU" style="height: 80px; border: 1px solid #4a4c55; padding: 8px;">RIGHT-CLICK IN HERE</div>
+  <menu id="EDITMENU"><li name="CUTIT" shortcut="CTRL+X">CUT</li><li name="COPYIT" shortcut="CTRL+C">COPY</li><li name="PASTEIT" shortcut="CTRL+V">PASTE</li></menu>
+  <p class="note">SHORTCUT= IS ONLY SHOWN: THE PROGRAM READS THE KEY ITSELF.</p>
+    </div>
+    </tab>
+    <tab label="CHOICES">
+    <!-- checkbox.html -->
+    <div class="control"><h1 class="name">CHECKBOX</h1>
+  <h2>WITH A LABEL</h2>
+  <p><label><input type="checkbox" name="SNAP" checked> SNAP TO GRID</label></p>
+  <p><label><input type="checkbox" name="MIRROR"> MIRROR</label></p>
+  <h2>LABEL FIRST</h2>
+  <div class="row"><label for="wraps">WRAP AROUND</label><input id="wraps" type="checkbox" name="WRAPS"></div>
+  <h2>DISABLED</h2>
+  <p><label><input type="checkbox" name="NOTYET" disabled> NOT YET</label></p>
+  <h2>SWITCHING OTHERS ON</h2>
+  <p><label><input type="checkbox" name="SHADOW"> SHADOW</label></p>
+  <div class="row" enable-if="SHADOW"><label>SOFTNESS</label><input type="range" name="SOFTNESS" min="0" max="20" value="4"></div>
+  <p>SNAP = {SNAP}, MIRROR = {MIRROR}, WRAPS = {WRAPS}, SHADOW = {SHADOW}</p>
+    </div>
+    <!-- switch.html -->
+    <div class="control"><h1 class="name">SWITCH</h1>
+  <h2>ON AND OFF</h2>
+  <div class="row"><label for="wifi">AUTOSAVE</label><input id="wifi" type="checkbox" switch name="AUTOSAVE" checked><span>{IIF(AUTOSAVE, "ON", "OFF")}</span></div>
+  <div class="row"><label for="dark">DARK THEME</label><input id="dark" type="checkbox" switch name="DARK"><span>{IIF(DARK, "ON", "OFF")}</span></div>
+  <h2>DISABLED</h2>
+  <div class="row"><label>CLOUD</label><input type="checkbox" switch name="CLOUD" disabled></div>
+  <h2>SHOWING MORE</h2>
+  <div class="row" show-if="AUTOSAVE"><label>EVERY (MIN)</label><input type="number" name="EVERYMIN" min="1" max="60" value="5"></div>
+  <p class="note">SHOW-IF="AUTOSAVE": THE ROW IS THERE ONLY WHILE AUTOSAVE IS ON.</p>
+    </div>
+    <!-- radio.html -->
+    <div class="control"><h1 class="name">RADIO</h1>
+  <h2>IN A ROW</h2>
+  <div role="radiogroup"><label><input type="radio" name="SIZE" value="S"> S</label><label><input type="radio" name="SIZE" value="M" checked> M</label><label><input type="radio" name="SIZE" value="L"> L</label></div>
+  <h2>IN A COLUMN</h2>
+  <p><label><input type="radio" name="BLEND" value="NORMAL" checked> NORMAL</label></p>
+  <p><label><input type="radio" name="BLEND" value="MULTIPLY"> MULTIPLY</label></p>
+  <p><label><input type="radio" name="BLEND" value="SCREEN"> SCREEN</label></p>
+  <p><label><input type="radio" name="BLEND" value="HDR" disabled> HDR (DISABLED)</label></p>
+  <p>SIZE = {SIZE}, BLEND = {BLEND}</p>
+    </div>
+    <!-- segmented.html -->
+    <div class="control"><h1 class="name">SEGMENTED</h1>
+  <h2>WORDS</h2>
+  <div role="segmented" name="ALIGN"><button value="LEFT">LEFT</button><button value="CENTER" checked>CENTER</button><button value="RIGHT">RIGHT</button></div>
+  <p style="text-align: center" show-if="ALIGN = 'CENTER'">CENTERED</p>
+  <p style="text-align: right" show-if="ALIGN = 'RIGHT'">TO THE RIGHT</p>
+  <p show-if="ALIGN = 'LEFT'">TO THE LEFT</p>
+  <h2>NUMBERS</h2>
+  <div class="row"><label>UI SCALE</label><div role="segmented" name="UISCALE"><button value="1">1X</button><button value="2">2X</button><button value="3">3X</button></div><span>{UISCALE * 100}%</span></div>
+  <p class="note">NUMBERS AS VALUES ARE NUMBERS: UX_NUM#("UISCALE").</p>
+    </div>
+    <!-- dropdown.html -->
+    <div class="control"><h1 class="name">DROPDOWN</h1>
+  <h2>PLAIN</h2>
+  <div class="row"><label>FRUIT</label><select name="FRUIT"><option>APPLE</option><option selected>BANANA</option><option>CHERRY</option></select><span>{FRUIT}</span></div>
+  <h2>A VALUE BEHIND EACH TEXT</h2>
+  <div class="row"><label>SCREEN</label><select name="MODE"><option value="320x200">320 X 200 (VGA)</option><option value="640x480">640 X 480</option><option value="1920x1080">FULL HD</option></select><span>{MODE}</span></div>
+  <h2>GROUPS</h2>
+  <div class="row"><label>SOUND</label><select name="VOICE"><optgroup label="CHIPS"><option>SID</option><option>AY-3-8910</option></optgroup><optgroup label="SAMPLES"><option>PIANO</option><option>DRUMS</option></optgroup></select><span>{VOICE}</span></div>
+  <h2>A LONG ONE SCROLLS</h2>
+  <div class="row"><label>MONTH</label><select name="MONTH"><option>JANUARY</option><option>FEBRUARY</option><option>MARCH</option><option>APRIL</option><option>MAY</option><option>JUNE</option><option>JULY</option><option>AUGUST</option><option>SEPTEMBER</option><option>OCTOBER</option><option>NOVEMBER</option><option>DECEMBER</option></select></div>
+  <h2>DISABLED</h2>
+  <div class="row"><label>REGION</label><select name="REGION" disabled><option>PAL</option><option>NTSC</option></select></div>
+    </div>
+    <!-- list.html -->
+    <div class="control"><h1 class="name">LIST</h1>
+  <h2>ONE</h2>
+  <div class="row"><select name="TOOL" size="5"><option>BRUSH</option><option selected>LINE</option><option>RECT</option><option>ELLIPSE</option><option>FILL</option><option>TEXT</option><option>ZOOM</option></select><span>TOOL = {TOOL}</span></div>
+  <h2>SEVERAL</h2>
+  <div class="row"><select name="TAGS" multiple size="6"><optgroup label="KIND"><option selected>SPRITE</option><option>TILE</option><option>FONT</option></optgroup><optgroup label="STATE"><option selected>DRAFT</option><option disabled>LOCKED</option></optgroup></select><span>TAGS = {TAGS}</span></div>
+  <p class="note">CTRL+CLICK ADDS OR TAKES ONE AWAY, SHIFT+CLICK TAKES ALL BETWEEN.</p>
+    </div>
+    </tab>
+    <tab label="NUMBERS">
+    <!-- slider.html -->
+    <div class="control"><h1 class="name">SLIDER</h1>
+  <h2>PLAIN, ITS VALUE BESIDE IT</h2>
+  <div class="row"><label>SPEED</label><input type="range" name="SPEED" min="1" max="100" value="40"><output>{SPEED}</output></div>
+  <h2>STEPS</h2>
+  <div class="row"><label>GAMMA</label><input type="range" name="GAMMA" min="0.5" max="3" step="0.25" value="1.5"><output>{GAMMA}</output></div>
+  <div class="row"><label>ANGLE</label><input type="range" name="ANGLE" min="-180" max="180" step="15" value="0"><output>{ANGLE} DEG</output></div>
+  <h2>ONE SLIDER'S END FROM ANOTHER</h2>
+  <div class="row"><label>FRAMES</label><input type="range" name="FRAMES" min="1" max="60" value="24"><output>{FRAMES}</output></div>
+  <div class="row"><label>FRAME</label><input type="range" name="FRAME" min="1" max="{FRAMES}" value="6"><output>{FRAME} / {FRAMES}</output></div>
+  <h2>UPRIGHT</h2>
+  <div class="row"><input type="range" name="LEVEL" min="0" max="10" value="7" orient="vertical" style="width: 16px; height: 80px"><output>{LEVEL}</output><input type="range" name="OFFLEVEL" min="0" max="10" value="3" disabled><span class="note">DISABLED</span></div>
+    </div>
+    <!-- spinner.html -->
+    <div class="control"><h1 class="name">SPINNER</h1>
+  <h2>PLAIN</h2>
+  <div class="row"><label>COPIES</label><input type="number" name="COPIES" min="1" max="99" value="7"></div>
+  <h2>STEPS</h2>
+  <div class="row"><label>OPACITY %</label><input type="number" name="OPACITY" min="0" max="100" step="5" value="80"></div>
+  <div class="row"><label>LINE HEIGHT</label><input type="number" name="LINEHEIGHT" min="0.5" max="3" step="0.1" value="1.2"></div>
+  <h2>A PAIR</h2>
+  <div class="row"><label>SIZE</label><input type="number" name="PICW" min="1" max="4096" value="320"><span>X</span><input type="number" name="PICH" min="1" max="4096" value="200"><span>= {PICW * PICH} PX</span></div>
+  <h2>DISABLED</h2>
+  <div class="row"><label>DPI</label><input type="number" name="DPI" value="72" disabled></div>
+    </div>
+    <!-- progress.html -->
+    <div class="control"><h1 class="name">PROGRESS</h1>
+  <h2>FIXED</h2>
+  <div class="row"><label>60%</label><progress value="0.6" max="1"></progress></div>
+  <h2>FOLLOWING THE PROGRAM</h2>
+  <div class="row"><label>LOADING</label><progress value="{DONE}" max="100"></progress><output>{DONE}%</output></div>
+  <div class="row"><button name="START" enable-if="DONE = 0 OR DONE = 100">START</button><span show-if="DONE = 100">DONE!</span></div>
+  <h2>FOLLOWING A SLIDER</h2>
+  <div class="row"><label>AMOUNT</label><input type="range" name="AMOUNT" min="0" max="50" value="20"><progress value="{AMOUNT}" max="50"></progress></div>
+  <h2>THICKER, ANOTHER COLOR</h2>
+  <progress class="big" value="0.4" max="1" style="width: 300px; height: 20px"></progress>
+  <input type="hidden" name="DONE" value="0">
+    </div>
+    <!-- meter.html -->
+    <div class="control"><h1 class="name">METER</h1>
+  <h2>THREE STATES (LESS IS BETTER)</h2>
+  <div class="row"><label>DISK 30%</label><meter min="0" max="100" low="60" high="85" optimum="10" value="30"></meter></div>
+  <div class="row"><label>DISK 70%</label><meter min="0" max="100" low="60" high="85" optimum="10" value="70"></meter></div>
+  <div class="row"><label>DISK 95%</label><meter min="0" max="100" low="60" high="85" optimum="10" value="95"></meter></div>
+  <h2>LIVE (MORE IS BETTER)</h2>
+  <div class="row"><label>BATTERY</label><input type="range" name="BATTERY" min="0" max="100" value="55"><output>{BATTERY}%</output></div>
+  <div class="row"><label></label><meter min="0" max="100" low="20" high="50" optimum="100" value="{BATTERY}"></meter></div>
+    </div>
+    </tab>
+    <tab label="TYPING">
+    <!-- textfield.html -->
+    <div class="control"><h1 class="name">TEXT FIELD</h1>
+  <h2>PLAIN</h2>
+  <div class="row"><label>NAME</label><input type="text" name="FULLNAME" value="ADA"></div>
+  <div class="row"><label>WITH A HINT</label><input type="text" name="TITLE" placeholder="UNTITLED"></div>
+  <div class="row"><label>3 LETTERS</label><input type="text" name="INITIALS" maxlength="3" style="width: 60px"></div>
+  <h2>PASSWORD</h2>
+  <div class="row"><label>SECRET</label><input type="password" name="SECRET" value="QB64"><span>{LEN(SECRET)} LETTERS</span></div>
+  <h2>CHECKED BY AN EXPRESSION</h2>
+  <div class="row"><label>FILE NAME</label><input type="text" name="FILENAME" value="SUNSET"><span show-if="LEN(FILENAME) = 0" style="color: #c04040">NEEDS A NAME</span><span show-if="LEN(FILENAME) > 0">{UCASE$(FILENAME)}.PNG</span></div>
+  <h2>SHOWN, NOT TYPED</h2>
+  <div class="row"><label>FULL PATH</label><input type="text" value-if="'C:/ART/' + FILENAME + '.PNG'" disabled></div>
+    </div>
+    <!-- textarea.html -->
+    <div class="control"><h1 class="name">TEXT AREA</h1>
+  <h2>NOTES</h2>
+  <textarea name="NOTES" style="width: 100%; height: 120px">FIRST LINE
+SECOND LINE
+A LONGER LINE THAT WRAPS WHEN IT REACHES THE EDGE OF THE BOX IT IS IN.</textarea>
+  <p>{LEN(NOTES)} LETTERS</p>
+  <h2>WITH A HINT, AT MOST 40 LETTERS</h2>
+  <textarea name="TWEET" maxlength="40" placeholder="WHAT IS NEW?" style="width: 100%; height: 48px"></textarea>
+    </div>
+    </tab>
+    <tab label="PICKERS">
+    <!-- color.html -->
+    <div class="control"><h1 class="name">COLOR</h1>
+  <h2>A COLOR</h2>
+  <div class="row"><label>INK</label><input type="color" name="INK" value="#33cc66"></div>
+  <div style="height: 60px; border: 1px solid #4a4c55; background-color: {INK}"></div>
+  <p class="note">THIS BOX'S BACKGROUND-COLOR IS THE VALUE: ANY STYLE CAN FOLLOW ONE.</p>
+  <h2>DISABLED</h2>
+  <div class="row"><label>PAPER</label><input type="color" name="PAPER" value="#202020" disabled></div>
+    </div>
+    <!-- file.html -->
+    <div class="control"><h1 class="name">FILE + FOLDER</h1>
+  <h2>OPEN</h2>
+  <div class="row"><label>PICTURE</label><input type="file" name="PICTURE" accept=".png,.jpg,.gif"></div>
+  <h2>SAVE AS</h2>
+  <div class="row"><label>EXPORT TO</label><input type="file" save name="EXPORTTO" accept=".png" value="OUT.PNG"></div>
+  <h2>FOLDER</h2>
+  <div class="row"><label>SPRITES IN</label><input type="folder" name="SPRITEDIR"></div>
+  <p class="note">TO LIST FILES INSIDE THE FORM, SEE BROWSER.</p>
+    </div>
+    <!-- key.html -->
+    <div class="control"><h1 class="name">KEY</h1>
+  <h2>SHORTCUTS</h2>
+  <div class="row"><label>SAVE</label><input type="key" name="KEYSAVE" value="CTRL+S"></div>
+  <div class="row"><label>UNDO</label><input type="key" name="KEYUNDO" value="CTRL+Z"></div>
+  <div class="row"><label>PLAY</label><input type="key" name="KEYPLAY"></div>
+  <p show-if="KEYSAVE = KEYUNDO" style="color: #c04040">SAVE AND UNDO ARE THE SAME KEY!</p>
+  <p class="note">CLICK ONE, THEN PRESS A KEY.</p>
+    </div>
+    </tab>
+    <tab label="DATA">
+    <!-- tree.html -->
+    <div class="control"><h1 class="name">TREE</h1>
+  <h2>A PROJECT</h2>
+  <tree name="ASSET" style="height: 200px">
+    <node label="SPRITES" open>
+      <node label="HERO"><node value="hero/idle">IDLE</node><node value="hero/run">RUN</node></node>
+      <node selected>SLIME</node>
+    </node>
+    <node label="SOUNDS"><node>JUMP</node><node>COIN</node></node>
+    <node>README</node>
+  </tree>
+  <p>CHOSEN: {ASSET}</p>
+  <div class="row"><button name="SHOWRUN">CHOOSE HERO / RUN</button><span class="note">THE PROGRAM CAN, TOO: ITS BRANCH OPENS.</span></div>
+    </div>
+    <!-- table.html -->
+    <div class="control"><h1 class="name">TABLE</h1>
+  <h2>WRITTEN IN THE FORM</h2>
+  <table name="LAYER" sortable resizable style="width: 100%">
+    <thead><tr><th>LAYER</th><th>OPACITY</th><th>BLEND</th></tr></thead>
+    <tbody>
+      <tr><td>SKY</td><td>100</td><td>NORMAL</td></tr>
+      <tr selected><td>HILLS</td><td>80</td><td>MULTIPLY</td></tr>
+      <tr><td>TREES</td><td>65</td><td>SCREEN</td></tr>
+    </tbody>
+  </table>
+  <p>CHOSEN: {LAYER}</p>
+  <h2>FROM THE PROGRAM</h2>
+  <div style="height: 110px; overflow-y: auto"><table name="SQUARE" data-rows="SQUAREROWS" sortable style="width: 100%"><thead><tr><th>N</th><th>N * N</th></tr></thead></table></div>
+  <div class="row"><button name="FILLROWS">FILL IT</button></div>
+    </div>
+    </tab>
+    <tab label="PICTURES">
+    <!-- canvas.html -->
+    <div class="control"><h1 class="name">CANVAS</h1>
+  <h2>PAINT IN IT</h2>
+  <canvas name="PAPERVIEW" width="440" height="200" zoom pixelated style="border: 1px solid #4a4c55"></canvas>
+  <div class="row"><label>BRUSH</label><input type="range" name="BRUSHSIZE" min="1" max="20" value="4"><output>{BRUSHSIZE}</output><input type="color" name="BRUSHINK" value="#ff8800"></div>
+  <div class="row"><button name="CLEARPAPER">CLEAR</button><button name="FITPAPER">FIT</button><span class="note">WHEEL: ZOOM, MIDDLE BUTTON: PAN.</span></div>
+    </div>
+    <!-- browser.html -->
+    <div class="control"><h1 class="name">BROWSER</h1>
+  <h2>A FOLDER</h2>
+  <div class="row"><div role="segmented" name="LOOK"><button value="LIST">LIST</button><button value="DETAILS">DETAILS</button><button value="THUMBS">THUMBS</button></div><label><input type="checkbox" name="ONLYPNG"> PNG ONLY</label></div>
+  <browser name="FILES" path=".." places style="width: 100%; height: 210px"></browser>
+  <p>CHOSEN: {FILES}</p>
+    </div>
+    </tab>
+    <tab label="GROUPS">
+    <!-- fieldset.html -->
+    <div class="control"><h1 class="name">FIELDSET</h1>
+  <h2>A GROUP</h2>
+  <fieldset><legend>PEN</legend>
+    <div class="row"><label>WIDTH</label><input type="range" name="PENWIDTH" min="1" max="32" value="3"><output>{PENWIDTH}</output></div>
+    <label><input type="checkbox" name="PENROUND" checked> ROUND TIP</label>
+  </fieldset>
+  <h2>ALL ON OR OFF AT ONCE</h2>
+  <p><label><input type="checkbox" name="USEGRID" checked> USE A GRID</label></p>
+  <fieldset enable-if="USEGRID"><legend>GRID</legend>
+    <div class="row"><label>CELL</label><input type="number" name="GRIDCELL" min="1" max="256" value="16"></div>
+    <div class="row"><label>COLOR</label><input type="color" name="GRIDCOLOR" value="#404040"></div>
+  </fieldset>
+    </div>
+    <!-- details.html -->
+    <div class="control"><h1 class="name">DETAILS</h1>
+  <h2>OPEN AND CLOSED</h2>
+  <details open><summary>MOTION</summary>
+    <div class="row"><label>SPEED</label><input type="range" name="FOLDSPEED" min="1" max="100" value="40"><output>{FOLDSPEED}</output></div>
+  </details>
+  <details><summary>COLOR</summary>
+    <div class="row"><label>TINT</label><input type="color" name="FOLDTINT" value="#ff8800"></div>
+  </details>
+  <h2>ONE IN ANOTHER</h2>
+  <details open><summary>ADVANCED</summary>
+    <details><summary>MORE</summary><p>ALL THE WAY IN.</p></details>
+  </details>
+    </div>
+    <!-- tabs.html -->
+    <div class="control"><h1 class="name">TABS</h1>
+  <h2>PAGES</h2>
+  <tabs name="PAGE">
+    <tab label="GENERAL"><div class="row"><label>USER</label><input type="text" name="TABUSER" value="ADA"></div></tab>
+    <tab label="SOUND"><div class="row"><label>VOLUME</label><input type="range" name="TABVOLUME" min="0" max="10" value="7"><output>{TABVOLUME}</output></div></tab>
+    <tab label="ABOUT"><p>THREE TABS, ONE VALUE: PAGE = {PAGE}</p></tab>
+  </tabs>
+  <h2>FROM THE PROGRAM</h2>
+  <div class="row"><button name="NEXTPAGE">NEXT TAB</button><button on-click="PAGE = 'GENERAL'">TO THE FIRST</button></div>
+    </div>
+    <!-- scroll.html -->
+    <div class="control"><h1 class="name">SCROLL BOX</h1>
+  <h2>DOWN</h2>
+  <div style="height: 100px; overflow-y: auto; border: 1px solid #4a4c55; padding: 4px;">
+    <p>01 - THE WHEEL SCROLLS</p><p>02 - SO DOES THE THUMB</p><p>03</p><p>04</p><p>05</p><p>06</p><p>07</p><p>08</p><p>09</p><p>10 - THE END</p>
+  </div>
+  <h2>SIDEWAYS</h2>
+  <div style="height: 46px; overflow: auto; border: 1px solid #4a4c55;"><div style="width: 900px; white-space: nowrap; padding: 4px;">A LINE MUCH WIDER THAN ITS BOX - DRAG THE BAR UNDER IT TO READ ON, ALL THE WAY TO THE END. THE END.</div></div>
+  <h2>A FORM TALLER THAN ITS WINDOW</h2>
+  <p>SCROLLS BY ITSELF.</p>
+    </div>
+    </tab>
+    <tab label="WINDOWS">
+    <!-- panel.html -->
+    <div class="control"><h1 class="name">PANEL</h1>
+  <div class="row"><button name="SHOWTOOLS">SHOW TOOLS</button><button name="HIDETOOLS">HIDE TOOLS</button></div>
+  <p class="note">DRAG THE BAR, SIZE THE EDGES, DOUBLE-CLICK THE BAR TO FOLD IT.</p>
+  <panel closed id="TOOLWIN" title="TOOLS" x="40" y="90" width="200" height="180">
+    <select name="PANELTOOL" size="4"><option>BRUSH</option><option selected>LINE</option><option>RECT</option><option>FILL</option></select>
+    <p><label><input type="checkbox" name="PANELSNAP" checked> SNAP</label></p>
+  </panel>
+  <panel closed id="INFOWIN" title="INFO" x="270" y="120" width="170" closable="off" resizable="off"><p>TOOL: {PANELTOOL}</p><p>SNAP: {PANELSNAP}</p></panel>
+    </div>
+    <!-- dialog.html -->
+    <div class="control"><h1 class="name">DIALOG</h1>
+  <div class="row"><button name="ASKNAME">RENAME...</button><button name="ASKABOUT">ABOUT</button></div>
+  <p>THE LAYER IS CALLED {LAYERNAME}</p>
+  <dialog id="RENAMEBOX" title="RENAME LAYER" modal width="260">
+    <div class="row"><label style="flex: 0 0 4em">NAME</label><input type="text" name="LAYERNAME" value="SKY"></div>
+    <div class="buttons"><button action="cancel" name="NO">CANCEL</button><button action="submit" name="YES">OK</button></div>
+  </dialog>
+  <dialog id="ABOUTBOX" title="ABOUT" width="220"><p>NOT MODAL: THE FORM BEHIND IT STILL WORKS.</p></dialog>
+    </div>
+    <!-- tooltip.html -->
+    <div class="control"><h1 class="name">TOOLTIP + STATUS</h1>
+  <h2>A BUBBLE</h2>
+  <div class="row"><button title="SAVES THE PICTURE&#10;CTRL+S">HOVER HERE</button><span title="ANY ELEMENT CAN HAVE ONE">OR HERE</span></div>
+  <p class="note">&amp;#10; STARTS A NEW LINE.</p>
+  <h2>A STATUS LINE</h2>
+  <div class="row"><button status="DRAWS FREEHAND">BRUSH</button><button status="FILLS AN AREA WITH THE COLOR">FILL</button><button status="PICKS A COLOR FROM THE PICTURE">PICK</button></div>
+  <p style="border-top: 1px solid #4a4c55; padding-top: 4px">STATUS: {HELPLINE}</p>
+  <input type="hidden" name="HELPLINE" value="">
+    </div>
+    </tab>
+    <tab label="MOUSE">
+    <!-- states.html -->
+    <div class="control"><h1 class="name">MOUSE + STATES</h1>
+  <h2>CSS: HOVER, PRESSED, FOCUSED</h2>
+  <div class="row"><div class="card">HOVER ME</div><div class="card">PRESS ME</div><div class="card">CLICK, THEN TAB</div></div>
+  <p class="note">.CARD:HOVER / :ACTIVE / :FOCUS IN THE PAGE'S STYLE. THE COLOR FADES (TRANSITION).</p>
+  <h2>ON-MOUSEOVER, ON-MOUSEOUT</h2>
+  <div class="row"><div class="pad" on-mouseover="OVER = 'IN': ENTERS = ENTERS + 1" on-mouseout="OVER = 'OUT'">MOVE THE MOUSE IN AND OUT</div>
+    <span>THE MOUSE IS <span class="state">{OVER}</span>, IN <span class="state">{ENTERS}</span> TIMES</span></div>
+  <h2>CLICKS</h2>
+  <div class="row"><div class="pad" on-mousedown="PRESS = 'DOWN'" on-mouseup="PRESS = 'UP'" on-click="CLICKS = CLICKS + 1" on-dblclick="DOUBLES = DOUBLES + 1">CLICK, DOUBLE-CLICK, HOLD</div>
+    <span>BUTTON <span class="state">{PRESS}</span>, <span class="state">{CLICKS}</span> CLICKS, <span class="state">{DOUBLES}</span> DOUBLE</span></div>
+  <h2>FOCUS</h2>
+  <div class="row"><input type="text" name="WHO" value="ADA" on-focus="TYPING = 'YES'" on-blur="TYPING = 'NO'"><span>TYPING IN IT: <span class="state">{TYPING}</span></span></div>
+  <h2>HOVER EVENTS FOR THE PROGRAM</h2>
+  <div class="row"><button class="tile" name="NEWFILE" hover>NEW</button><button class="tile" name="OPENFILE" hover>OPEN</button><button class="tile" name="SAVEFILE" hover>SAVE</button></div>
+  <p class="note">HOVER ON AN ELEMENT WITH A NAME: A HOVER EVENT, ENTER / LEAVE. THE PROGRAM SHOWS IT BELOW.</p>
+  <h2>ENABLED, DISABLED</h2>
+  <div class="row"><label><input type="checkbox" name="ARMED"> ARMED</label><button name="LAUNCH" enable-if="ARMED">LAUNCH</button><span class="note">:DISABLED UNTIL ARMED (ENABLE-IF=)</span></div>
+  <input type="hidden" name="OVER" value="OUT"><input type="hidden" name="ENTERS" value="0">
+  <input type="hidden" name="PRESS" value="UP"><input type="hidden" name="CLICKS" value="0"><input type="hidden" name="DOUBLES" value="0">
+  <input type="hidden" name="TYPING" value="NO">
+    </div>
+    </tab>
+    <tab label="LOGIC">
+    <!-- logic.html -->
+    <div class="control"><h1 class="name">LOGIC</h1>
+  <h2>SHOW-IF, ENABLE-IF</h2>
+  <div class="row"><label>SHAPE</label><select name="SHAPE"><option>RECT</option><option>CIRCLE</option></select></div>
+  <div class="row" show-if="SHAPE = 'RECT'"><label>WIDTH</label><input type="number" name="SHAPEW" min="1" max="99" value="20"><label>HEIGHT</label><input type="number" name="SHAPEH" min="1" max="99" value="10"></div>
+  <div class="row" show-if="SHAPE = 'CIRCLE'"><label>RADIUS</label><input type="number" name="SHAPER" min="1" max="99" value="8"></div>
+  <p>AREA: {IIF(SHAPE = "RECT", SHAPEW * SHAPEH, INT(3.14159 * SHAPER * SHAPER))}</p>
+  <h2>IN ATTRIBUTES AND STYLES</h2>
+  <div class="row"><label>HOW MANY</label><input type="range" name="MANY" min="0" max="10" value="4"><output>{MANY} {IIF(MANY = 1, "SPRITE", "SPRITES")}</output></div>
+  <div style="height: 12px; background-color: #e08a2c; width: {MANY * 40}px"></div>
+  <h2>STATEMENTS</h2>
+  <div class="row"><button on-click="MANY = MIN(MANY + 1, 10)">MORE</button><button on-click="MANY = MAX(MANY - 1, 0)">LESS</button><button on-click="SHAPE = 'CIRCLE': SHAPER = 5">SMALL CIRCLE</button></div>
+    </div>
+    <!-- hostvalue.html -->
+    <div class="control"><h1 class="name">HOST VALUES</h1>
+  <h2>BOUND TO THE PROGRAM'S SETTINGS</h2>
+  <div class="row"><label>VOLUME</label><input type="range" host-value="VOLUME" min="0" max="10"><span class="note">UX_LET "VOLUME", "8"</span></div>
+  <div class="row"><label>PLAYER</label><input type="text" host-value="PLAYER"></div>
+  <h2>THE PROGRAM'S COLOR</h2>
+  <p style="background-color: var(--brand, #336699); padding: 6px">VAR(--BRAND): THE FORM TAKES THE PROGRAM'S COLOR.</p>
+  <p class="note">NO UX_SET, NO UX_GET: THE SETTING IS ALWAYS CURRENT.</p>
+    </div>
+    </tab>
+  </tabs>
+</form>
+</body></html>

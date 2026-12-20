@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>PROGRESS</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+How far along: <progress value max>. Shows a number, never changes it: value="{NAME}" follows a
+value the program sets.
+-->
+<form id="PROGRESS" title="PROGRESS">
+  <h2>FIXED</h2>
+  <div class="row"><label>60%</label><progress value="0.6" max="1"></progress></div>
+  <h2>FOLLOWING THE PROGRAM</h2>
+  <div class="row"><label>LOADING</label><progress value="{DONE}" max="100"></progress><output>{DONE}%</output></div>
+  <div class="row"><button name="START" enable-if="DONE = 0 OR DONE = 100">START</button><span show-if="DONE = 100">DONE!</span></div>
+  <h2>FOLLOWING A SLIDER</h2>
+  <div class="row"><label>AMOUNT</label><input type="range" name="AMOUNT" min="0" max="50" value="20"><progress value="{AMOUNT}" max="50"></progress></div>
+  <h2>THICKER, ANOTHER COLOR</h2>
+  <progress class="big" value="0.4" max="1" style="width: 300px; height: 20px"></progress>
+  <input type="hidden" name="DONE" value="0">
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

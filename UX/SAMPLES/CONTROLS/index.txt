@@ -1,0 +1,15 @@
+# The examples, a line per group: GROUP: page page ... (page.html + PAGE.BAS).
+# UX-SANDBOX lists them, TEST/UX-CONTROLS checks them, takes the pictures in docs/controls
+# and writes all-controls.html from them. A new example: its two files and its name here.
+TEXT: text image
+BUTTONS: button menu
+CHOICES: checkbox switch radio segmented dropdown list
+NUMBERS: slider spinner progress meter
+TYPING: textfield textarea
+PICKERS: color file key
+DATA: tree table
+PICTURES: canvas browser
+GROUPS: fieldset details tabs scroll
+WINDOWS: panel dialog tooltip
+MOUSE: states
+LOGIC: logic hostvalue

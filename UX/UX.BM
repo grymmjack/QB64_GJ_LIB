@@ -1,13 +1,24 @@
-''
-' QB64_GJ_LIB/UX - the QB64 side (see UX.BI).
-'
 $INCLUDEONCE
+' ============================================================================
+' UX.BM - see UX.BI. The routines by subject: README.md, API.
+'
+' Everything works on the current form: the one loaded last, or UX_use'd.
+'
+' (c) 2026 grymmjack — MIT License
+' ============================================================================
+
+
 
 ' ---------------------------------------------------------------- fonts
 ' The C side draws text from glyph atlases this side renders with QB64-PE's own fonts,
 ' so every font QB64 can use works (built-in 8 / 14 / 16, _LOADFONT TTF / OTF / FON).
 
+
+''
 ' The codepoints an atlas holds: ASCII, Latin-1 and the symbols forms use.
+'
+' @return STRING the codepoints, 4 bytes each (MKL$)
+'
 FUNCTION UX_font_codepoints$ ()
     DIM s AS STRING, i AS LONG
     FOR i = 32 TO 126: s = s + MKL$(i): NEXT
@@ -22,8 +33,21 @@ FUNCTION UX_font_codepoints$ ()
     UX_font_codepoints$ = s
 END FUNCTION
 
+
+''
 ' The ink of one cell of a 32-bit image: top / bottom rows, right column (-1 = none)
 ' and a checksum (to spot a font's "missing glyph" box).
+'
+' @param LONG img a 32-bit image
+' @param LONG x0 the cell's left
+' @param LONG y0 the cell's top
+' @param LONG cw cell width
+' @param LONG ch cell height
+' @param LONG top set to the first row with ink, -1 = none
+' @param LONG bottom set to the last row with ink
+' @param LONG rightCol set to the last column with ink
+' @param _UNSIGNED LONG sum set to the checksum of the ink
+'
 SUB UX_font_ink (img AS LONG, x0 AS LONG, y0 AS LONG, cw AS LONG, ch AS LONG, top AS LONG, bottom AS LONG, rightCol AS LONG, sum AS _UNSIGNED LONG)
     DIM m AS _MEM, x AS LONG, y AS LONG, v AS _UNSIGNED LONG, iw AS LONG
     m = _MEMIMAGE(img): iw = _WIDTH(img)
@@ -42,15 +66,26 @@ SUB UX_font_ink (img AS LONG, x0 AS LONG, y0 AS LONG, cw AS LONG, ch AS LONG, to
     _MEMFREE m
 END SUB
 
-' Render font handle fh& into an atlas and give it to the C side as family$ at sizePx%.
-' Returns the glyph count (0 = the font drew nothing).
+
+''
+' Render a font into an atlas and give it to the C side.
+'
+' @param STRING family the CSS font-family it answers to
+' @param LONG fh the QB64 font handle
+' @param INTEGER sizePx the CSS size it is for
+' @param INTEGER weight the CSS weight (400, 700 ...)
+' @param INTEGER italic 1 for italic
+' @return INTEGER how many glyphs it has (0 = the font drew nothing)
+'
 FUNCTION UX_font_add% (family$, fh AS LONG, sizePx AS INTEGER, weight AS INTEGER, italic AS INTEGER)
     DIM cps AS STRING, n AS LONG, i AS LONG, cp AS LONG, h AS LONG, cellW AS LONG, cols AS LONG, rows AS LONG
     DIM atlas AS LONG, oldDest AS LONG, x AS LONG, y AS LONG, tbl AS STRING, cnt AS LONG
     DIM top AS LONG, bottom AS LONG, rc AS LONG, sum AS _UNSIGNED LONG, missSum AS _UNSIGNED LONG, missTop AS LONG
-    DIM baseLine AS LONG, xh AS LONG, w AS LONG, ls AS LONG, m AS _MEM, fake AS LONG
+    DIM baseLine AS LONG, xh AS LONG, w AS LONG, ls AS LONG, m AS _MEM, fake AS LONG, k AS SINGLE, big AS LONG
     ' QB64's built-in fonts have no bold: draw each glyph twice, a pixel apart
     fake = (weight >= 600) AND fh >= 8 AND fh <= 17
+    ' and one size each: drawn k times larger at a scale (UX_set_scale), as pixels
+    k = 1: IF fh >= 8 AND fh <= 17 THEN k = uxr_scale!
     cps = UX_font_codepoints$ + MKL$(&HE000&) ' the last one: a private-use codepoint, drawn as the font's missing glyph
     n = LEN(cps) \ 4
     h = _UFONTHEIGHT(fh)
@@ -62,6 +97,7 @@ FUNCTION UX_font_add% (family$, fh AS LONG, sizePx AS INTEGER, weight AS INTEGER
         IF adv(i) > cellW THEN cellW = adv(i)
     NEXT
     cellW = cellW + h \ 3 + 1 ' room for italic overhang
+    cellW = cellW + (cellW AND 1) ' (even, as h is: at a half scale each cell still starts on a whole pixel)
     cols = 32: rows = (n + cols - 1) \ cols
     atlas = _NEWIMAGE(cols * cellW, rows * h, 32)
     oldDest = _DEST
@@ -94,15 +130,22 @@ FUNCTION UX_font_add% (family$, fh AS LONG, sizePx AS INTEGER, weight AS INTEGER
         cp = CVL(MID$(cps, i * 4 - 3, 4))
         x = ((i - 1) MOD cols) * cellW: y = ((i - 1) \ cols) * h
         UX_font_ink atlas, x, y, cellW, h, top, bottom, rc, sum
-        IF top >= 0 AND missTop >= 0 AND sum = missSum THEN _CONTINUE ' the font's missing-glyph box
+        ' the font's missing-glyph box (QB64's built-in fonts draw a ? for it: the real one stays)
+        IF cp > 126 AND top >= 0 AND missTop >= 0 AND sum = missSum THEN _CONTINUE
         IF top < 0 AND cp <> 32 AND cp <> 160 THEN _CONTINUE ' drew nothing
         IF adv(i) <= 0 THEN _CONTINUE
         w = rc + 1: IF w < adv(i) THEN w = adv(i)
-        tbl = tbl + MKL$(cp) + MKI$(x) + MKI$(y) + MKI$(w) + MKI$(h) + MKI$(adv(i))
+        tbl = tbl + MKL$(cp) + MKI$(CINT(x * k)) + MKI$(CINT(y * k)) + MKI$(CINT(w * k)) + MKI$(CINT(h * k)) + MKI$(CINT(adv(i) * k))
         cnt = cnt + 1
     NEXT
     IF cnt = 0 THEN _FREEIMAGE atlas: EXIT FUNCTION
     ls = _ULINESPACING(fh): IF ls < h THEN ls = h
+    IF k <> 1 THEN ' the atlas k times larger, nearest pixel (no smoothing)
+        big = _NEWIMAGE(CINT(_WIDTH(atlas) * k), CINT(_HEIGHT(atlas) * k), 32)
+        _PUTIMAGE (0, 0)-(_WIDTH(big) - 1, _HEIGHT(big) - 1), atlas, big
+        _FREEIMAGE atlas: atlas = big
+        ls = CINT(ls * k): xh = CINT(xh * k): baseLine = CINT(baseLine * k): h = CINT(h * k)
+    END IF
     m = _MEMIMAGE(atlas)
     uxr_font_add family$ + CHR$(0), italic, weight, sizePx, m.OFFSET, _WIDTH(atlas), _HEIGHT(atlas), tbl, cnt, baseLine, h - baseLine, ls, xh, 1, 1 - (sizePx >= 24)
     _MEMFREE m
@@ -111,7 +154,10 @@ FUNCTION UX_font_add% (family$, fh AS LONG, sizePx AS INTEGER, weight AS INTEGER
 END FUNCTION
 
 ' ---------------------------------------------------------------- host requests
-' Fonts and images the C side asked for: answered through the host functions.
+
+''
+' Answer the fonts and images the C side asked for, through the host functions.
+'
 SUB UX_service
     DIM i AS LONG, n AS LONG, fh AS LONG, nm AS STRING, img AS LONG, m AS _MEM, sz AS INTEGER
     n = uxr_requests
@@ -150,13 +196,203 @@ END SUB
 '   LOOP
 ' A host with its own input loop uses UX_mouse / UX_wheel / UX_key and UX_draw% + UX_image&.
 
+
+''
+' Start the library. UX_load% and the other loaders do it for you.
+'
+' @return INTEGER TRUE when it runs (else UX_LAST_ERROR says why)
+'
 FUNCTION UX_start%
+    DIM e AS STRING
     IF UX_READY THEN UX_start% = -1: EXIT FUNCTION
     IF uxr_init = 0 THEN UX_LAST_ERROR = uxr_last_error$: EXIT FUNCTION
     UX_READY = -1: UX_start% = -1
+    e = _TRIM$(ENVIRON$("UX_SCALE")) ' (any UX program, larger: UX_SCALE=2 ./tool - unless it set one)
+    IF LEN(e) _ANDALSO UX_SCALE_SET = 0 THEN UX_set_scale VAL(e)
+    e = _TRIM$(ENVIRON$("UX_THEME")) ' (UX_THEME=light ./tool)
+    IF LEN(e) _ANDALSO UX_THEME_SET = 0 THEN
+        IF UX_theme%(e) = 0 THEN UX_THEME_SET = 0 ' (a name that is not there: the default look)
+    END IF
 END FUNCTION
 
-' a new form w x h; its handle (0 = failed)
+
+''
+' A theme: the --ux-* variables of the default look (colors, font, sizes) set for every form.
+' A theme is a CSS file - :root { --ux-bg: #f3f5f8; --ux-accent: #2f6fdb; ... } - so it works in
+' a browser too, linked after ux.css. Forms already open take it at once (UX_restyle, values
+' kept); a form's own :root { --ux-... } still wins. UX_THEME in the environment gives the
+' theme a program starts with, unless it calls this first.
+'
+' @param STRING t$ a theme's name (THEMES/NAME.css beside this library, see UX_themes$), a .css
+'                  file, or the CSS itself; "" or "default" = the default look
+' @return INTEGER TRUE when it was found (else UX_LAST_ERROR says why and nothing changes)
+'
+FUNCTION UX_theme% (t$)
+    DIM css AS STRING, nm AS STRING, p AS LONG, c AS LONG, e AS LONG, k AS STRING, v AS STRING, keys AS STRING
+    nm = _TRIM$(t$)
+    IF INSTR(nm, "--ux-") THEN
+        css = nm: nm = "CUSTOM"
+    ELSEIF nm = "" _ORELSE LCASE$(nm) = "default" THEN
+        nm = ""
+    ELSE
+        IF _FILEEXISTS(nm) = 0 THEN
+            IF LCASE$(RIGHT$(nm, 4)) <> ".css" THEN nm = nm + ".css"
+            nm = UX_HOME + "/THEMES/" + LCASE$(nm)
+        END IF
+        IF _FILEEXISTS(nm) = 0 THEN UX_LAST_ERROR = "NO THEME " + t$: EXIT FUNCTION
+        css = UX_read_file$(nm)
+        c = _MAX(_INSTRREV(nm, "/"), _INSTRREV(nm, "\")): nm = MID$(nm, c + 1)
+        IF LCASE$(RIGHT$(nm, 4)) = ".css" THEN nm = LEFT$(nm, LEN(nm) - 4)
+    END IF
+    DO ' (comments out: they may name --ux- variables too)
+        p = INSTR(css, "/*"): IF p = 0 THEN EXIT DO
+        e = INSTR(p + 2, css, "*/"): IF e = 0 THEN e = LEN(css) - 1
+        css = LEFT$(css, p - 1) + MID$(css, e + 2)
+    LOOP
+    ' the last theme's variables go, this one's come
+    p = 1
+    DO
+        e = INSTR(p + 1, UX_THEME_KEYS, "|"): IF e = 0 THEN EXIT DO
+        UX_unlet MID$(UX_THEME_KEYS, p + 1, e - p - 1): p = e
+    LOOP
+    keys = "|"
+    p = INSTR(css, "--ux-")
+    DO WHILE p
+        c = INSTR(p, css, ":"): e = INSTR(p, css, ";")
+        IF e = 0 THEN e = INSTR(p, css, "}")
+        IF c = 0 _ORELSE e = 0 _ORELSE c > e THEN EXIT DO
+        k = _TRIM$(MID$(css, p + 2, c - p - 2)): v = _TRIM$(MID$(css, c + 1, e - c - 1))
+        IF LEN(k) _ANDALSO LEN(v) THEN UX_let k, v: keys = keys + k + "|"
+        p = INSTR(e, css, "--ux-")
+    LOOP
+    UX_THEME_KEYS = keys: UX_THEME_NOW = nm: UX_THEME_SET = -1
+    UX_host_forget ""
+    UX_restyle
+    UX_theme% = -1
+END FUNCTION
+
+
+''
+' The theme in use.
+'
+' @return STRING its name ("CUSTOM" for CSS given as text, "" = the default look)
+'
+FUNCTION UX_theme_name$
+    UX_theme_name$ = UX_THEME_NOW
+END FUNCTION
+
+
+''
+' The themes beside this library (THEMES/*.css), by name, A-Z.
+'
+' @return STRING the names, a line each
+'
+FUNCTION UX_themes$
+    DIM f AS STRING, r AS STRING
+    IF _DIREXISTS(UX_HOME + "/THEMES") = 0 THEN EXIT FUNCTION
+    f = _FILES$(UX_HOME + "/THEMES/*.css")
+    DO WHILE LEN(f)
+        IF LCASE$(RIGHT$(f, 4)) = ".css" THEN r = UX_sorted_add$(r, LEFT$(f, LEN(f) - 4))
+        f = _FILES$
+    LOOP
+    UX_themes$ = r
+END FUNCTION
+
+
+''
+' A line put into an A-Z list of lines.
+'
+' @param STRING list$ the lines, each ending in a line feed
+' @param STRING s$ the line
+' @return STRING the list with it
+'
+FUNCTION UX_sorted_add$ (list$, s$)
+    DIM p AS LONG, e AS LONG
+    p = 1
+    DO WHILE p <= LEN(list$)
+        e = INSTR(p, list$, CHR$(10))
+        IF LCASE$(MID$(list$, p, e - p)) > LCASE$(s$) THEN EXIT DO
+        p = e + 1
+    LOOP
+    UX_sorted_add$ = LEFT$(list$, p - 1) + s$ + CHR$(10) + MID$(list$, p)
+END FUNCTION
+
+
+''
+' Every open form loaded again from where it came, its values kept: after a theme, or after
+' the program's variables changed (UX_let + UX_host_forget). An open window or list closes.
+'
+SUB UX_restyle
+    DIM f AS LONG, keep AS LONG, v AS STRING, ok AS INTEGER
+    keep = UX_CUR
+    FOR f = 1 TO UBOUND(UX_FORMS)
+        IF UX_FORMS(f).id <> 0 _ANDALSO LEN(UX_FORMS(f).src) > 0 THEN
+            UX_CUR = f
+            v = UX_values$
+            ok = UX_load_into%(f, UX_FORMS(f).src, UX_FORMS(f).dir, UX_FORMS(f).isText)
+            ' drawn once first: a form under a still mouse runs its on-mouseover= then, and the
+            ' values put back after it are the ones it had
+            IF ok THEN ok = UX_draw%: UX_set_values v
+        END IF
+    NEXT
+    UX_CUR = keep
+END SUB
+
+
+''
+' Make every form larger or smaller: text, padding, controls, pictures and windows all grow
+' together, laid out again at the new size (not stretched). The lengths a form gives in px
+' are multiplied by it; UX_box&, UX_mouse and the form's image stay in real pixels.
+' Font files are loaded at the larger size; QB64's built-in fonts are drawn larger, sharp
+' at 2x, 3x ... (at 1.5x some pixel rows are doubled - use a font file for those).
+' The environment variable UX_SCALE gives the scale a program starts with, unless it calls
+' this first (a host that scales its whole window itself calls UX_set_scale 1).
+'
+' @param SINGLE s 1 = as written, 1.5, 2, 2.5 ... (rounded to halves, 1 to 8); 0 = from the
+'                 screen (UX_auto_scale!)
+'
+SUB UX_set_scale (s AS SINGLE)
+    DIM k AS SINGLE
+    k = s: IF k = 0 THEN k = UX_auto_scale!
+    k = INT(k * 2 + 0.5) / 2
+    IF k < 1 THEN k = 1
+    IF k > 8 THEN k = 8
+    UX_SCALE_SET = -1
+    uxr_set_scale k
+END SUB
+
+
+''
+' The scale every form is drawn at (UX_set_scale).
+'
+' @return SINGLE 1 = as written
+'
+FUNCTION UX_scale!
+    UX_scale! = uxr_scale!
+END FUNCTION
+
+
+''
+' A scale that suits the screen: its height over 1080, in halves (1080p 1, 1440p 1.5, 4K 2).
+'
+' @return SINGLE the scale, 1 at least
+'
+FUNCTION UX_auto_scale!
+    DIM h AS LONG, k AS SINGLE
+    h = _DESKTOPHEIGHT
+    k = INT(h / 1080 * 2 + 0.5) / 2
+    IF k < 1 THEN k = 1
+    UX_auto_scale! = k
+END FUNCTION
+
+
+''
+' Make an empty form and make it the current one. UX_load% does this and more.
+'
+' @param LONG w width in px
+' @param LONG h height in px
+' @return INTEGER its handle (0 = failed, see UX_LAST_ERROR)
+'
 FUNCTION UX_new% (w AS LONG, h AS LONG)
     DIM id AS LONG, fw AS LONG, fh AS LONG
     IF UX_start% = 0 THEN EXIT FUNCTION
@@ -174,7 +410,13 @@ FUNCTION UX_new% (w AS LONG, h AS LONG)
     UX_new% = id
 END FUNCTION
 
-' the size a new form gets: the destination's
+
+''
+' The size a new form gets: the destination's.
+'
+' @param LONG w set to the width
+' @param LONG h set to the height
+'
 SUB UX_dest_size (w AS LONG, h AS LONG)
     w = 640: h = 480
     IF _DEST <> 0 THEN
@@ -182,7 +424,14 @@ SUB UX_dest_size (w AS LONG, h AS LONG)
     END IF
 END SUB
 
-' load a form from a file (.html / .htm converted, .rml as is); its handle, 0 = failed
+
+''
+' Load a form from a file and make it the current one: .html / .htm is converted, .rml loads
+' as it is. It is as large as the destination (_DEST) until UX_size.
+'
+' @param STRING src the form's path (files in it are relative to it)
+' @return INTEGER its handle (0 = failed, see UX_LAST_ERROR)
+'
 FUNCTION UX_load% (src$)
     DIM w AS LONG, h AS LONG, f AS LONG
     UX_dest_size w, h
@@ -193,7 +442,13 @@ FUNCTION UX_load% (src$)
     UX_load% = f
 END FUNCTION
 
-' load a form from HTML text (relative files from the current folder)
+
+''
+' Load a form from HTML text. Relative files in it are looked for from the current folder.
+'
+' @param STRING html the HTML
+' @return INTEGER its handle (0 = failed, see UX_LAST_ERROR)
+'
 FUNCTION UX_load_string% (html$)
     DIM w AS LONG, h AS LONG, f AS LONG
     UX_dest_size w, h
@@ -204,10 +459,15 @@ FUNCTION UX_load_string% (html$)
     UX_load_string% = f
 END FUNCTION
 
-' load the form a QB64 source declares: a sidecar NAME.html (+ NAME.css) beside it, its
+
+''
+' Load the form a QB64 source declares: a sidecar NAME.html (+ NAME.css) beside it, its
 ' '$UX:FORM ... '$UX:END FORM block, or its '$UX:INPUT lines as a default form (a label
-' column and a control column). Its handle, 0 = none (UX_LAST_ERROR says why). Lines it
-' did not understand are in UX_report$ with the conversion's notes.
+' column and a control column). Lines it did not understand are in UX_report$.
+'
+' @param STRING file the .bas file
+' @return INTEGER its handle (0 = it declares none, see UX_LAST_ERROR)
+'
 FUNCTION UX_from_source% (file$)
     DIM html AS STRING, w AS LONG, h AS LONG, f AS LONG, d AS STRING
     html = uxr_source_form$(file$ + CHR$(0))
@@ -221,7 +481,13 @@ FUNCTION UX_from_source% (file$)
     UX_from_source% = f
 END FUNCTION
 
-' a whole file as text ("" + UX_LAST_ERROR when it cannot be read)
+
+''
+' A whole file as text.
+'
+' @param STRING file its path
+' @return STRING the text ("" + UX_LAST_ERROR when it cannot be read)
+'
 FUNCTION UX_read_file$ (file$)
     DIM fh AS LONG, t AS STRING
     IF _FILEEXISTS(file$) = 0 THEN UX_LAST_ERROR = "cannot read " + file$: EXIT FUNCTION
@@ -233,7 +499,13 @@ FUNCTION UX_read_file$ (file$)
     UX_read_file$ = t
 END FUNCTION
 
-' the folder a path is in ("" = none)
+
+''
+' The folder a path is in.
+'
+' @param STRING file the path
+' @return STRING the folder, without the last separator ("" = none)
+'
 FUNCTION UX_dir_of$ (file$)
     DIM i AS LONG
     FOR i = LEN(file$) TO 1 STEP -1
@@ -241,8 +513,13 @@ FUNCTION UX_dir_of$ (file$)
     NEXT
 END FUNCTION
 
-' ux-check: what UX does not support in an HTML form file, one "line N: ..." per line
-' ("" = nothing; also "" + UX_LAST_ERROR when the file cannot be read)
+
+''
+' What UX does not support in a form: the ux-check tool as a function.
+'
+' @param STRING file the .html file
+' @return STRING one "line N: ..." per line ("" = nothing; "" + UX_LAST_ERROR when it cannot be read)
+'
 FUNCTION UX_check$ (file$)
     DIM html AS STRING
     UX_LAST_ERROR = ""
@@ -252,15 +529,30 @@ FUNCTION UX_check$ (file$)
     UX_check$ = uxr_check$(html + CHR$(0), UX_dir_of$(file$) + CHR$(0))
 END FUNCTION
 
-' ux-check --fix: the form with the safe rewrites, each marked with a comment
+
+''
+' ux-check --fix as a function: the safe rewrites, each marked with a comment.
+'
+' @param STRING html the HTML text
+' @return STRING the rewritten HTML
+'
 FUNCTION UX_check_fix$ (html$)
     UX_check_fix$ = uxr_check_fix$(html$ + CHR$(0))
 END FUNCTION
 
-' load into form f (a file, or HTML text with the folder its files are in). A dry run first
-' lists what the form leaves unresolved, the host answers it, then the form loads once (a
-' second load would let the first one's half-bound values - a slider clamped by a max that
-' needed the host - stick). The values bound to host-value= are read from the host last.
+
+''
+' Load into a form that exists. A dry run first lists what the form leaves unresolved, the
+' host answers it, then the form loads once (a second load would let the first one's
+' half-bound values - a slider clamped by a max that needed the host - stick). The values
+' bound to host-value= are read from the host last.
+'
+' @param LONG f the form's handle
+' @param STRING src a file, or HTML text when isText
+' @param STRING dir the folder the text's files are in
+' @param INTEGER isText TRUE: src is HTML text
+' @return INTEGER TRUE when it loaded
+'
 FUNCTION UX_load_into% (f AS LONG, src$, dir$, isText AS INTEGER)
     DIM ok AS LONG, n AS LONG
     uxr_host_asks_clear
@@ -278,11 +570,15 @@ FUNCTION UX_load_into% (f AS LONG, src$, dir$, isText AS INTEGER)
     END IF
     uxr_host_asks_clear
     IF ok = 0 THEN UX_LAST_ERROR = uxr_last_error$: EXIT FUNCTION
+    UX_FORMS(f).src = src$: UX_FORMS(f).dir = dir$: UX_FORMS(f).isText = isText
     UX_host_read_values f
     UX_load_into% = -1
 END FUNCTION
 
-' ask the host what the last load could not resolve
+
+''
+' Ask the host what the last load could not resolve.
+'
 SUB UX_host_answer_asks
     DIM i AS LONG, n AS LONG, nm AS STRING, v AS STRING, found AS INTEGER, c AS _UNSIGNED LONG
     n = uxr_host_asks
@@ -300,13 +596,24 @@ SUB UX_host_answer_asks
     NEXT
 END SUB
 
-' a QB64 colour as CSS: #RRGGBBAA
+
+''
+' A QB64 color as CSS.
+'
+' @param _UNSIGNED LONG c the color
+' @return STRING "#RRGGBBAA"
+'
 FUNCTION UX_css_color$ (c AS _UNSIGNED LONG)
     UX_css_color$ = "#" + RIGHT$("0" + HEX$(_RED32(c)), 2) + RIGHT$("0" + HEX$(_GREEN32(c)), 2) + _
                     RIGHT$("0" + HEX$(_BLUE32(c)), 2) + RIGHT$("0" + HEX$(_ALPHA32(c)), 2)
 END FUNCTION
 
-' form f's host-value= controls take the host's settings
+
+''
+' A form's host-value= controls take the program's settings.
+'
+' @param LONG f the form's handle
+'
 SUB UX_host_read_values (f AS LONG)
     DIM i AS LONG, n AS LONG, id AS LONG, nm AS STRING, v AS STRING
     IF f < 1 OR f > UBOUND(UX_FORMS) THEN EXIT SUB
@@ -326,18 +633,32 @@ SUB UX_host_read_values (f AS LONG)
     NEXT
 END SUB
 
-' the host's settings changed: the current form's host-value= controls show them again
+
+''
+' The program's settings changed: the current form's host-value= controls show them again.
+'
 SUB UX_host_refresh
     IF UX_alive% THEN UX_host_read_values UX_CUR
 END SUB
 
-' the host's variables / colours changed (a new theme): forms loaded from now on ask again
+
+''
+' The program's variables or colors changed (a new theme): forms loaded from now on ask again.
+'
+' @param STRING n the name, "" = all of them
+'
 SUB UX_host_forget (n$)
     uxr_host_forget n$ + CHR$(0)
 END SUB
 
-' a variable of the program's own, for the default host (var(--NAME), colour names,
-' host-value="NAME", a name in an expression no control sets)
+
+''
+' Set a variable of the program's own. The default host answers var(--NAME), color names,
+' host-value="NAME" and names in an expression no control sets from these.
+'
+' @param STRING n the name (any case)
+' @param STRING v the value
+'
 SUB UX_let (n$, v$)
     DIM i AS LONG, k AS STRING
     k = UCASE$(n$)
@@ -350,6 +671,29 @@ SUB UX_let (n$, v$)
     UX_LETS(i).nm = k: UX_LETS(i).v = v$
 END SUB
 
+
+''
+' Take away a variable UX_let set.
+'
+' @param STRING n the name (any case)
+'
+SUB UX_unlet (n$)
+    DIM i AS LONG, k AS STRING
+    k = UCASE$(n$)
+    uxr_host_forget n$ + CHR$(0)
+    FOR i = 1 TO UBOUND(UX_LETS)
+        IF UX_LETS(i).nm = k THEN UX_LETS(i).nm = "": UX_LETS(i).v = "": EXIT SUB
+    NEXT
+END SUB
+
+
+''
+' Read a variable UX_let set.
+'
+' @param STRING n the name (any case)
+' @param INTEGER found set to TRUE when there is one
+' @return STRING the value
+'
 FUNCTION UX_let_get$ (n$, found AS INTEGER)
     DIM i AS LONG, k AS STRING
     k = UCASE$(n$): found = 0
@@ -358,7 +702,14 @@ FUNCTION UX_let_get$ (n$, found AS INTEGER)
     NEXT
 END FUNCTION
 
-' "#RGB" / "#RRGGBB" / "#RRGGBBAA" / "&HAARRGGBB" / a number -> a colour; ok = it parsed
+
+''
+' A color from text: "#RGB", "#RRGGBB", "#RRGGBBAA", "&HAARRGGBB" or a number.
+'
+' @param STRING t the text, such as a COLOR control's value
+' @param INTEGER ok set to TRUE when it is a color
+' @return _UNSIGNED LONG the color
+'
 FUNCTION UX_color~& (t$, ok AS INTEGER)
     DIM s AS STRING, h AS STRING
     s = _TRIM$(t$): ok = 0
@@ -375,28 +726,65 @@ FUNCTION UX_color~& (t$, ok AS INTEGER)
     END IF
 END FUNCTION
 
-FUNCTION UX_alive% ' the current form exists
+
+''
+' Whether there is a current form.
+'
+' @return INTEGER TRUE when there is
+'
+FUNCTION UX_alive%
     UX_alive% = UX_CUR >= 1 _ANDALSO UX_CUR <= UBOUND(UX_FORMS) _ANDALSO UX_FORMS(UX_CUR).id <> 0
 END FUNCTION
 
+
+''
+' Make a form the current one: the one every other routine works on.
+'
+' @param LONG f the form's handle
+'
 SUB UX_use (f AS LONG)
     UX_CUR = f
 END SUB
 
+
+''
+' The current form.
+'
+' @return INTEGER its handle (0 = none)
+'
 FUNCTION UX_current%
     UX_current% = UX_CUR
 END FUNCTION
 
-' what the conversion of the last form left out (one note per line)
+
+''
+' What the conversion of the last form left out.
+'
+' @return STRING one note per line ("" = nothing)
+'
 FUNCTION UX_report$
     UX_report$ = UX_SOURCE_NOTES + uxr_convert_report$
 END FUNCTION
 
+
+''
+' Where UX_frame puts the current form on the destination.
+'
+' @param LONG x left, px
+' @param LONG y top, px
+'
 SUB UX_place (x AS LONG, y AS LONG)
     IF UX_alive% = 0 THEN EXIT SUB
     UX_FORMS(UX_CUR).x = x: UX_FORMS(UX_CUR).y = y
 END SUB
 
+
+''
+' Size the current form. Its layout follows.
+'
+' @param LONG w width in px
+' @param LONG h height in px
+'
 SUB UX_size (w AS LONG, h AS LONG)
     DIM fw AS LONG, fh AS LONG
     IF UX_alive% = 0 THEN EXIT SUB
@@ -409,10 +797,20 @@ SUB UX_size (w AS LONG, h AS LONG)
     uxr_form_size UX_FORMS(UX_CUR).id, fw, fh
 END SUB
 
+
+''
+' The image the current form is drawn into, for a program that puts it on the screen itself.
+'
+' @return LONG the image's handle (UX frees it; it changes with UX_size)
+'
 FUNCTION UX_image&
     IF UX_alive% THEN UX_image& = UX_FORMS(UX_CUR).img
 END FUNCTION
 
+
+''
+' Free the current form. No form is current afterwards: UX_use another.
+'
 SUB UX_free
     IF UX_alive% = 0 THEN EXIT SUB
     uxr_form_free UX_FORMS(UX_CUR).id
@@ -421,6 +819,10 @@ SUB UX_free
     UX_CUR = 0
 END SUB
 
+
+''
+' Free every form and end the library. Call it before the program ends.
+'
 SUB UX_shutdown
     DIM i AS LONG
     FOR i = 1 TO UBOUND(UX_FORMS)
@@ -431,7 +833,13 @@ SUB UX_shutdown
 END SUB
 
 ' ---------------------------------------------------------------------------- input
-FUNCTION UX_mods% ' QB64's modifier keys as the C side wants them (1 ctrl 2 shift 4 alt 8 meta)
+
+''
+' QB64's modifier keys as the C side wants them.
+'
+' @return INTEGER 1 Ctrl + 2 Shift + 4 Alt + 8 Meta
+'
+FUNCTION UX_mods%
     DIM m AS INTEGER
     IF _KEYDOWN(100305) OR _KEYDOWN(100306) THEN m = m OR 1
     IF _KEYDOWN(100303) OR _KEYDOWN(100304) THEN m = m OR 2
@@ -440,7 +848,14 @@ FUNCTION UX_mods% ' QB64's modifier keys as the C side wants them (1 ctrl 2 shif
     UX_mods% = m
 END FUNCTION
 
-' the mouse in form px (buttons: 1 left 2 right 4 middle)
+
+''
+' The mouse, for a program with its own input loop (UX_frame reads it by itself).
+'
+' @param LONG x in form px (may be outside the form)
+' @param LONG y in form px
+' @param LONG buttons 1 left + 2 right + 4 middle, the ones held
+'
 SUB UX_mouse (x AS LONG, y AS LONG, buttons AS LONG)
     DIM inside AS INTEGER
     IF UX_alive% = 0 THEN EXIT SUB
@@ -454,13 +869,24 @@ SUB UX_mouse (x AS LONG, y AS LONG, buttons AS LONG)
     UX_FORMS(UX_CUR).buttons = buttons
 END SUB
 
+
+''
+' The wheel, for a program with its own input loop. It scrolls what the mouse is over.
+'
+' @param SINGLE dy as _MOUSEWHEEL gives it: 1 = down
+'
 SUB UX_wheel (dy AS SINGLE)
     IF UX_alive% = 0 THEN EXIT SUB
     IF UX_FORMS(UX_CUR).inside THEN uxr_form_wheel UX_FORMS(UX_CUR).id, dy, UX_mods%
 END SUB
 
-' a _KEYHIT value; TRUE when a form field has the keyboard (the program should not
-' also act on the key)
+
+''
+' A key, for a program with its own input loop.
+'
+' @param LONG k a _KEYHIT value (releases too)
+' @return INTEGER TRUE when a form field has the keyboard: the program should not act on the key too
+'
 FUNCTION UX_key% (k AS LONG)
     DIM c AS STRING, kk AS LONG, mods AS INTEGER
     IF UX_alive% = 0 THEN EXIT FUNCTION
@@ -471,23 +897,43 @@ FUNCTION UX_key% (k AS LONG)
     IF LEN(c) THEN _CLIPBOARD$ = c
 END FUNCTION
 
-' The value keys for the current form (keysOn TRUE / FALSE): the wheel over a slider or a number
-' box (or the value beside a slider) moves it a step (x10 with Shift), over a select picks the
-' choice before / after; a middle-click (or a double-click on a slider) gives a control its
-' first value; a double-click on the value beside a slider asks for one (UX_host_ask$).
+
+''
+' Turn the value keys of the current form on or off (they start off). The wheel over a slider
+' or a number box (or the value beside a slider) moves it a step, ten with Shift; over a
+' select it picks the choice before / after. A middle-click, or a double-click on a slider,
+' gives a control its first value. A double-click on the value beside a slider asks for one
+' (UX_host_ask$).
+'
+' @param INTEGER keysOn TRUE / FALSE
+'
 SUB UX_value_keys (keysOn AS INTEGER)
     IF UX_alive% THEN uxr_form_value_keys UX_FORMS(UX_CUR).id, keysOn
 END SUB
 
-' open the current form's popup menu <menu id="name$"> at x, y (form px) - a right-click
-' on a program's own picture, say; "" closes the open one. Its items are CLICK / ACTION.
+
+''
+' Open a popup menu of the current form - on a right-click on the program's own picture, say.
+' Its items are CLICK / ACTION events. menu= / contextmenu= open menus without any code.
+'
+' @param STRING name the id of the <menu>, "" closes the open one
+' @param LONG x in form px
+' @param LONG y in form px
+'
 SUB UX_menu (name$, x AS LONG, y AS LONG)
     IF UX_alive% THEN uxr_form_menu UX_FORMS(UX_CUR).id, name$ + CHR$(0), x, y
 END SUB
 
-' a <canvas name=NAME>'s picture: a copy of img& (any form showing it; again each time it changes).
-' The mouse on it: UX_EV_CANVAS events, target NAME, value DOWN / DRAG / UP / MOVE / LEAVE, x / y
-' in the picture's px. <canvas zoom>: the wheel zooms, the middle button pans (a click: fit again)
+
+''
+' Give a <canvas name=NAME> its picture: a copy of img, so call it again each time the
+' picture changes. The mouse on it is UX_EV_CANVAS events: target NAME, value DOWN / DRAG /
+' UP / MOVE / LEAVE, x / y in the picture's px. With <canvas zoom> the wheel zooms and the
+' middle button pans (a click fits it again).
+'
+' @param STRING name the canvas's name= (any form showing it)
+' @param LONG img a 32-bit image; it stays yours
+'
 SUB UX_canvas (name$, img AS LONG)
     DIM m AS _MEM
     IF img >= -1 THEN EXIT SUB
@@ -496,75 +942,147 @@ SUB UX_canvas (name$, img AS LONG)
     _MEMFREE m
 END SUB
 
-' a <browser name=NAME> on the current form: what$ PATH (go there), VIEW (LIST / DETAILS / THUMBS),
-' SORT (NAME / DATE / SIZE / TYPE, + " DESC"), FILTER (as accept=), THUMB (px), HIDDEN (1 / 0), REFRESH
+
+''
+' Tell a <browser> on the current form something.
+'
+' @param STRING name the browser's name=
+' @param STRING what PATH (go there), VIEW (LIST / DETAILS / THUMBS), SORT (NAME / DATE / SIZE / TYPE,
+'   + " DESC"), FILTER (as accept=), THUMB (px), HIDDEN (1 / 0) or REFRESH
+' @param STRING v the value for it
+'
 SUB UX_browser (name$, what$, v$)
     IF UX_alive% THEN uxr_form_browser UX_FORMS(UX_CUR).id, name$ + CHR$(0), what$ + CHR$(0), v$ + CHR$(0)
 END SUB
 
-' a place every browser with places lists, after HOME and the root (label$ "" clears them)
+
+''
+' Add a place every <browser places> lists, after HOME and the root.
+'
+' @param STRING label its name in the list, "" clears them all
+' @param STRING folder its path
+'
 SUB UX_browser_place (label$, folder$)
     uxr_browser_place label$ + CHR$(0), folder$ + CHR$(0)
 END SUB
 
-' a canvas's zoom on the current form: 0 = fit its box, else that zoom, the picture centred
+
+''
+' Set a canvas's zoom on the current form, the picture centered.
+'
+' @param STRING name the canvas's name=
+' @param SINGLE zoom 1 = 1:1, 0 = fit its box
+'
 SUB UX_canvas_zoom (name$, zoom AS SINGLE)
     IF UX_alive% THEN uxr_form_canvas_view UX_FORMS(UX_CUR).id, name$ + CHR$(0), zoom
 END SUB
 
-' TRUE while a text field of the current form is being edited - a KEYBIND waiting for its
-' key and a LIST with the keyboard count too (a host with hotkeys of its own gives the keys
-' to the form only then; a slider or a checkbox with focus does not)
+
+''
+' Whether a text field of the current form is being edited. A KEY control waiting for its key
+' and a list with the keyboard count too, a slider or a checkbox with the focus does not: a
+' program with hotkeys of its own gives keys to the form only while this is TRUE.
+'
+' @return INTEGER TRUE while it is
+'
 FUNCTION UX_typing%
     IF UX_alive% THEN UX_typing% = uxr_form_typing(UX_FORMS(UX_CUR).id) <> 0
 END FUNCTION
 
-' the current form's focused element lets go of the keyboard (a host calls it when the
-' user clicks elsewhere); a value it was editing is reported as a CHANGE
+
+''
+' Take the keyboard from the focused element of the current form, for example when the user
+' clicks elsewhere in the program. A value it was editing is reported as a CHANGE.
+'
 SUB UX_blur
     IF UX_alive% THEN uxr_form_blur UX_FORMS(UX_CUR).id
 END SUB
 
-' the current form's element (an id, else a CSS selector) takes the keyboard - a field
-' to type in, a LIST for its arrow keys; TRUE when it has it
+
+''
+' Give an element the keyboard: a field to type in, a list for its arrow keys.
+'
+' @param STRING sel an id, else a CSS selector
+' @return INTEGER TRUE when it has it
+'
 FUNCTION UX_focus% (sel$)
     IF UX_alive% THEN UX_focus% = uxr_form_focus(UX_FORMS(UX_CUR).id, sel$ + CHR$(0)) <> 0
 END FUNCTION
 
-' the current form's focused element: its name= (else a LIST's / TABLE's / TREE's name, else its
-' id); "" = none has the keyboard
+
+''
+' Which element of the current form has the keyboard.
+'
+' @return STRING its name= (else its id), "" = none
+'
 FUNCTION UX_focused$
     IF UX_alive% THEN UX_focused$ = uxr_form_focused_name$(UX_FORMS(UX_CUR).id)
 END FUNCTION
 
 ' ---- the inspector (devtools) on the current form: its elements numbered depth-first from 1 ----
-' every element, a line each: n TAB depth TAB tag#id.class[name=] TAB x TAB y TAB w TAB h TAB visible
+
+''
+' Every element of the current form, numbered depth-first from 1 (for an inspector).
+'
+' @return STRING a line each: n TAB depth TAB tag#id.class[name=] TAB x TAB y TAB w TAB h TAB visible
+'
 FUNCTION UX_tree$
     IF UX_alive% THEN UX_tree$ = uxr_form_tree$(UX_FORMS(UX_CUR).id)
 END FUNCTION
 
-' the element under form point x, y (0 = none)
+
+''
+' The element under a point of the current form.
+'
+' @param LONG x in form px
+' @param LONG y in form px
+' @return LONG its number in UX_tree$ (0 = none)
+'
 FUNCTION UX_el_at& (x AS LONG, y AS LONG)
     IF UX_alive% THEN UX_el_at& = uxr_form_el_at(UX_FORMS(UX_CUR).id, x, y)
 END FUNCTION
 
-' element n's properties, A-Z, a line each: name TAB value TAB L (its own: a style sheet's
-' rule for it, style= or UX_el_set%) | C (inherited) | D (the default: only when every is TRUE)
+
+''
+' An element's styles, A-Z.
+'
+' @param LONG n its number in UX_tree$
+' @param INTEGER every TRUE: the defaults too
+' @return STRING a line each: name TAB value TAB L (its own: a rule for it, style= or UX_el_set%) /
+'   C (inherited) / D (the default)
+'
 FUNCTION UX_el_props$ (n AS LONG, every AS INTEGER)
     IF UX_alive% THEN UX_el_props$ = uxr_form_el_props$(UX_FORMS(UX_CUR).id, n, _IIF(every, 1, 0))
 END FUNCTION
 
-' element n's property, live: value$ "" takes its own value away; TRUE = taken
+
+''
+' Set one of an element's styles, live.
+'
+' @param LONG n its number in UX_tree$
+' @param STRING prop the CSS property
+' @param STRING value its value, "" takes the own value away
+' @return INTEGER TRUE when it is a value for that property
+'
 FUNCTION UX_el_set% (n AS LONG, prop$, value$)
     IF UX_alive% THEN UX_el_set% = uxr_form_el_set(UX_FORMS(UX_CUR).id, n, prop$ + CHR$(0), value$ + CHR$(0)) <> 0
 END FUNCTION
 
-' element n's inner markup (RML)
+
+''
+' An element's inner markup, as the engine has it.
+'
+' @param LONG n its number in UX_tree$
+' @return STRING the RML
+'
 FUNCTION UX_el_rml$ (n AS LONG)
     IF UX_alive% THEN UX_el_rml$ = uxr_form_el_rml$(UX_FORMS(UX_CUR).id, n)
 END FUNCTION
 
-' a standalone program's input: the mouse and keys QB64 has, for the current form
+
+''
+' Give the current form the mouse and keys QB64 has (UX_frame calls it).
+'
 SUB UX_input
     DIM wheel AS SINGLE, b AS LONG, k AS LONG, r AS INTEGER
     IF UX_alive% = 0 THEN EXIT SUB
@@ -581,7 +1099,10 @@ SUB UX_input
     UX_cursor
 END SUB
 
-' the mouse pointer the form asks for (CSS cursor:), standalone programs only
+
+''
+' Show the mouse pointer the form asks for (CSS cursor:). UX_frame does.
+'
 SUB UX_cursor
     DIM c AS STRING, want AS STRING
     IF UX_alive% = 0 THEN EXIT SUB
@@ -601,15 +1122,24 @@ SUB UX_cursor
 END SUB
 
 ' ---------------------------------------------------------------------------- drawing
-' update the current form and draw it into its image; TRUE when the pixels changed
+
+''
+' Update the current form and draw it into UX_image&, for a program that does its own input.
+'
+' Only the parts of the form that changed are drawn again. They add up over the calls until
+' UX_put_changed% puts them on the screen (UX_dirty& says where they are).
+'
+' @return INTEGER TRUE when any pixel changed
+'
 FUNCTION UX_draw%
-    DIM m AS _MEM, r AS LONG, changed AS INTEGER, tries AS INTEGER
+    DIM m AS _MEM, r AS LONG, changed AS INTEGER, tries AS INTEGER, id AS LONG
     IF UX_alive% = 0 THEN EXIT FUNCTION
+    id = UX_FORMS(UX_CUR).id
     DO ' fonts / images it asks for are made at once, so the first frame is whole
         m = _MEMIMAGE(UX_FORMS(UX_CUR).img)
-        r = uxr_form_render(UX_FORMS(UX_CUR).id, m.OFFSET, UX_FORMS(UX_CUR).w, UX_FORMS(UX_CUR).h, 0)
+        r = uxr_form_render(id, m.OFFSET, UX_FORMS(UX_CUR).w, UX_FORMS(UX_CUR).h, 0)
         _MEMFREE m
-        IF r THEN changed = -1
+        IF r THEN changed = -1 ' (only the part that changed is drawn again: UX_put_changed% puts it)
         IF uxr_requests = 0 THEN EXIT DO
         UX_service
         tries = tries + 1
@@ -617,7 +1147,79 @@ FUNCTION UX_draw%
     UX_draw% = changed
 END FUNCTION
 
-' input + update + draw + put on the destination
+
+''
+' The part of the current form UX_draw% changed since UX_put_changed% last put it on the
+' screen, in the form's pixels: one box around all of it.
+'
+' @param LONG what 0 x, 1 y, 2 width, 3 height (width 0: nothing changed)
+' @return LONG that number
+'
+FUNCTION UX_dirty& (what AS LONG)
+    DIM id AS LONG, n AS LONG, i AS LONG, x1 AS LONG, y1 AS LONG, x2 AS LONG, y2 AS LONG
+    IF UX_alive% = 0 THEN EXIT FUNCTION
+    id = UX_FORMS(UX_CUR).id
+    n = uxr_form_pending(id, -1, 0)
+    IF n = 0 THEN EXIT FUNCTION
+    x1 = uxr_form_pending(id, 0, 0): y1 = uxr_form_pending(id, 0, 1)
+    x2 = x1 + uxr_form_pending(id, 0, 2): y2 = y1 + uxr_form_pending(id, 0, 3)
+    FOR i = 1 TO n - 1
+        x1 = _MIN(x1, uxr_form_pending(id, i, 0)): y1 = _MIN(y1, uxr_form_pending(id, i, 1))
+        x2 = _MAX(x2, uxr_form_pending(id, i, 0) + uxr_form_pending(id, i, 2)): y2 = _MAX(y2, uxr_form_pending(id, i, 1) + uxr_form_pending(id, i, 3))
+    NEXT
+    SELECT CASE what
+        CASE 0: UX_dirty& = x1
+        CASE 1: UX_dirty& = y1
+        CASE 2: UX_dirty& = x2 - x1
+        CASE 3: UX_dirty& = y2 - y1
+    END SELECT
+END FUNCTION
+
+
+''
+' One of the boxes UX_dirty& is made of: the parts of the current form changed since
+' UX_put_changed% last put them (a few, apart from each other).
+'
+' @param LONG n which box, 0 to UX_dirty_box&(-1, 0) - 1; -1: how many there are
+' @param LONG what 0 x, 1 y, 2 width, 3 height
+' @return LONG that number
+'
+FUNCTION UX_dirty_box& (n AS LONG, what AS LONG)
+    IF UX_alive% THEN UX_dirty_box& = uxr_form_pending(UX_FORMS(UX_CUR).id, n, what)
+END FUNCTION
+
+
+''
+' Put on the destination only the parts of the current form that changed since the last
+' call (a few boxes), the form's top left at x, y - for a program that keeps the screen
+' between frames (it does not clear it): a still form then costs nothing to show. A program
+' that clears the screen each frame puts all of it (_PUTIMAGE ... UX_image&, or UX_frame)
+' instead.
+'
+'   r = UX_draw%
+'   IF UX_put_changed%(0, 0) THEN _DISPLAY
+'
+' @param LONG x where the form's left edge is on the destination
+' @param LONG y where its top is
+' @return INTEGER TRUE when it put something
+'
+FUNCTION UX_put_changed% (x AS LONG, y AS LONG)
+    DIM id AS LONG, n AS LONG, i AS LONG, dx AS LONG, dy AS LONG, dw AS LONG, dh AS LONG
+    IF UX_alive% = 0 THEN EXIT FUNCTION
+    id = UX_FORMS(UX_CUR).id
+    n = uxr_form_pending(id, -1, 0)
+    FOR i = 0 TO n - 1
+        dx = uxr_form_pending(id, i, 0): dy = uxr_form_pending(id, i, 1): dw = uxr_form_pending(id, i, 2): dh = uxr_form_pending(id, i, 3)
+        IF dw > 0 _ANDALSO dh > 0 THEN _PUTIMAGE (x + dx, y + dy), UX_FORMS(UX_CUR).img, , (dx, dy)-(dx + dw - 1, dy + dh - 1): UX_put_changed% = -1
+    NEXT
+    uxr_form_pending_clear id
+END FUNCTION
+
+
+''
+' One frame of the current form: input, update, draw, and put it on the destination at
+' UX_place. Call it once per frame, after drawing what is behind the form.
+'
 SUB UX_frame
     DIM r AS INTEGER
     IF UX_alive% = 0 THEN EXIT SUB
@@ -627,7 +1229,12 @@ SUB UX_frame
 END SUB
 
 ' ---------------------------------------------------------------------------- events
-' the next event of the current form into UX_EVENT; FALSE when none
+
+''
+' Take the next event of the current form into UX_EVENT.
+'
+' @return INTEGER TRUE when there was one
+'
 FUNCTION UX_poll%
     DIM k AS LONG, id AS LONG, ask AS STRING, lf AS LONG
     IF UX_alive% = 0 THEN EXIT FUNCTION
@@ -657,7 +1264,7 @@ FUNCTION UX_poll%
             IF LEN(ask) THEN uxr_form_answer id, ask + CHR$(0)
             _CONTINUE
         END IF
-        IF k = UX_EV_PICK THEN ' a COLOR's swatch: the host's colour picker; "" = left alone
+        IF k = UX_EV_PICK THEN ' a COLOR's swatch: the host's color picker; "" = left alone
             ask = _TRIM$(UX_host_pick_color$(uxr_event_label$(id), uxr_event_value$(id)))
             IF LEN(ask) THEN uxr_form_answer id, ask + CHR$(0)
             _CONTINUE
@@ -677,9 +1284,14 @@ FUNCTION UX_poll%
     UX_poll% = -1
 END FUNCTION
 
-' a modal dialog: runs the form until SUBMIT / CANCEL / CLOSE (or the window closes);
-' UX_OK / UX_CANCEL / UX_CLOSED, 0 = it did not load. The form stays current, so its
-' values can be read afterwards; UX_free it when done.
+
+''
+' Show a form as a modal dialog and wait for the answer. It gets a window of its own, the
+' screen behind is kept. The form stays current, so read its values and then UX_free it.
+'
+' @param STRING src the form's path
+' @return INTEGER UX_OK, UX_CANCEL or UX_CLOSED (0 = it did not load)
+'
 FUNCTION UX_run% (src$)
     DIM f AS LONG, snap AS LONG, auto AS INTEGER, r AS LONG
     uxr_run_wrap 1 ' (its form is a modal window of its own: a title bar to move it, x / Esc)
@@ -704,88 +1316,212 @@ FUNCTION UX_run% (src$)
 END FUNCTION
 
 ' ---------------------------------------------------------------------------- windows
-' a <dialog id> / <panel id> of the current form: shown (a modal one stops the form behind it)
+
+''
+' Show a window of the current form. A modal one stops the form behind it.
+'
+' @param STRING name the id of a <dialog> or <panel>
+'
 SUB UX_window_open (name$)
     DIM r AS LONG
     IF UX_alive% THEN r = uxr_form_window(UX_FORMS(UX_CUR).id, name$ + CHR$(0), 1)
 END SUB
 
-' a <dialog id> / <panel id> of the current form: hidden
+
+''
+' Hide a window of the current form.
+'
+' @param STRING name the id of a <dialog> or <panel>
+'
 SUB UX_window_close (name$)
     DIM r AS LONG
     IF UX_alive% THEN r = uxr_form_window(UX_FORMS(UX_CUR).id, name$ + CHR$(0), 0)
 END SUB
 
-' TRUE while the window name$ shows (FALSE: hidden, or no such window)
+
+''
+' Whether a window of the current form shows.
+'
+' @param STRING name the id of a <dialog> or <panel>
+' @return INTEGER TRUE while it does (FALSE: hidden, or there is none)
+'
 FUNCTION UX_window_shown% (name$)
     IF UX_alive% THEN UX_window_shown% = uxr_form_window(UX_FORMS(UX_CUR).id, name$ + CHR$(0), -1) = 1
 END FUNCTION
 
-' 0 open, UX_OK / UX_CANCEL / UX_CLOSED once a button with that action was pressed
+
+''
+' How the current form was answered, for a program that runs its own dialog loop.
+'
+' @return INTEGER 0 while it is open, else UX_OK / UX_CANCEL / UX_CLOSED
+'
 FUNCTION UX_result%
     IF UX_alive% THEN UX_result% = uxr_form_result(UX_FORMS(UX_CUR).id)
 END FUNCTION
 
 ' ---------------------------------------------------------------------------- values
+
+''
+' A value of the current form as a number. A checkbox is TRUE (-1) or 0.
+'
+' @param STRING n the control's name= (any case)
+' @return DOUBLE the number (0 when there is none)
+'
 FUNCTION UX_num# (n$)
     IF UX_alive% THEN UX_num# = uxr_value_num(UX_FORMS(UX_CUR).id, n$ + CHR$(0))
 END FUNCTION
 
+
+''
+' A value of the current form as text.
+'
+' @param STRING n the control's name= (any case)
+' @return STRING the text ("" when there is none)
+'
 FUNCTION UX_get$ (n$)
     IF UX_alive% THEN UX_get$ = uxr_value_str$(UX_FORMS(UX_CUR).id, n$ + CHR$(0))
 END FUNCTION
 
+
+''
+' Set a value of the current form. The control shows it; no event is sent.
+'
+' @param STRING n the control's name= (any case)
+' @param STRING v the value
+'
 SUB UX_set (n$, v$)
     IF UX_alive% THEN uxr_value_set_str UX_FORMS(UX_CUR).id, n$ + CHR$(0), v$ + CHR$(0)
 END SUB
 
+
+''
+' Set a value of the current form to a number. The control shows it; no event is sent.
+'
+' @param STRING n the control's name= (any case)
+' @param DOUBLE v the value (-1 / 0 for a checkbox)
+'
 SUB UX_setn (n$, v#)
     IF UX_alive% THEN uxr_value_set_num UX_FORMS(UX_CUR).id, n$ + CHR$(0), v#
 END SUB
 
-' the next value the form changed ("" = none)
+
+''
+' The next value the user or the form changed since the last ask. Call it until it is "".
+'
+' @return STRING its name ("" = none)
+'
 FUNCTION UX_changed$
     IF UX_alive% THEN UX_changed$ = uxr_value_changed$(UX_FORMS(UX_CUR).id)
 END FUNCTION
 
-' the current form's element (an id, else a CSS selector): what 0 x 1 y 2 w 3 h (form px,
-' border box) 4 visible (1 / 0); -1 = no such element
+
+''
+' Where an element of the current form is.
+'
+' @param STRING sel an id, else a CSS selector
+' @param LONG what 0 x, 1 y, 2 width, 3 height (form px, with its border), 4 visible (1 / 0)
+' @return LONG that number (-1 = no such element)
+'
 FUNCTION UX_box& (sel$, what AS LONG)
     UX_box& = -1
     IF UX_alive% THEN UX_box& = uxr_form_box(UX_FORMS(UX_CUR).id, sel$ + CHR$(0), what)
 END FUNCTION
 
-' the current form's open dropdown list: what 0 x 1 y 2 w 3 h (form px), -1 = none is open.
-' A list cannot draw past its form: a host with a form only as tall as its controls makes
-' it taller (UX_size) while this is not -1, and shows the list over what is below
+
+''
+' Where the open dropdown's list is. A list cannot draw past its form: a program whose form is
+' only as tall as its controls makes it taller (UX_size) while this is not -1.
+'
+' @param LONG what 0 x, 1 y, 2 width, 3 height (form px)
+' @return LONG that number (-1 = none is open)
+'
 FUNCTION UX_drop_box& (what AS LONG)
     UX_drop_box& = -1
     IF UX_alive% THEN UX_drop_box& = uxr_form_drop(UX_FORMS(UX_CUR).id, what)
 END FUNCTION
 
-' close the current form's open dropdown list, nothing picked (a press elsewhere, Esc)
+
+''
+' Close the open dropdown list of the current form, nothing picked.
+'
 SUB UX_drop_close
     IF UX_alive% THEN uxr_form_drop_close UX_FORMS(UX_CUR).id
 END SUB
 
-' the current form's element (an id, else a CSS selector) as RML: its text, for a check
+
+''
+' With several forms on the screen, the one drawn later covers an open list of an earlier
+' one (z-index orders a form's own elements, not forms). Draw the forms, then this for the
+' form whose list is open: its list again, on top. Nothing when none is open.
+'
+' @param LONG x where the current form is on the destination
+' @param LONG y
+'
+SUB UX_put_drop (x AS LONG, y AS LONG)
+    DIM dx AS LONG, dy AS LONG, dw AS LONG, dh AS LONG
+    IF UX_alive% = 0 THEN EXIT SUB
+    dw = UX_drop_box&(2): dh = UX_drop_box&(3)
+    IF dw <= 0 _ORELSE dh <= 0 _ORELSE UX_FORMS(UX_CUR).img >= -1 THEN EXIT SUB
+    dx = UX_drop_box&(0): dy = UX_drop_box&(1)
+    _PUTIMAGE (x + dx, y + dy), UX_FORMS(UX_CUR).img, , (dx, dy)-(dx + dw - 1, dy + dh - 1)
+END SUB
+
+
+''
+' Is a point on the current form's open dropdown list? Then the mouse is that form's, even
+' where another form is drawn below the list (UX_put_drop).
+'
+' @param LONG x the point in the form's px
+' @param LONG y
+' @return INTEGER TRUE when it is
+'
+FUNCTION UX_drop_hit% (x AS LONG, y AS LONG)
+    DIM dx AS LONG, dy AS LONG
+    IF UX_drop_box&(2) <= 0 THEN EXIT FUNCTION
+    dx = UX_drop_box&(0): dy = UX_drop_box&(1)
+    UX_drop_hit% = x >= dx _ANDALSO y >= dy _ANDALSO x < dx + UX_drop_box&(2) _ANDALSO y < dy + UX_drop_box&(3)
+END FUNCTION
+
+
+''
+' The markup inside an element of the current form: its text, for a check.
+'
+' @param STRING sel an id, else a CSS selector
+' @return STRING the RML
+'
 FUNCTION UX_text$ (sel$)
     IF UX_alive% THEN UX_text$ = uxr_form_rml$(UX_FORMS(UX_CUR).id, sel$ + CHR$(0))
 END FUNCTION
 
-' the current form's element (an id, else a CSS selector): its attribute attr$ ("" = none; a
-' bare one such as checked = its own name; "class" = the classes it has now)
+
+''
+' An attribute of an element of the current form.
+'
+' @param STRING sel an id, else a CSS selector
+' @param STRING attr the attribute; "class" = the classes it has now
+' @return STRING its value ("" = none; a bare one such as checked = its own name)
+'
 FUNCTION UX_attr$ (sel$, attr$)
     IF UX_alive% THEN UX_attr$ = uxr_form_attr$(UX_FORMS(UX_CUR).id, sel$ + CHR$(0), attr$ + CHR$(0))
 END FUNCTION
 
-' the current form's id (<form id>; a '$UX:INPUT form's is its source's name): presets are
-' kept under it
+
+''
+' The current form's id: <form id>, or the source's name for a '$UX:INPUT form. A good name
+' for the folder its presets are in.
+'
+' @return STRING the id
+'
 FUNCTION UX_form_id$
     UX_form_id$ = UX_attr$("form", "id")
 END FUNCTION
 
-' every value as NAME=value lines (CHR$(10) between; a value's own line breaks escaped: UX_value_esc$)
+
+''
+' Every value of the current form, to save or compare.
+'
+' @return STRING NAME=value lines, each ended by CHR$(10) (line breaks in a value: UX_value_esc$)
+'
 FUNCTION UX_values$
     DIM i AS LONG, n AS STRING, s AS STRING, id AS LONG
     IF UX_alive% = 0 THEN EXIT FUNCTION
@@ -798,8 +1534,14 @@ FUNCTION UX_values$
     UX_values$ = s
 END FUNCTION
 
-' a value as it goes into a NAME=value line: a line break (a textarea's) or a \ escaped -
-' \n \r \\ - so every value stays on its one line
+
+''
+' A value as it goes into a NAME=value line: line breaks and \ become \n \r \\, so each value
+' stays on its one line.
+'
+' @param STRING v the value
+' @return STRING the escaped value
+'
 FUNCTION UX_value_esc$ (v$)
     DIM i AS LONG, c AS STRING, r AS STRING
     IF INSTR(v$, "\") = 0 _ANDALSO INSTR(v$, CHR$(10)) = 0 _ANDALSO INSTR(v$, CHR$(13)) = 0 THEN UX_value_esc$ = v$: EXIT FUNCTION
@@ -815,7 +1557,13 @@ FUNCTION UX_value_esc$ (v$)
     UX_value_esc$ = r
 END FUNCTION
 
-' and back: a NAME=value line's value as the value (a \ before anything else stays)
+
+''
+' A NAME=value line's value as it was before UX_value_esc$. A \ before anything else stays.
+'
+' @param STRING v the escaped value
+' @return STRING the value
+'
 FUNCTION UX_value_unesc$ (v$)
     DIM i AS LONG, c AS STRING, r AS STRING
     IF INSTR(v$, "\") = 0 THEN UX_value_unesc$ = v$: EXIT FUNCTION
@@ -834,11 +1582,17 @@ FUNCTION UX_value_unesc$ (v$)
     UX_value_unesc$ = r
 END FUNCTION
 
-' RANDOMIZE: NAME=value lines for the current form's values moved toward random ones by
-' amount! (0..100 %): sliders / number boxes in min / max on their step, choices and
-' checkboxes changed with that chance, colours mixed toward a random one. Text, disabled
-' controls and random="off" (on a control or a row around it) are left alone. Nothing is
-' set: UX_set_values the result (a host records it as one step). seed& 0 = by the clock.
+
+''
+' Randomize: the current form's values moved toward random ones. Sliders and number boxes stay
+' in min / max on their step, choices and checkboxes change with that chance, colors are
+' mixed. Text, disabled controls and random="off" (on a control or a row around it) are left
+' alone. Nothing is set: give the result to UX_set_values.
+'
+' @param SINGLE amount how far, 0..100 %
+' @param LONG seed the same seed gives the same values; 0 = by the clock
+' @return STRING NAME=value lines
+'
 FUNCTION UX_random_values$ (amount!, seed&)
     DIM sd AS LONG
     IF UX_alive% = 0 THEN EXIT FUNCTION
@@ -846,13 +1600,23 @@ FUNCTION UX_random_values$ (amount!, seed&)
     UX_random_values$ = uxr_form_random_values$(UX_FORMS(UX_CUR).id, amount! / 100, sd)
 END FUNCTION
 
-' NAME=value lines (as UX_values$ gives them) set into the form
-' the choices of value n$ - a dropdown's options, a radio group's values - one a line in
-' the form's order ("" = it is neither)
+
+''
+' The choices of a dropdown or a radio group on the current form.
+'
+' @param STRING n the control's name=
+' @return STRING each option's value, CHR$(10) after each, in order ("" = it is neither)
+'
 FUNCTION UX_choices$ (n$)
     IF UX_alive% THEN UX_choices$ = uxr_form_choices$(UX_FORMS(UX_CUR).id, n$ + CHR$(0))
 END FUNCTION
 
+
+''
+' Set many values of the current form at once.
+'
+' @param STRING s NAME=value lines, as UX_values$ gives them
+'
 SUB UX_set_values (s$)
     DIM p AS LONG, e AS LONG, l AS STRING, q AS LONG
     p = 1
@@ -870,7 +1634,13 @@ END SUB
 ' A preset is a NAME=value file (.uxp), where the host keeps it; lines starting ; ' # are
 ' notes. These read and write one; the host picks the folder (UX_form_id$ names it).
 
-' a preset file's NAME=value lines (CHR$(10) after each; "" = none / unreadable)
+
+''
+' Read a preset file: NAME=value lines; lines starting with ; ' or # are notes.
+'
+' @param STRING file its path
+' @return STRING the NAME=value lines ("" = none, or it cannot be read)
+'
 FUNCTION UX_preset_read$ (file$)
     DIM t AS STRING, p AS LONG, e AS LONG, l AS STRING, s AS STRING
     t = UX_read_file$(file$)
@@ -885,7 +1655,13 @@ FUNCTION UX_preset_read$ (file$)
     UX_preset_read$ = s
 END FUNCTION
 
-' the current form's values set from a preset file; TRUE when it had any
+
+''
+' Set the current form's values from a preset file.
+'
+' @param STRING file its path
+' @return INTEGER TRUE when it had any
+'
 FUNCTION UX_preset_load% (file$)
     DIM s AS STRING
     s = UX_preset_read$(file$)
@@ -894,14 +1670,28 @@ FUNCTION UX_preset_load% (file$)
     UX_preset_load% = -1
 END FUNCTION
 
-' the current form's values written to a preset file (note$ = a first ; line, "" = none);
-' TRUE when written
+
+''
+' Write the current form's values to a preset file.
+'
+' @param STRING file its path (.uxp by custom)
+' @param STRING note a first ; line, "" = none
+' @return INTEGER TRUE when written
+'
 FUNCTION UX_preset_save% (file$, note$)
     IF UX_alive% = 0 THEN EXIT FUNCTION
     UX_preset_save% = UX_preset_write%(file$, note$, UX_values$)
 END FUNCTION
 
-' NAME=value lines (as UX_values$ gives them) written as a preset file; TRUE when written
+
+''
+' Write values kept elsewhere as a preset file.
+'
+' @param STRING file its path (.uxp by custom)
+' @param STRING note a first ; line, "" = none
+' @param STRING vals NAME=value lines, as UX_values$ gives them
+' @return INTEGER TRUE when written
+'
 FUNCTION UX_preset_write% (file$, note$, vals$)
     DIM fh AS LONG
     IF LEN(file$) = 0 THEN EXIT FUNCTION
@@ -913,7 +1703,11 @@ FUNCTION UX_preset_write% (file$, note$, vals$)
     UX_preset_write% = _FILEEXISTS(file$)
 END FUNCTION
 
-' the form's first values back
+
+''
+' Give every control of the current form its first value again.
+'
 SUB UX_reset
     IF UX_alive% THEN uxr_form_reset UX_FORMS(UX_CUR).id
 END SUB
+

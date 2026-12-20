@@ -48,6 +48,17 @@ check "show-if='A = 17 AND NOT FALSE' shows", uxr_form_box(id, "e8" + CHR$(0), 4
 uxr_value_set_num id, "A" + CHR$(0), 3: frames 1
 ev "e1", "3": ev "e5", "SMALL": ev "e10", "EQ and LOW"
 check "A = 3: 30 px wide", uxr_form_box(id, "e11" + CHR$(0), 2) = 30, STR$(uxr_form_box(id, "e11" + CHR$(0), 2))
+
+' -- a picture beside the form is looked for in the form's folder, whatever the path looks like
+'    (none of these exist: the log says where each was looked for)
+picture "/forms/sub", "a.png", "/forms/sub/a.png"
+picture "/forms/sub", "../a.png", "/forms/a.png"
+picture "C:/forms/sub", "a.png", "C:/forms/sub/a.png"
+picture "C:/forms/sub", "../a.png", "C:/forms/a.png"
+picture "C:/forms/test/../sub", "../pics/a.png", "C:/forms/pics/a.png"
+$IF WINDOWS THEN
+    picture "C:\forms\test/../sub", "../b.png", "C:/forms/b.png" ' (a name of its own: a missing picture is looked for once)
+$END IF
 check "A = 3: show-if hides", uxr_form_box(id, "e8" + CHR$(0), 4) = 0, ""
 
 ' -- the samples
@@ -108,6 +119,19 @@ SUB frames (k AS LONG)
         _MEMFREE m
         UX_service
     NEXT
+END SUB
+
+SUB picture (folder AS STRING, src AS STRING, want AS STRING)
+    DIM id AS LONG, l AS STRING, got AS STRING
+    DO: l = uxr_log$: LOOP UNTIL LEN(l) = 0
+    id = uxr_form_new(100, 100)
+    IF uxr_form_load_html(id, "<body><img src='" + src + "'></body>" + CHR$(0), folder + CHR$(0)) = 0 THEN got = uxr_last_error$
+    uxr_form_update id
+    DO: l = uxr_log$: IF LEN(l) = 0 THEN EXIT DO
+        got = got + l + " "
+    LOOP
+    uxr_form_free id
+    check "<img src=" + src + "> of a form in " + folder, INSTR(got, "image: cannot load " + want + " ") = 1, got
 END SUB
 
 SUB save (fileBase AS STRING)

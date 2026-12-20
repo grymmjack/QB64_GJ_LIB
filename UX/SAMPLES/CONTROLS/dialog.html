@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>DIALOG</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+A window that asks: <dialog id title modal>, hidden until UX_window_open (or open). modal: what is
+behind it waits. A button with action="submit" / "cancel" in it sends SUBMIT / CANCEL, then the
+dialog closes: CLOSE, .value the button. For a dialog in a file of its own, see UX_run%.
+-->
+<form id="DIALOG" title="DIALOG">
+  <div class="row"><button name="ASKNAME">RENAME...</button><button name="ASKABOUT">ABOUT</button></div>
+  <p>THE LAYER IS CALLED {LAYERNAME}</p>
+  <dialog id="RENAMEBOX" title="RENAME LAYER" modal width="260">
+    <div class="row"><label style="flex: 0 0 4em">NAME</label><input type="text" name="LAYERNAME" value="SKY"></div>
+    <div class="buttons"><button action="cancel" name="NO">CANCEL</button><button action="submit" name="YES">OK</button></div>
+  </dialog>
+  <dialog id="ABOUTBOX" title="ABOUT" width="220"><p>NOT MODAL: THE FORM BEHIND IT STILL WORKS.</p></dialog>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

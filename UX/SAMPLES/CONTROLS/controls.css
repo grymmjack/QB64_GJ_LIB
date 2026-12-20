@@ -1,0 +1,13 @@
+/* controls.css - what the CONTROLS examples share. Each example is an ordinary form: take
+   the row you need out of it, with or without these rules. */
+form { padding: 4px 10px 10px 10px; }
+h1 { margin: 4px 0; }
+h2 { margin: 10px 0 4px 0; }
+.note { color: var(--ux-dim); margin: 2px 0; }
+.row { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
+.row > label:first-child { flex: 0 0 8em; }
+.row > .note { flex: 1 1 0; }
+.buttons { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+h1.name { margin: 12px -4px 4px -4px; padding: 2px 4px; background-color: var(--ux-button); color: var(--ux-accent); }
+progress.big fill { background-color: var(--ux-good); }
+.said { margin: 10px 0 0 0; padding: 4px 0; border-top: 1px solid var(--ux-border); color: var(--ux-accent); }

@@ -25,6 +25,9 @@ int32_t uxr_form_load_rml(int32_t id, const char* rml, const char* base_url); //
 int32_t uxr_form_load_html(int32_t id, const char* html, const char* base_dir); // converted first (see uxr_convert)
 int32_t uxr_form_load_file(int32_t id, const char* path);  // .rml as is, anything else as HTML
 int32_t uxr_form_render(int32_t id, intptr_t dst, int32_t dw, int32_t dh, int32_t force); // 1 = pixels changed
+int32_t uxr_form_dirty(int32_t id, int32_t what); // the part those were: 0 x, 1 y, 2 w, 3 h
+int32_t uxr_form_pending(int32_t id, int32_t n, int32_t what); // the boxes changed since the clear (n -1: how many)
+void uxr_form_pending_clear(int32_t id);
 void uxr_form_update(int32_t id);
 // element_id: an id, else a CSS selector (the first match), "" = the document
 int32_t uxr_form_box(int32_t id, const char* element_id, int32_t what); // 0 x 1 y 2 w 3 h of an element (border box), 4 visible (1 / 0), -1 = none
@@ -71,6 +74,8 @@ void uxr_font_add(const char* family, int32_t style, int32_t weight, int32_t siz
                   int32_t ascent, int32_t descent, int32_t line_spacing, int32_t x_height,
                   int32_t underline_pos, int32_t underline_thick);
 int32_t uxr_fonts(void);                        // faces loaded
+void uxr_set_scale(float s);           // every form's scale: lengths written in px grow s times (1 = as written)
+float uxr_scale(void);
 // an image for a source UX asked for (32-bit QB64 image memory, straight alpha)
 void uxr_image_add(const char* name, intptr_t pixels, int32_t w, int32_t h);
 void uxr_canvas_set(const char* name, intptr_t pixels, int32_t w, int32_t h); // a CANVAS's picture (0xAARRGGBB)

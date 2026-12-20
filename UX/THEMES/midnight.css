@@ -1,0 +1,20 @@
+/* UX theme: MIDNIGHT - Blue-grey night, a teal accent.
+   The --ux-* variables of the default look; UX_theme%("midnight") sets them for every form.
+   In a browser: <link rel="stylesheet" href="../THEMES/midnight.css"> after ux.css. */
+:root {
+    --ux-bg: #1b2130;  /* the form */
+    --ux-fg: #d6deeb;  /* text */
+    --ux-dim: #7a869a;  /* hints, disabled */
+    --ux-field: #121725;  /* inputs, lists */
+    --ux-border: #3b4660;
+    --ux-button: #283149;
+    --ux-button-hover: #323d5a;
+    --ux-accent: #2ec4b6;  /* checks, sliders, focus, the selection */
+    --ux-accent-fg: #0b1a1f;  /* text on the accent */
+    --ux-danger: #e05d6f;
+    --ux-selection: #2ec4b640;  /* selected text */
+    --ux-good: #3ccf7c;  /* a <meter> in its good range */
+    --ux-fair: #e7c24a;
+    --ux-poor: #e05d6f;
+    --ux-radius: 2px;  /* corners */
+}

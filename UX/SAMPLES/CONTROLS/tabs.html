@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>TABS</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+Pages in one place: <tabs name> of <tab label>. The value is the shown tab's value= (else its
+label): a click is one CHANGE, and the program can switch by setting it.
+-->
+<form id="TABS" title="TABS">
+  <h2>PAGES</h2>
+  <tabs name="PAGE">
+    <tab label="GENERAL"><div class="row"><label>USER</label><input type="text" name="TABUSER" value="ADA"></div></tab>
+    <tab label="SOUND"><div class="row"><label>VOLUME</label><input type="range" name="TABVOLUME" min="0" max="10" value="7"><output>{TABVOLUME}</output></div></tab>
+    <tab label="ABOUT"><p>THREE TABS, ONE VALUE: PAGE = {PAGE}</p></tab>
+  </tabs>
+  <h2>FROM THE PROGRAM</h2>
+  <div class="row"><button name="NEXTPAGE">NEXT TAB</button><button on-click="PAGE = 'GENERAL'">TO THE FIRST</button></div>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

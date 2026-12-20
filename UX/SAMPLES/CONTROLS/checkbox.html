@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>CHECKBOX</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+Yes or no: <input type="checkbox">. Its value is TRUE (-1) or 0; each click is one CHANGE.
+Inside a <label> the text is clickable too.
+-->
+<form id="CHECKBOX" title="CHECKBOX">
+  <h2>WITH A LABEL</h2>
+  <p><label><input type="checkbox" name="SNAP" checked> SNAP TO GRID</label></p>
+  <p><label><input type="checkbox" name="MIRROR"> MIRROR</label></p>
+  <h2>LABEL FIRST</h2>
+  <div class="row"><label for="wraps">WRAP AROUND</label><input id="wraps" type="checkbox" name="WRAPS"></div>
+  <h2>DISABLED</h2>
+  <p><label><input type="checkbox" name="NOTYET" disabled> NOT YET</label></p>
+  <h2>SWITCHING OTHERS ON</h2>
+  <p><label><input type="checkbox" name="SHADOW"> SHADOW</label></p>
+  <div class="row" enable-if="SHADOW"><label>SOFTNESS</label><input type="range" name="SOFTNESS" min="0" max="20" value="4"></div>
+  <p>SNAP = {SNAP}, MIRROR = {MIRROR}, WRAPS = {WRAPS}, SHADOW = {SHADOW}</p>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

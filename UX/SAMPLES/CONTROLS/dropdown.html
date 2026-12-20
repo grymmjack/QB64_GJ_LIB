@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>DROPDOWN</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+One of many, folded away: <select> of <option>. The value is the option's value= (else its
+text); a choice is one CHANGE. <optgroup label> puts a heading over some.
+-->
+<form id="DROPDOWN" title="DROPDOWN">
+  <h2>PLAIN</h2>
+  <div class="row"><label>FRUIT</label><select name="FRUIT"><option>APPLE</option><option selected>BANANA</option><option>CHERRY</option></select><span>{FRUIT}</span></div>
+  <h2>A VALUE BEHIND EACH TEXT</h2>
+  <div class="row"><label>SCREEN</label><select name="MODE"><option value="320x200">320 X 200 (VGA)</option><option value="640x480">640 X 480</option><option value="1920x1080">FULL HD</option></select><span>{MODE}</span></div>
+  <h2>GROUPS</h2>
+  <div class="row"><label>SOUND</label><select name="VOICE"><optgroup label="CHIPS"><option>SID</option><option>AY-3-8910</option></optgroup><optgroup label="SAMPLES"><option>PIANO</option><option>DRUMS</option></optgroup></select><span>{VOICE}</span></div>
+  <h2>A LONG ONE SCROLLS</h2>
+  <div class="row"><label>MONTH</label><select name="MONTH"><option>JANUARY</option><option>FEBRUARY</option><option>MARCH</option><option>APRIL</option><option>MAY</option><option>JUNE</option><option>JULY</option><option>AUGUST</option><option>SEPTEMBER</option><option>OCTOBER</option><option>NOVEMBER</option><option>DECEMBER</option></select></div>
+  <h2>DISABLED</h2>
+  <div class="row"><label>REGION</label><select name="REGION" disabled><option>PAL</option><option>NTSC</option></select></div>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

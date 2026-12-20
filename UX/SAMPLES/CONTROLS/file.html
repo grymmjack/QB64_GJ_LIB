@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>FILE + FOLDER</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+A path: <input type="file"> (accept= which), with save for a file to write, type="folder" for a
+folder. A field and a "..." button; the button asks the host (UX_host_browse$, the OS's dialogs
+unless the program has its own). The value is the path; a choice is one CHANGE.
+-->
+<form id="FILE" title="FILE + FOLDER">
+  <h2>OPEN</h2>
+  <div class="row"><label>PICTURE</label><input type="file" name="PICTURE" accept=".png,.jpg,.gif"></div>
+  <h2>SAVE AS</h2>
+  <div class="row"><label>EXPORT TO</label><input type="file" save name="EXPORTTO" accept=".png" value="OUT.PNG"></div>
+  <h2>FOLDER</h2>
+  <div class="row"><label>SPRITES IN</label><input type="folder" name="SPRITEDIR"></div>
+  <p class="note">TO LIST FILES INSIDE THE FORM, SEE BROWSER.</p>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

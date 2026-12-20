@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>TOOLTIP + STATUS</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+Help on any element: title="..." is a bubble half a second after the mouse stops, status="..." a
+line for the program to show at once (UX_host_status; the default host keeps it in UX_STATUS).
+-->
+<form id="TOOLTIP" title="TOOLTIP + STATUS">
+  <h2>A BUBBLE</h2>
+  <div class="row"><button title="SAVES THE PICTURE&#10;CTRL+S">HOVER HERE</button><span title="ANY ELEMENT CAN HAVE ONE">OR HERE</span></div>
+  <p class="note">&amp;#10; STARTS A NEW LINE.</p>
+  <h2>A STATUS LINE</h2>
+  <div class="row"><button status="DRAWS FREEHAND">BRUSH</button><button status="FILLS AN AREA WITH THE COLOR">FILL</button><button status="PICKS A COLOR FROM THE PICTURE">PICK</button></div>
+  <p style="border-top: 1px solid #4a4c55; padding-top: 4px">STATUS: {HELPLINE}</p>
+  <input type="hidden" name="HELPLINE" value="">
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

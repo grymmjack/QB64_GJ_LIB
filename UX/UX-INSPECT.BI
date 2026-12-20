@@ -1,4 +1,5 @@
 $INCLUDEONCE
+' ============================================================================
 ' UX-INSPECT: devtools for a form - a form of its own that lists another form's elements
 ' (the tree), the picked element's box and styles (its own, a style sheet's, the
 ' defaults), and sets a style on it live. Include after UX.BI; UX-INSPECT.BM after UX.BM.
@@ -14,6 +15,11 @@ $INCLUDEONCE
 ' The host draws both forms (UXI.target where it is, UXI.frm beside it), routes the mouse
 ' and keys to them, and outlines UXI_box of UXI.sel / the hovered element over the target.
 ' Nothing in it knows the host.
+'
+' (c) 2026 grymmjack — MIT License
+' ============================================================================
+
+
 
 TYPE UXI_OBJ
     target AS LONG    ' the form inspected (0 = none)

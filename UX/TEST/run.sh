@@ -28,7 +28,7 @@ for t in "${tests[@]}"; do
         bad=$((bad + 1)); continue
     fi
     start=$SECONDS
-    (cd "$here" && limit 120 env -u DISPLAY -u WAYLAND_DISPLAY UX_TEST_UPDATE= "$build/$n$exe" < /dev/null > "$build/$n.out" 2>&1)
+    (cd "$here" && limit 120 env -u DISPLAY -u WAYLAND_DISPLAY -u UX_SCALE -u UX_THEME UX_TEST_UPDATE= "$build/$n$exe" < /dev/null > "$build/$n.out" 2>&1)
     rc=$?
     checks=$(grep -c '^PASS' "$build/$n.out")
     if [[ $rc == 0 ]]; then printf '%-12s ok   %3s checks  %ss\n' "$t" "$checks" $((SECONDS - start))

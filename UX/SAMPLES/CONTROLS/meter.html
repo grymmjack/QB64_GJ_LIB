@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>METER</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+How good a measure is: <meter min max low high optimum value>. Green in the region with the
+optimum in it, amber next to it, red beyond. value="{NAME}" follows a value.
+-->
+<form id="METER" title="METER">
+  <h2>THREE STATES (LESS IS BETTER)</h2>
+  <div class="row"><label>DISK 30%</label><meter min="0" max="100" low="60" high="85" optimum="10" value="30"></meter></div>
+  <div class="row"><label>DISK 70%</label><meter min="0" max="100" low="60" high="85" optimum="10" value="70"></meter></div>
+  <div class="row"><label>DISK 95%</label><meter min="0" max="100" low="60" high="85" optimum="10" value="95"></meter></div>
+  <h2>LIVE (MORE IS BETTER)</h2>
+  <div class="row"><label>BATTERY</label><input type="range" name="BATTERY" min="0" max="100" value="55"><output>{BATTERY}%</output></div>
+  <div class="row"><label></label><meter min="0" max="100" low="20" high="50" optimum="100" value="{BATTERY}"></meter></div>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

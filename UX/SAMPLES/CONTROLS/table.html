@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>TABLE</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+Rows and columns: <table name>. The value is the chosen row's value= (else its first cell): one
+CHANGE each; a double-click is also a CLICK. sortable: a click on a heading sorts. resizable: a
+heading's right edge drags. data-rows="NAME": the rows come from the program - a line per row,
+CHR$(9) between its cells.
+-->
+<form id="TABLE" title="TABLE">
+  <h2>WRITTEN IN THE FORM</h2>
+  <table name="LAYER" sortable resizable style="width: 100%">
+    <thead><tr><th>LAYER</th><th>OPACITY</th><th>BLEND</th></tr></thead>
+    <tbody>
+      <tr><td>SKY</td><td>100</td><td>NORMAL</td></tr>
+      <tr selected><td>HILLS</td><td>80</td><td>MULTIPLY</td></tr>
+      <tr><td>TREES</td><td>65</td><td>SCREEN</td></tr>
+    </tbody>
+  </table>
+  <p>CHOSEN: {LAYER}</p>
+  <h2>FROM THE PROGRAM</h2>
+  <div style="height: 110px; overflow-y: auto"><table name="SQUARE" data-rows="SQUAREROWS" sortable style="width: 100%"><thead><tr><th>N</th><th>N * N</th></tr></thead></table></div>
+  <div class="row"><button name="FILLROWS">FILL IT</button></div>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

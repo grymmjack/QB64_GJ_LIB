@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>COLOR</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+A color: <input type="color">. A swatch beside its #RRGGBB; a click on the swatch asks the host
+(UX_host_pick_color$, the OS's dialog unless the program has its own). Its value is the text
+"#RRGGBB"; UX_color~& makes it a QB64 color. A choice is one CHANGE.
+-->
+<form id="COLOR" title="COLOR">
+  <h2>A COLOR</h2>
+  <div class="row"><label>INK</label><input type="color" name="INK" value="#33cc66"></div>
+  <div style="height: 60px; border: 1px solid #4a4c55; background-color: {INK}"></div>
+  <p class="note">THIS BOX'S BACKGROUND-COLOR IS THE VALUE: ANY STYLE CAN FOLLOW ONE.</p>
+  <h2>DISABLED</h2>
+  <div class="row"><label>PAPER</label><input type="color" name="PAPER" value="#202020" disabled></div>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

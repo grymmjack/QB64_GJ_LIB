@@ -39,6 +39,7 @@ in it's current state.
 | [SWATCH](SWATCH/README.md) | Swatch sets | Load / save **Photoshop .aco** (RGB/HSB/CMYK/Lab/gray), **.gpl** (with columns, gaps, locks, groups), .act, .pal, .hex, .txt; edit with **locks** (delete / move / sort / dedupe the selection), guess a layout's columns |
 | [SYS](SYS/README.md) | System stuff | Contains misc. helpful utils/tools |
 | [TEXT_INPUT](TEXT_INPUT/README.md) | Text Input Widget | Reusable text input with undo/redo, clipboard, selection, and multiline support |
+| [UX](UX/README.md) | Forms and windows in HTML + CSS | **Dialogs, tool panels and whole windows written as web pages**: buttons, sliders, lists, trees, tables, tabs, menus, pickers, a file browser, floating panels and a canvas for your own drawing, with BASIC expressions in the markup. Nine themes (light, QB64-PE's IDE, C64 ...) and a UI scale (1, 1.5, 2 ...). One load call, values by name, nothing to ship. **A sandbox with every control**, an example program per control, a browser kit, checker and code generator. Has a C++ part to build once, so it is not in the unified include |
 | [VECT2D](VECT2D/README.md) | 2D Vector support | Thanks to William Barnes and Evan Shortiss |
 
 
@@ -127,7 +128,7 @@ things. I'll try to keep backwards compatibility though.
 
 
 ## WHAT IS NEXT? (no promises or deadlines!)
-- TEXT_GUI library (menus (lightbar/mouse), dialogs?, forms?)
+- TEXT_GUI library (menus (lightbar/mouse), dialogs?, forms?) - for graphics screens there is [UX](UX/README.md)
 - More STRINGS stuff (sorting, reversing, TitleCase, printf, pipeprint, etc.)
 - More ANSI stuff (file loading / displaying / ANSI music?)
 - Color stuff (palette cycling / `dump_rgb`)

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>PANEL</title>
+<link rel="stylesheet" href="../../BROWSER-KIT/ux.css">
+<script src="../../BROWSER-KIT/ux.js" defer></script>
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<!--
+A window that floats in the form: <panel id title x y width height>. Drag its bar, size its
+edges, double-click the bar to fold it, x to close it. UX_window_open / UX_window_close show and
+hide it; the user closing it is a CLOSE event. closed: hidden at first.
+-->
+<form id="PANEL" title="PANEL">
+  <div class="row"><button name="SHOWTOOLS">SHOW TOOLS</button><button name="HIDETOOLS">HIDE TOOLS</button></div>
+  <p class="note">DRAG THE BAR, SIZE THE EDGES, DOUBLE-CLICK THE BAR TO FOLD IT.</p>
+  <panel id="TOOLWIN" title="TOOLS" x="40" y="90" width="200" height="180">
+    <select name="PANELTOOL" size="4"><option>BRUSH</option><option selected>LINE</option><option>RECT</option><option>FILL</option></select>
+    <p><label><input type="checkbox" name="PANELSNAP" checked> SNAP</label></p>
+  </panel>
+  <panel id="INFOWIN" title="INFO" x="270" y="120" width="170" closable="off" resizable="off"><p>TOOL: {PANELTOOL}</p><p>SNAP: {PANELSNAP}</p></panel>
+  <input type="hidden" name="SAID" value=""><p class="said" show-if="SAID <> ''">{SAID}</p>
+</form>
+</body></html>

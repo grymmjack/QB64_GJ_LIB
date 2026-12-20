@@ -33,7 +33,7 @@ check "expression name W from the host: {W / 2} = 240", rml$("o") = "240", rml$(
 check "--ux-bg from the host", px(1, 1) = _RGB32(&H10, &H20, &H30), HEX$(px(1, 1))
 check "var(--panel) from the host", boxpx("p") = _RGB32(&H20, &H30, &H40), HEX$(boxpx("p"))
 check "colour name brand from the host", boxpx("c") = _RGB32(&HFF, &H88, &H00), HEX$(boxpx("c"))
-check "an unknown colour is reported", INSTR(UX_report$, "colour nosuch is not known") > 0, UX_report$
+check "an unknown colour is reported", INSTR(UX_report$, "color nosuch is not known") > 0, UX_report$
 check "host-value=FG: the host's 7, not the form's 3", UX_num#("PEN") = 7, UX_get$("PEN")
 s = UX_values$
 check "UX_values$ leaves out the host's (W, FG, SNAP)", INSTR(s, "SPEED=40") > 0 AND INSTR(s, "PEN=") = 0 AND INSTR(s, "W=") = 0 AND INSTR(s, "SNAP") = 0, s
@@ -60,6 +60,22 @@ f = UX_load_string%("<div id=o>{W / 2}</div>")
 k = UX_draw%
 check "a changed UX_let is asked again: {W / 2} = 50", rml$("o") = "50", rml$("o")
 UX_free
+' CSS colors as CSS means them (RmlUi alone knows 18 names and an alpha of 0 .. 255)
+f = UX_load_string%("<style>body { padding: 0px; background-color: #000000; } div { height: 20px; }</style>" + _
+    "<div id=n style='background-color: Tomato'></div>" + _
+    "<div id=h style='background-color: rgba(255, 0, 0, 0.5)'></div>" + _
+    "<div id=m style='background-color: rgb(0 0 255 / 100%)'></div>" + _
+    "<div id=b style='background-color: rgba(0, 255, 0, 255)'></div>" + _
+    "<div id=s style='background-color: #123456; box-shadow: 4px 4px #ffffff'></div>")
+UX_size 320, 240
+k = UX_draw%
+check "tomato", boxpx("n") = _RGB32(&HFF, &H63, &H47), HEX$(boxpx("n"))
+check "rgba(255, 0, 0, 0.5): half", ABS(_RED32(boxpx("h")) - 128) <= 2 AND _GREEN32(boxpx("h")) = 0, HEX$(boxpx("h"))
+check "rgb(0 0 255 / 100%)", boxpx("m") = _RGB32(0, 0, 255), HEX$(boxpx("m"))
+check "an alpha of 255 (RmlUi's own) is opaque", boxpx("b") = _RGB32(0, 255, 0), HEX$(boxpx("b"))
+check "box-shadow: left out and reported, the box as it was", boxpx("s") = _RGB32(&H12, &H34, &H56) AND INSTR(UX_report$, "box-shadow is not drawn") > 0, UX_report$
+UX_free
+
 UX_shutdown
 
 _DEST _CONSOLE: PRINT: IF fails THEN PRINT fails; "FAILED" ELSE PRINT "ALL PASSED"

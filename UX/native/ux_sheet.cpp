@@ -28,6 +28,9 @@ const char* ux_default_sheet() {
     --ux-accent-fg: #000000;
     --ux-danger: #c04040;
     --ux-selection: #e08a2c66;
+    --ux-good: #3cb371;
+    --ux-fair: #e0b030;
+    --ux-poor: #d04848;
     --ux-radius: 0px;
     --ux-gap: 6px;
     --ux-row-height: 20px;
@@ -50,7 +53,12 @@ code, kbd { background-color: var(--ux-field); padding: 0 3px; }
 kbd { border: 1px var(--ux-border); }
 small { font-size: 0.85em; }
 hr { height: 1px; background-color: var(--ux-border); margin: 6px 0; }
-ul, ol { margin: 4px 0; padding-left: 16px; }
+ul, ol { margin: 4px 0; padding-left: 20px; }
+li { position: relative; }
+span.ux-li { position: absolute; left: -14px; color: var(--ux-dim); } /* the bullet / number the converter adds */
+ol > li > span.ux-li { left: -22px; width: 20px; text-align: right; }
+ol { padding-left: 28px; }
+blockquote { margin: 4px 0; padding-left: 8px; border-left: 2px var(--ux-border); color: var(--ux-dim); }
 img { display: inline-block; }
 table { display: table; }
 tr { display: table-row; }
@@ -78,7 +86,7 @@ input.text:focus, input.password:focus, textarea:focus, select:focus { border-co
 input.text:placeholder-shown, input.password:placeholder-shown, textarea:placeholder-shown { color: var(--ux-dim); }
 input.text selection, input.password selection, textarea selection { background-color: var(--ux-selection); color: var(--ux-fg); }
 input.text, input.password, textarea { cursor: text; }
-span.ux-spin { display: inline-flex; flex-direction: row; align-items: stretch; width: 6em; }
+span.ux-spin { display: inline-flex; vertical-align: middle; flex-direction: row; align-items: stretch; width: 6em; }
 span.ux-spin > input.ux-number-field { flex: 1 1 0; width: 1px; min-width: 1em; }
 span.ux-spin-btns { display: flex; flex-direction: row; flex: 0 0 auto; margin-left: 1px; } /* (side by side: a whole glyph each - the font is one size) */
 span.ux-spin-btns > button { flex: 0 0 auto; width: 12px; padding: 0; margin: 0; }
@@ -87,7 +95,7 @@ button.ux-spin-down { decorator: text("▼" var(--ux-dim) center center); }
 button.ux-spin-up:hover, button.ux-spin-down:hover { background-color: var(--ux-button-hover); }
 button.ux-spin-up:active, button.ux-spin-down:active { background-color: var(--ux-accent); }
 input.ux-number-field:disabled + span.ux-spin-btns { opacity: 0.4; }
-span.ux-color { display: inline-flex; flex-direction: row; align-items: stretch; width: 10em; }
+span.ux-color { display: inline-flex; vertical-align: middle; flex-direction: row; align-items: stretch; width: 10em; }
 span.ux-color > button.ux-swatch { flex: 0 0 auto; width: 20px; padding: 0; margin: 0 2px 0 0; border: 1px var(--ux-border); background-color: #000000; }
 span.ux-color > button.ux-swatch:hover { border-color: var(--ux-fg); }
 span.ux-color > input.ux-color-field { flex: 1 1 0; width: 1px; min-width: 2em; }
@@ -159,6 +167,7 @@ div.ux-menu.ux-open { display: block; }
 div.ux-item { display: block; position: relative; padding: 2px 14px 2px 18px; white-space: nowrap; color: var(--ux-fg); }
 div.ux-item:hover { background-color: var(--ux-accent); color: var(--ux-accent-fg); }
 div.ux-item.ux-disabled, div.ux-item.ux-disabled:hover { background-color: transparent; color: var(--ux-dim); }
+div.ux-item[disabled] { opacity: 1; } /* (its dim colour is enough) */
 div.ux-item > span.ux-mark { position: absolute; left: 5px; top: 2px; visibility: hidden; }
 div.ux-item.ux-on > span.ux-mark { visibility: visible; }
 div.ux-item > span.ux-hint { float: right; margin-left: 2em; color: var(--ux-dim); }
@@ -177,8 +186,9 @@ div.ux-window.ux-front { border-color: var(--ux-accent); }
 div.ux-win-bar { display: flex; flex-direction: row; align-items: center; flex: 0 0 auto; padding: 1px 2px 1px 6px; background-color: var(--ux-field); color: var(--ux-dim); white-space: nowrap; overflow: hidden; }
 div.ux-window.ux-front > div.ux-win-bar { background-color: var(--ux-accent); color: var(--ux-accent-fg); }
 span.ux-win-title { display: block; flex: 1 1 0; min-width: 0; overflow: hidden; }
-button.ux-win-close { flex: 0 0 auto; min-width: 0; min-height: 0; padding: 0 4px; margin-left: 4px; border-width: 0; background-color: transparent; color: inherit; }
-button.ux-win-close:hover { background-color: var(--ux-danger); color: var(--ux-fg); }
+button.ux-win-close { flex: 0 0 auto; min-width: 0; min-height: 0; padding: 0 4px; margin-left: 4px; border-width: 0; background-color: transparent; color: var(--ux-dim); }
+div.ux-window.ux-front > div.ux-win-bar > button.ux-win-close { color: var(--ux-accent-fg); }
+div.ux-window > div.ux-win-bar > button.ux-win-close:hover { background-color: var(--ux-danger); color: var(--ux-fg); }
 div.ux-win-body { display: block; flex: 1 1 auto; min-height: 0; overflow: auto; padding: 6px; }
 div.ux-window.ux-min > div.ux-win-body { display: none; }
 div.ux-backdrop { display: none; position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 799; background-color: #00000073; }
@@ -186,7 +196,7 @@ div.ux-backdrop.ux-open { display: block; }
 div.ux-tip { position: fixed; z-index: 1000; max-width: 24em; padding: 2px 5px; background-color: var(--ux-field); color: var(--ux-fg); border: 1px var(--ux-border); pointer-events: none; }
 input.ux-key-field { width: 8em; }
 input.ux-key-field:focus { color: transparent; caret-color: transparent; border-color: var(--ux-accent); decorator: text("PRESS A KEY..." var(--ux-accent) left center); }
-span.ux-file { display: inline-flex; flex-direction: row; align-items: stretch; width: 16em; }
+span.ux-file { display: inline-flex; vertical-align: middle; flex-direction: row; align-items: stretch; width: 16em; }
 span.ux-file > input.ux-file-field { flex: 1 1 0; width: 1px; min-width: 3em; }
 span.ux-file > button.ux-browse { flex: 0 0 auto; width: 2em; padding: 0; margin: 0 0 0 2px; text-align: center; }
 textarea { height: 64px; }
@@ -205,6 +215,8 @@ input.range { width: 160px; height: 14px; }
 input.range slidertrack { background-color: var(--ux-field); border: 1px var(--ux-border); }
 input.range sliderbar { width: 8px; background-color: var(--ux-accent); }
 input.range sliderbar:hover, input.range sliderbar:active { background-color: var(--ux-fg); }
+input.range[orientation=vertical] { width: 14px; height: 160px; }
+input.range[orientation=vertical] sliderbar { width: 100%; height: 8px; }
 input.range sliderarrowdec, input.range sliderarrowinc { width: 0px; height: 0px; }
 
 /* select */
@@ -219,9 +231,9 @@ select selectbox option.ux-optgroup ~ option { padding-left: 10px; } /* (a group
 /* progress */
 progress { display: inline-block; width: 160px; height: 12px; background-color: var(--ux-field); border: 1px var(--ux-border); }
 progress fill { background-color: var(--ux-accent); }
-progress.ux-meter.ux-good fill { background-color: #3CB371; }
-progress.ux-meter.ux-fair fill { background-color: #E0B030; }
-progress.ux-meter.ux-poor fill { background-color: #D04848; }
+progress.ux-meter.ux-good fill { background-color: var(--ux-good); }
+progress.ux-meter.ux-fair fill { background-color: var(--ux-fair); }
+progress.ux-meter.ux-poor fill { background-color: var(--ux-poor); }
 
 /* groups */
 fieldset { border: 1px var(--ux-border); margin: 6px 0; padding: 4px 8px; }
@@ -240,8 +252,8 @@ label { display: inline-block; }
 
 /* tabs */
 .ux-tabs { display: flex; flex-direction: column; }
-.ux-tabbar { display: flex; border-bottom: 1px var(--ux-border); flex: 0 0 auto; margin-bottom: 4px; }
-.ux-tab { display: block; color: var(--ux-fg); background-color: var(--ux-button); border: 1px var(--ux-border); border-bottom-width: 0px;
+.ux-tabbar { display: flex; flex-wrap: wrap; border-bottom: 1px var(--ux-border); flex: 0 0 auto; margin-bottom: 4px; }
+.ux-tab { display: block; flex: 0 0 auto; white-space: nowrap; color: var(--ux-fg); background-color: var(--ux-button); border: 1px var(--ux-border); border-bottom-width: 0px;
     padding: 1px 8px; margin-right: 2px; min-height: var(--ux-row-height); }
 .ux-tab:hover { background-color: var(--ux-button-hover); }
 .ux-tab.active { background-color: var(--ux-bg); border-color: var(--ux-accent); }

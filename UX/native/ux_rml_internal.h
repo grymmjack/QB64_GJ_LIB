@@ -19,6 +19,12 @@ std::string ux_name(const std::string& basic_name);  // a BASIC name -> an RmlUi
 std::string ux_outer_name(const std::string& n);     // and back: what the program sees (SIZE, not SIZE_)
 std::string convert_html(const std::string& html, const std::string& base_dir);
 const char* ux_default_sheet();
+// CSS colours (ux_color.cpp)
+std::string css_color_name(const std::string& w);      // a name RmlUi lacks -> #rrggbb, "" = not one
+std::string css_color_functions(const std::string& v); // rgb() / rgba() -> #rrggbb[aa]
+const char* css_not_drawn(const std::string& prop, const std::string& value); // what to use instead, "" = it is drawn
+std::string css_px_to_dp(const std::string& v);        // 12px -> 12dp: lengths grow with the scale
+extern float ui_scale;                                 // uxr_set_scale: 1 = as written, 1.5, 2 ...
 
 // the value store + data model (ux_model.cpp)
 void ux_register_functions();                       // transform / event functions, once
