@@ -11,6 +11,63 @@ The code in this repo will evolve and grow over time. However, I feel that the
 library and approach, while not complete to my full vision, is at least usable
 in it's current state.
 
+### NEW: [UX](UX/README.md) - windows, dialogs and tool panels in HTML + CSS
+
+Write a form as a web page, load it with one line, read its values by name. UX lays it out,
+draws it into any 32-bit `SCREEN` and handles the mouse and the keyboard, on Windows, macOS and
+Linux. Nothing to ship: no DLL, no browser, no runtime.
+
+![UX-SANDBOX: every control, live](UX/docs/ux-sandbox.png)
+
+- **Every control a tool needs**: buttons, menus, checkboxes, switches, dropdowns, lists, sliders,
+  number boxes, text fields, color / file / shortcut pickers, trees, tables, tabs, a file browser,
+  floating panels, dialogs and tooltips - and a `<canvas>` for your own drawing, with zoom and pan.
+- **Logic in BASIC, in the markup**: `show-if="MODE = 'FIRE'"`, `{WIDTH * 2} PX`,
+  `on-click="N = N + 1"`, `on-mouseover`, `enable-if`.
+- **Nine themes and a UI scale**: one call (`UX_theme%("c64")`, `UX_set_scale 1.5`) and every
+  form changes; `UX_THEME=light ./tool` themes any UX program without touching it.
+- **Fast**: only the parts of a form that changed are drawn again (a few % of one core while you
+  move the mouse).
+- **Design it in a browser**: the same `.html` file opens there and works there.
+
+![The nine themes](UX/docs/themes.png)
+
+*dark · light · qb64pe · c64 · amber · green · contrast · paper · midnight - full size:*
+*[light](UX/docs/themes/light.png) · [qb64pe](UX/docs/themes/qb64pe.png) ·*
+*[c64](UX/docs/themes/c64.png) · [contrast](UX/docs/themes/contrast.png) ·*
+*[paper](UX/docs/themes/paper.png) · [all of them](UX/README.md#themes).*
+
+| Start here | |
+|---|---|
+| [UX/README.md](UX/README.md) | Setting it up (a C++ part to build once: `UX/native/build.sh`, on Windows `UX\native\build.bat`), the API, themes, the scale, how it works. |
+| [UX-SANDBOX.BAS](UX/UX-SANDBOX.BAS) | **Every control to try**, its values and events live beside it, its HTML to edit and apply. Open your own form in it, press F5 after each change. |
+| [UX-EXAMPLE.BAS](UX/UX-EXAMPLE.BAS) | A small tool: a picture and a form beside it. |
+| [UX/SAMPLES/CONTROLS](UX/SAMPLES/CONTROLS) | **One page and one small program per control** (`slider.html` + `SLIDER.BAS`, 33 pairs), made to be copied from. Pictures of them all: [docs/CONTROLS.md](UX/docs/CONTROLS.md). |
+| [UX/SAMPLES](UX/SAMPLES/README.md) | Larger forms: settings, a tool app, windows, layouts, a canvas effect. |
+| [UX/THEMES](UX/THEMES) | The themes: a CSS file of colors each. Copy one to make your own. |
+| [UX/TOOLS](UX/TOOLS/README.md), [UX/BROWSER-KIT](UX/BROWSER-KIT/README.md) | `ux-check` (will this page work?), `ux-gen` (the BASIC for a form), and the files that make a form work in a browser as it does in a program. |
+
+```basic
+' UX is opt-in in the unified include ($LET takes no comment on its line)
+$LET GJ_LIB_UX = TRUE
+'$INCLUDE:'QB64_GJ_LIB/_GJ_LIB.BI'
+SCREEN _NEWIMAGE(720, 400, 32)
+IF UX_load%("tool.html") = 0 THEN PRINT UX_LAST_ERROR: END   ' tool.html: see UX's quick start
+UX_place 400, 0: UX_size 320, 400           ' the form: the right part of the window
+DO
+    CLS
+    CIRCLE (200, 200), UX_num#("SIZE")
+    UX_frame                                ' mouse and keys in, the form on the screen
+    DO WHILE UX_poll%                       ' what happened
+        IF UX_EVENT.kind = UX_EV_CLICK _ANDALSO UX_EVENT.target = "SAVE" THEN _SAVEIMAGE "out.png", 0
+    LOOP
+    _DISPLAY: _LIMIT 60
+LOOP UNTIL _EXIT
+UX_shutdown
+SYSTEM
+'$INCLUDE:'QB64_GJ_LIB/_GJ_LIB.BM'
+```
+
 | LIBRARY | PURPOSE | NOTES |
 |---------|---------|------|
 | [ANSI](ANSI/README.md) | ANSI text mode | Full ANSI.SYS support plus 256 and RGB color modes as well as a QB64 native ansi emulation mode. |
@@ -39,7 +96,7 @@ in it's current state.
 | [SWATCH](SWATCH/README.md) | Swatch sets | Load / save **Photoshop .aco** (RGB/HSB/CMYK/Lab/gray), **.gpl** (with columns, gaps, locks, groups), .act, .pal, .hex, .txt; edit with **locks** (delete / move / sort / dedupe the selection), guess a layout's columns |
 | [SYS](SYS/README.md) | System stuff | Contains misc. helpful utils/tools |
 | [TEXT_INPUT](TEXT_INPUT/README.md) | Text Input Widget | Reusable text input with undo/redo, clipboard, selection, and multiline support |
-| [UX](UX/README.md) | Forms and windows in HTML + CSS | **Dialogs, tool panels and whole windows written as web pages**: buttons, sliders, lists, trees, tables, tabs, menus, pickers, a file browser, floating panels and a canvas for your own drawing, with BASIC expressions in the markup. Nine themes (light, QB64-PE's IDE, C64 ...) and a UI scale (1, 1.5, 2 ...). One load call, values by name, nothing to ship. **A sandbox with every control**, an example program per control, a browser kit, checker and code generator. Has a C++ part to build once, so it is not in the unified include |
+| [UX](UX/README.md) | Forms and windows in HTML + CSS | **Dialogs, tool panels and whole windows written as web pages**: buttons, sliders, lists, trees, tables, tabs, menus, pickers, a file browser, floating panels and a canvas for your own drawing, with BASIC expressions in the markup. Nine themes (light, QB64-PE's IDE, C64 ...) and a UI scale (1, 1.5, 2 ...). One load call, values by name, nothing to ship. **A sandbox with every control**, an example program per control, a browser kit, checker and code generator. Has a C++ part to build once, so it is **opt-in** in the unified include: `$LET GJ_LIB_UX = TRUE` |
 | [VECT2D](VECT2D/README.md) | 2D Vector support | Thanks to William Barnes and Evan Shortiss |
 
 
@@ -93,6 +150,11 @@ Because I'm lazy you can use all the libs by just including them like so:
 ' At the bottom of your code:
 '$INCLUDE:'path_to_GJ_LIB/_GJ_LIB.BM'
 ```
+
+[UX](UX/README.md) is the one library left out unless asked for, because it has a C++ part to
+build once (`UX/native/build.sh`; on Windows `UX\native\build.bat`). To have it, put
+`$LET GJ_LIB_UX = TRUE` before the `_GJ_LIB.BI` include. A program with its own UX host functions
+also sets `$LET GJ_LIB_UX_OWN_HOST = TRUE` ([UX: setting it up](UX/README.md#setting-it-up)).
 
 ### PARTIAL USAGE
 If you want to, you can include individual parts and not use the whole lib, in

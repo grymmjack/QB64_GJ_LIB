@@ -16,6 +16,7 @@
 ' @uses MSG_BOX/MSG-BOX.BI
 ' @uses COLOR_PICKER/COLOR-PICKER.BI
 ' @uses FILE_DIALOG/FILE-DIALOG.BI
+' @uses UX/UX.BI (opt in: $LET GJ_LIB_UX = TRUE before this file - build UX/native once first)
 '
 $INCLUDEONCE
 '$INCLUDE:'_GJ_LIB_COMMON.BI'
@@ -44,3 +45,12 @@ $LET GJ_LIB_TEXT_INPUT = TRUE
 '$INCLUDE:'MSG_BOX/MSG-BOX.BI'
 '$INCLUDE:'COLOR_PICKER/COLOR-PICKER.BI'
 '$INCLUDE:'FILE_DIALOG/FILE-DIALOG.BI'
+
+' UX - forms and windows in HTML + CSS. It has a C++ part to build once (UX/native/build.sh,
+' on Windows UX\native\build.bat), so it comes in only when asked for, before this file:
+'   $LET GJ_LIB_UX = TRUE
+' _GJ_LIB.BM then brings UX.BM and its default host functions; a program with host
+' functions of its own also sets $LET GJ_LIB_UX_OWN_HOST = TRUE. See UX/README.md.
+$IF GJ_LIB_UX = TRUE THEN
+    '$INCLUDE:'UX/UX.BI'
+$END IF

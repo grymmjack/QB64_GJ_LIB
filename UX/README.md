@@ -103,9 +103,22 @@ cd QB64_GJ_LIB/UX
 qb64pe -x -o "$PWD/ux-example" UX-EXAMPLE.BAS && ./ux-example
 ```
 
-UX is not part of the unified `_GJ_LIB.BI`, so that the rest of the library keeps working without
-a build step. Include `UX.BI` at the top of a program, and `UX.BM` and `UX-HOST-DEFAULT.BM` at the
-bottom. Tested with QB64-PE v4.8.1.
+Include `UX.BI` at the top of a program, and `UX.BM` and `UX-HOST-DEFAULT.BM` at the bottom, as
+in the quick start. Tested with QB64-PE v4.8.1.
+
+**With the rest of QB64_GJ_LIB:** the unified `_GJ_LIB.BI` / `_GJ_LIB.BM` bring UX in only when
+asked, so that a program that does not use it needs no build step:
+
+```basic
+' before the include: UX.BI comes in here, UX.BM + the default host in _GJ_LIB.BM
+$LET GJ_LIB_UX = TRUE
+'$INCLUDE:'QB64_GJ_LIB/_GJ_LIB.BI'
+' ... your program ...
+'$INCLUDE:'QB64_GJ_LIB/_GJ_LIB.BM'
+```
+
+A program with [host functions](#answering-for-the-program-the-host) of its own also sets
+`$LET GJ_LIB_UX_OWN_HOST = TRUE` and includes its host file after `_GJ_LIB.BM`.
 
 ## Try every control
 
@@ -409,6 +422,14 @@ UX_set_scale 2      ' 1 = as written, 1.5, 2, 2.5 ... up to 8 (rounded to halves
 ## Themes
 
 A theme is a CSS file of the look's `--ux-*` variables. One call gives every form that look:
+
+![The nine themes on the sandbox's ALL CONTROLS page](docs/themes.png)
+
+*The nine themes on the sandbox's ALL CONTROLS page. Full size, each on another control:*
+*[dark](docs/themes/dark.png) · [light](docs/themes/light.png) ·*
+*[qb64pe](docs/themes/qb64pe.png) · [c64](docs/themes/c64.png) · [amber](docs/themes/amber.png) ·*
+*[green](docs/themes/green.png) · [contrast](docs/themes/contrast.png) · [paper](docs/themes/paper.png) ·*
+*[midnight](docs/themes/midnight.png).*
 
 ```basic
 IF UX_theme%("light") = 0 THEN PRINT UX_LAST_ERROR   ' a name from THEMES/, a .css file, or CSS text
