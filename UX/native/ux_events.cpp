@@ -1097,19 +1097,36 @@ static bool is_pending(Events* E, Rml::Element* e) {
     return false;
 }
 
+// FALSE while a number box being typed in holds less than a whole number ("", "-", "1.", "007"):
+// its value stays as it was, so the box is not rewritten under the caret ("" -> 0) - commit()
+// settles it when the box is left. TRUE for anything else.
+static bool typed_number(Rml::Element* e) {
+    if (!is_value_input(e) || lower(attr(e, "type")) == "range") return true;
+    Rml::Context* cx = e->GetContext();
+    if (!cx || cx->GetFocusElement() != e) return true;
+    auto* c = dynamic_cast<Rml::ElementFormControl*>(e);
+    if (!c) return true;
+    std::string t = c->GetValue(); char* end = nullptr;
+    double d = strtod(t.c_str(), &end);
+    return end != t.c_str() && *end == 0 && num_txt(d) == t;
+}
+
 static bool commit(int id, Events* E, Rml::Element* e) { // TRUE: a typed number was put back in range
     auto it = std::find_if(E->pending.begin(), E->pending.end(), [e](const Rml::ObserverPtr<Rml::Element>& p) { return p.get() == e; });
     if (it == E->pending.end()) return false;
     bool clamped = false;
-    // a typed number past min / max is put back in range before the program hears it
+    // a typed number is checked as the box is left: put back in range (and written as a number:
+    // "007" 7, "1." 1); no number at all ("", "-") - the value it had (typing never changed it: typed_number)
     if (is_value_input(e) && lower(attr(e, "type")) != "range") {
         if (auto* c = dynamic_cast<Rml::ElementFormControl*>(e)) {
-            std::string t = c->GetValue(); char* end = nullptr;
+            std::string t = c->GetValue(), b = binding(e); char* end = nullptr;
             double d = strtod(t.c_str(), &end), f = fit(e, d);
-            if (end != t.c_str() && f != d) {
+            if (end == t.c_str()) {
+                bool found = false; std::string v = b.empty() ? "" : ux_model_value_text(id, b, &found);
+                if (found && v != t) { c->SetValue(v); clamped = true; }
+            } else if (num_txt(f) != t) {
                 c->SetValue(num_txt(f));
-                std::string b = binding(e); // the store too (a change event here loses to the one under way)
-                if (!b.empty()) uxr_value_set_num(id, b.c_str(), f);
+                if (!b.empty()) uxr_value_set_num(id, b.c_str(), f); // the store too (a change event here loses to the one under way)
                 clamped = true;
             }
         }
@@ -1128,6 +1145,19 @@ void Listener::ProcessEvent(Rml::Event& ev) {
     const std::string& type = ev.GetType();
     // a change made while the context updates comes from the program (a value it set,
     // a reset, a data-event statement) reaching the form - not from the user
+    // a slider beside a number box on the same value: while the box is typed in, the slider is
+    // given each half-typed number and puts it in its range ("1" -> min 15) - that must not reach
+    // the value, or the box is rewritten mid-typing. The box is checked when it is left (commit).
+    if (type == "change" && t->GetTagName() == "input" && lower(attr(t, "type")) == "range") {
+        Rml::Context* cx = t->GetContext();
+        Rml::Element* f = cx ? cx->GetFocusElement() : nullptr;
+        if (f && f != t && is_value_input(f) && lower(attr(f, "type")) != "range" && !binding(t).empty() && binding(f) == binding(t)) {
+            // (a change event is not interruptible: the binding takes the box's own text instead)
+            if (auto* fc = dynamic_cast<Rml::ElementFormControl*>(f))
+                const_cast<Rml::Dictionary&>(ev.GetParameters())["data-binding-override-value"] = Rml::Variant(fc->GetValue());
+            return;
+        }
+    }
     if (type == "change" && in_update) return;
     if (type == "mousedown") {
         bool inMenu = false;
@@ -1258,6 +1288,8 @@ void Listener::ProcessEvent(Rml::Event& ev) {
                 }
                 return;
             }
+            if (!typed_number(t)) // half a number ("", "-", "1."): the value waits - the box keeps the text
+                const_cast<Rml::Dictionary&>(ev.GetParameters())["data-binding-override-value"] = Rml::Variant();
             if (!is_pending(E, t)) E->pending.push_back(t->GetObserverPtr());
             push(E, EV_INPUT, t, value_of(id, t, &ev));
         } else push(E, EV_CHANGE, t, value_of(id, t, &ev));
