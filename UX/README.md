@@ -169,6 +169,9 @@ program and `{SPEED}` in the form. Names are the same in any case. Checkboxes ar
 <div style="background-color: {INK}; width: {SPEED * 2}px"></div>
 ```
 
+An `<output>` beside a slider is as wide as its text: give it a width (`.row > output { flex: 0 0 3em;
+text-align: right; }`) so the slider stays put as the number goes from one digit to three.
+
 **A few attributes** replace most event code:
 
 | Attribute | Does |
@@ -314,6 +317,10 @@ IF k& THEN used% = UX_key%(k&)                            ' TRUE: a field took i
 IF UX_draw% THEN redraw% = TRUE                           ' TRUE: its pixels changed
 _PUTIMAGE (panelX, panelY), UX_image&
 ```
+
+**A program that scrolls the form itself** (the form laid out at its full height inside a scrolling
+view) asks `UX_wheel_took%(wheel)` instead of calling `UX_wheel`: TRUE means a value control under the
+mouse took the turn ([`UX_value_keys`](#the-keyboard)), so the program should not scroll as well.
 
 **A screen that is not cleared each frame** can take only what changed, and stay still for free:
 
@@ -480,8 +487,9 @@ CSS, text fields, scrolling. It is kept in `native/rmlui` and compiled by the bu
 what makes it plain HTML and BASIC:
 
 1. **The converter** (`native/ux_convert.cpp`) turns an HTML page into RmlUi's own language: it
-   forgives what HTML forgives, rewrites the elements RmlUi has no equivalent for, replaces
-   `var(--x)`, and translates BASIC expressions.
+   forgives what HTML forgives, rewrites the elements RmlUi has no equivalent for (CSS written
+   for them follows: `output { }` styles the `span.ux-output` an `<output>` becomes, `meter { }`
+   the `progress.ux-meter`), replaces `var(--x)`, and translates BASIC expressions.
 2. **The values** (`native/ux_model.cpp`) are one list of names that the controls, the `{ }`
    expressions and the program all read and write.
 3. **The controls** RmlUi lacks - lists, trees, tables, the browser, menus, windows, the canvas -

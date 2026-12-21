@@ -882,6 +882,22 @@ END SUB
 
 
 ''
+' The wheel, as UX_wheel, for a host that scrolls the form itself: TRUE when a value
+' control under the mouse took it (UX_value_keys: a slider / number box / select
+' stepped), so the host should not scroll as well. FALSE: the form scrolled what the
+' mouse is over, if anything.
+'
+' @param SINGLE dy as _MOUSEWHEEL gives it: 1 = down
+' @return INTEGER TRUE when a value control took the turn
+'
+FUNCTION UX_wheel_took% (dy AS SINGLE)
+    IF UX_alive% = 0 THEN EXIT FUNCTION
+    IF UX_FORMS(UX_CUR).inside = 0 THEN EXIT FUNCTION
+    UX_wheel_took% = (uxr_form_wheel_took&(UX_FORMS(UX_CUR).id, dy, UX_mods%) <> 0)
+END FUNCTION
+
+
+''
 ' A key, for a program with its own input loop.
 '
 ' @param LONG k a _KEYHIT value (releases too)

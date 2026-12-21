@@ -216,7 +216,7 @@ form { width: 280dp; padding: 8dp; }
 .row { display: flex; gap: 6dp; align-items: center; margin: 4dp 0; }
 .row > label { flex: 0 0 5em; }
 .row > input[type=range] { flex: 1 1 auto; }
-.row > output { flex: 0 0 3em; text-align: right; }
+.row > span.ux-output { flex: 0 0 3em; text-align: right; }
 .buttons { display: flex; justify-content: flex-end; gap: 6dp; margin-top: 8dp; }
 </style>
 </head>

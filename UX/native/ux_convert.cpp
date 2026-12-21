@@ -12,7 +12,9 @@
 //   structure  loose text beside elements wrapped in <span>, <output> -> <span>, <tabs> /
 //              <details> built from divs, <canvas name> the program's picture (zoom / pan, CANVAS events), scripts dropped
 //   css        var(--x) substituted (RmlUi has no custom properties), border styles
-//              dropped (RmlUi draws solid borders only), linked sheets read and inlined
+//              dropped (RmlUi draws solid borders only), linked sheets read and inlined,
+//              selectors on a renamed element follow it (output -> span.ux-output,
+//              meter -> progress.ux-meter)
 // Everything it cannot carry over is reported (uxr_convert_report), never fatal.
 //
 // Expressions are BASIC-flavoured: = <> AND OR NOT XOR MOD \ ^ & (join), TRUE = -1,
@@ -435,6 +437,43 @@ struct Parser {
 };
 
 // ------------------------------------------------------------------ CSS
+// a selector's type names for the elements the conversion renames (<output> is a
+// span.ux-output, <meter> a progress.ux-meter), so a page's own `output { }` still
+// finds them: a name that is a type selector only - not a .class / #id / :pseudo /
+// [attribute] / function name
+static std::string css_renamed_tags(const std::string& sel) {
+    static const char* from[] = { "output", "meter" };
+    static const char* to[] = { "span.ux-output", "progress.ux-meter" };
+    std::string out;
+    int brackets = 0;
+    size_t i = 0;
+    while (i < sel.size()) {
+        char c = sel[i];
+        if (c == '"' || c == '\'') { // a quoted string: as it is
+            size_t e = sel.find(c, i + 1);
+            if (e == std::string::npos) e = sel.size() - 1;
+            out += sel.substr(i, e - i + 1); i = e + 1; continue;
+        }
+        if (c == '[') brackets++;
+        else if (c == ']' && brackets > 0) brackets--;
+        if (brackets == 0 && std::isalpha((unsigned char)c)) {
+            size_t e = i;
+            while (e < sel.size() && (std::isalnum((unsigned char)sel[e]) || sel[e] == '-' || sel[e] == '_')) e++;
+            std::string w = sel.substr(i, e - i);
+            char before = i > 0 ? sel[i - 1] : ' ';
+            bool typeSel = std::isspace((unsigned char)before) || before == '>' || before == '+' || before == '~' || before == ',' || before == '(';
+            if (typeSel && (e >= sel.size() || sel[e] != '(')) {
+                std::string lw = lower(w);
+                for (size_t k = 0; k < sizeof(from) / sizeof(from[0]); k++)
+                    if (lw == from[k]) { w = to[k]; break; }
+            }
+            out += w; i = e; continue;
+        }
+        out += c; i++;
+    }
+    return out;
+}
+
 struct Css {
     std::map<std::string, std::string> vars;
     std::vector<std::string>* report;
@@ -563,7 +602,7 @@ struct Css {
             if (sel.rfind("@", 0) == 0) { report->push_back(where + ": " + sel.substr(0, sel.find(' ')) + " is not supported (dropped)"); continue; }
             std::string decls = block(body);
             if (decls.empty()) continue;
-            out += sel + " { " + decls + " }\n";
+            out += css_renamed_tags(sel) + " { " + decls + " }\n";
         }
         return out;
     }

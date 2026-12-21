@@ -39,6 +39,7 @@ const char* uxr_form_attr(int32_t id, const char* element_id, const char* attr);
 // input (mods: 1 ctrl, 2 shift, 4 alt, 8 meta)
 void uxr_form_mouse(int32_t id, int32_t x, int32_t y, int32_t buttons, int32_t mods); // buttons: 1 left 2 right 4 middle
 void uxr_form_wheel(int32_t id, float dy, int32_t mods);
+int32_t uxr_form_wheel_took(int32_t id, float dy, int32_t mods); // 1 = a value control took it (else the form scrolled)
 void uxr_form_mouse_leave(int32_t id);
 int32_t uxr_form_keyhit(int32_t id, int32_t k, int32_t mods); // a QB64 _KEYHIT value; 1 = a form field has the keyboard
 int32_t uxr_form_hovering(int32_t id);          // 1 = the mouse is over an element of the form

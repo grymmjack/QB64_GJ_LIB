@@ -8,7 +8,7 @@ OPTION _EXPLICIT
 ON ERROR GOTO uxTestErr ' an error ends the test; it never becomes a dialog
 
 DIM SHARED id AS LONG, img AS LONG, fails AS LONG
-DIM outDir AS STRING, f AS STRING, i AS LONG, n AS LONG, l AS STRING, s AS STRING, rep AS STRING
+DIM outDir AS STRING, f AS STRING, i AS LONG, id2 AS LONG, n AS LONG, l AS STRING, s AS STRING, rep AS STRING
 DIM samples(1 TO 9) AS STRING
 outDir = COMMAND$(1)
 
@@ -60,6 +60,21 @@ $IF WINDOWS THEN
     picture "C:\forms\test/../sub", "../b.png", "C:/forms/b.png" ' (a name of its own: a missing picture is looked for once)
 $END IF
 check "A = 3: show-if hides", uxr_form_box(id, "e8" + CHR$(0), 4) = 0, ""
+
+' -- a page's CSS on an element the conversion renames follows it (<output> is a span.ux-output,
+'    <meter> a progress.ux-meter); a class / attribute / pseudo of the same name is left alone
+f = uxr_convert$("<style>.r > output, meter.big { width: 30px; } .output { color: red; } input[name=output] { width: 1px; } p:not(output) { width: 2px; }</style><p>x</p>" + CHR$(0), "" + CHR$(0))
+check "CSS: .r > output -> .r > span.ux-output", INSTR(f, ".r > span.ux-output, progress.ux-meter.big {") > 0, f
+check "CSS: .output / [name=output] left alone", INSTR(f, ".output {") > 0 _ANDALSO INSTR(f, "input[name=output] {") > 0, f
+check "CSS: :not(output) -> :not(span.ux-output)", INSTR(f, "p:not(span.ux-output) {") > 0, f
+id2 = uxr_form_new(480, 360)
+IF uxr_form_load_html(id2, "<style>.row { display: flex; width: 300px; } .row > input { flex: 1 1 auto; } .row > output { display: block; flex: 0 0 40px; }</style>" + _
+    "<div class=row><input type=range id=r1 name=V1 min=0 max=100 value=5><output>{V1}</output></div>" + _
+    "<div class=row><input type=range id=r2 name=V2 min=0 max=100 value=100><output>{V2}</output></div>" + CHR$(0), "" + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+SWAP id, id2: frames 2: SWAP id, id2 ' (frames draws form id)
+check "a slider beside an output { flex: 0 0 40px } keeps its width at 1 and 3 digits", uxr_form_box(id2, "r1" + CHR$(0), 2) = uxr_form_box(id2, "r2" + CHR$(0), 2) _ANDALSO uxr_form_box(id2, "r1" + CHR$(0), 2) > 200, STR$(uxr_form_box(id2, "r1" + CHR$(0), 2)) + STR$(uxr_form_box(id2, "r2" + CHR$(0), 2))
+uxr_form_free id2
+
 
 ' -- the samples
 samples(1) = "plasma": samples(2) = "effect-blur": samples(3) = "settings": samples(4) = "tool-app"

@@ -45,6 +45,7 @@ DECLARE LIBRARY "native/ux_rml"
     FUNCTION uxr_form_attr$ (BYVAL id AS LONG, element_id AS STRING, attr AS STRING)
     SUB uxr_form_mouse (BYVAL id AS LONG, BYVAL x AS LONG, BYVAL y AS LONG, BYVAL buttons AS LONG, BYVAL mods AS LONG)
     SUB uxr_form_wheel (BYVAL id AS LONG, BYVAL dy AS SINGLE, BYVAL mods AS LONG)
+    FUNCTION uxr_form_wheel_took& (BYVAL id AS LONG, BYVAL dy AS SINGLE, BYVAL mods AS LONG)
     SUB uxr_form_mouse_leave (BYVAL id AS LONG)
     FUNCTION uxr_form_keyhit& (BYVAL id AS LONG, BYVAL k AS LONG, BYVAL mods AS LONG)
     FUNCTION uxr_form_hovering& (BYVAL id AS LONG)

@@ -855,11 +855,13 @@ void uxr_form_mouse(int32_t id, int32_t x, int32_t y, int32_t buttons, int32_t m
     }
     f->buttons = buttons;
 }
-void uxr_form_wheel(int32_t id, float dy, int32_t mods) {
-    Form* f = form(id); if (!f) return;
-    if (ux_events_wheel(id, f->ctx->GetHoverElement(), dy, mods)) return; // a value control took it
+int32_t uxr_form_wheel_took(int32_t id, float dy, int32_t mods) {
+    Form* f = form(id); if (!f) return 0;
+    if (ux_events_wheel(id, f->ctx->GetHoverElement(), dy, mods)) return 1; // a value control took it
     f->ctx->ProcessMouseWheel(Rml::Vector2f(0.f, dy), mods_of(mods));
+    return 0;
 }
+void uxr_form_wheel(int32_t id, float dy, int32_t mods) { uxr_form_wheel_took(id, dy, mods); }
 void uxr_form_mouse_leave(int32_t id) { Form* f = form(id); if (f) { f->ctx->ProcessMouseLeave(); ux_events_hover(id, nullptr, -1, -1, 0); } }
 int32_t uxr_form_keyhit(int32_t id, int32_t k, int32_t mods) {
     Form* f = form(id); if (!f || k == 0) return uxr_form_focused(id);
