@@ -106,6 +106,7 @@ double uxr_value_num(int32_t id, const char* name);     // text is read like VAL
 const char* uxr_value_str(int32_t id, const char* name); // a number like STR$, no leading space
 void uxr_value_set_num(int32_t id, const char* name, double v);
 void uxr_value_set_str(int32_t id, const char* name, const char* s);
+void uxr_value_set_default(int32_t id, const char* name, const char* s);
 void uxr_form_reset(int32_t id);                        // the form's first values come back
 const char* uxr_value_changed(int32_t id);              // the next name the form changed, "" = none (reading takes it)
 int32_t uxr_value_host(int32_t id, const char* name);   // 0 the form's, 1 a host variable, 2 bound to host-value=

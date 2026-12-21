@@ -66,6 +66,15 @@ check "typing in the text box -> 'title' changed", ch = "title", ch
 check "title is World!", uxr_value_str$(id, "title" + CHR$(0)) = "World!", uxr_value_str$(id, "title" + CHR$(0))
 check "{{ title }} follows", uxr_form_rml$(id, "tt" + CHR$(0)) = "World!", uxr_form_rml$(id, "tt" + CHR$(0))
 
+' -- a reset: the form's first values, or what the program set as the default
+uxr_value_set_default id, "SPEED" + CHR$(0), "7" + CHR$(0)
+uxr_value_set_default id, "title" + CHR$(0), "Start" + CHR$(0)
+uxr_form_reset id
+frames 1
+check "reset: speed = the default set (7)", uxr_value_num(id, "speed" + CHR$(0)) = 7, uxr_value_str$(id, "speed" + CHR$(0))
+check "reset: title = the default set (Start)", uxr_value_str$(id, "title" + CHR$(0)) = "Start", uxr_value_str$(id, "title" + CHR$(0))
+check "reset: mode = its first value (WAVE)", uxr_value_str$(id, "mode" + CHR$(0)) = "WAVE", uxr_value_str$(id, "mode" + CHR$(0))
+
 DO: l = uxr_log$: IF LEN(l) = 0 THEN EXIT DO
     PRINT "LOG: "; l
 LOOP

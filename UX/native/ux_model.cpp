@@ -582,6 +582,19 @@ void uxr_value_set_str(int32_t id, const char* name, const char* s) {
     x.dirty = true;
 }
 
+// the value a reset puts back (action="reset", a middle-click with the value keys on):
+// the form's first value until this says otherwise
+void uxr_value_set_default(int32_t id, const char* name, const char* s) {
+    if (!name || !*name) return;
+    Model* m = model_of(id, true);
+    std::string t = s ? s : "";
+    Value d;
+    auto it = m->values.find(key(name));
+    bool num = it != m->values.end() ? it->second.kind == V_NUM : is_number_text(t);
+    if (num) { d.kind = V_NUM; d.num = val_of(t); } else { d.kind = V_STR; d.str = t; }
+    m->defaults[key(name)] = d;
+}
+
 void uxr_form_reset(int32_t id) { ux_model_reset(id); }
 
 int32_t uxr_value_host(int32_t id, const char* name) {

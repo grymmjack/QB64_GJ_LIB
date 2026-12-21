@@ -88,6 +88,7 @@ DECLARE LIBRARY "native/ux_rml"
     FUNCTION uxr_value_str$ (BYVAL id AS LONG, nm AS STRING)
     SUB uxr_value_set_num (BYVAL id AS LONG, nm AS STRING, BYVAL v AS DOUBLE)
     SUB uxr_value_set_str (BYVAL id AS LONG, nm AS STRING, s AS STRING)
+    SUB uxr_value_set_default (BYVAL id AS LONG, nm AS STRING, s AS STRING)
     FUNCTION uxr_value_changed$ (BYVAL id AS LONG)
     FUNCTION uxr_value_host& (BYVAL id AS LONG, nm AS STRING)
     FUNCTION uxr_value_host_name$ (BYVAL id AS LONG, nm AS STRING)

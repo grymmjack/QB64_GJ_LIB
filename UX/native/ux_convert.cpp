@@ -662,14 +662,17 @@ struct Converter {
     }
 
     // "{A} PX" -> an RmlUi expression giving the text; plain = no braces
+    // (\{ is a plain brace: "\{font}" shows {font})
     std::string templ(const Node* n, const std::string& what, const std::string& s, bool& plain) {
         plain = s.find('{') == std::string::npos;
         if (plain) return "";
+        if (unbraced(s, plain)) return "";
         std::string out; size_t i = 0;
         auto add = [&](const std::string& piece) { out = out.empty() ? piece : "(" + out + " + " + piece + ")"; };
         while (i < s.size()) {
             size_t a = s.find('{', i);
             if (a == std::string::npos) { add(lit_str(s.substr(i))); break; }
+            if (a > i && s[a - 1] == '\\') { add(lit_str(s.substr(i, a - 1 - i) + "{")); i = a + 1; continue; }
             if (a > i) add(lit_str(s.substr(i, a - i)));
             size_t b = s.find('}', a);
             if (b == std::string::npos) { add(lit_str(s.substr(a))); break; }
@@ -678,6 +681,18 @@ struct Converter {
             i = b + 1;
         }
         return out;
+    }
+    // every brace in s escaped (\{): plain text - set plain and the caller writes s without them
+    static bool unbraced(const std::string& s, bool& plain) {
+        for (size_t a = s.find('{'); a != std::string::npos; a = s.find('{', a + 1))
+            if (a == 0 || s[a - 1] != '\\') return false;
+        plain = true;
+        return true;
+    }
+    static std::string unescape_braces(const std::string& s) {
+        std::string r; r.reserve(s.size());
+        for (size_t i = 0; i < s.size(); i++) { if (s[i] == '\\' && i + 1 < s.size() && s[i + 1] == '{') continue; r += s[i]; }
+        return r;
     }
     static std::string lit_str(const std::string& v) {
         std::string q; for (char ch : v) { if (ch == '\'' || ch == '\\') q += '\\'; q += ch; }
@@ -690,6 +705,7 @@ struct Converter {
         while (i < s.size()) {
             size_t a = s.find('{', i);
             if (a == std::string::npos) { out += esc_text(s.substr(i)); break; }
+            if (a > i && s[a - 1] == '\\') { out += esc_text(s.substr(i, a - 1 - i)) + "{"; i = a + 1; continue; } // \{ = a plain brace
             out += esc_text(s.substr(i, a - i));
             size_t b = s.find('}', a);
             if (b == std::string::npos) { out += esc_text(s.substr(a)); break; }
@@ -773,7 +789,7 @@ struct Converter {
             bool plain;
             std::string t = templ(n, k, v, plain);
             if (!plain) { if (!t.empty()) out += " data-attr-" + k + "=\"" + esc_attr(t) + "\""; continue; }
-            out += " " + k + "=\"" + esc_attr(n->bare.count(k) ? k : v) + "\"";
+            out += " " + k + "=\"" + esc_attr(n->bare.count(k) ? k : unescape_braces(v)) + "\""; // (\{ = a plain brace)
         }
         return out;
     }

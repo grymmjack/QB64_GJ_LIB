@@ -67,6 +67,12 @@ f = uxr_convert$("<style>.r > output, meter.big { width: 30px; } .output { color
 check "CSS: .r > output -> .r > span.ux-output", INSTR(f, ".r > span.ux-output, progress.ux-meter.big {") > 0, f
 check "CSS: .output / [name=output] left alone", INSTR(f, ".output {") > 0 _ANDALSO INSTR(f, "input[name=output] {") > 0, f
 check "CSS: :not(output) -> :not(span.ux-output)", INSTR(f, "p:not(span.ux-output) {") > 0, f
+' -- \{ is a plain brace, in text and in attributes ({font} tokens in a tooltip)
+f = uxr_convert$("<input type=hidden name=A value=7><p id=p1 title='TOKENS: \{font} \{FONT}'>SAMPLE \{Font} = {A}</p><p id=p2>\{x}</p>" + CHR$(0), "" + CHR$(0))
+check "\{ in an attribute: plain (no data-attr)", INSTR(f, "title=" + CHR$(34) + "TOKENS: {font} {FONT}" + CHR$(34)) > 0 _ANDALSO INSTR(f, "data-attr-title") = 0, f
+check "\{ in text beside an expression: SAMPLE {Font} = {{ str(A) }}", INSTR(f, "SAMPLE {Font} = {{") > 0, f
+check "\{ alone in text: {x}", INSTR(f, ">{x}<") > 0, f
+
 id2 = uxr_form_new(480, 360)
 IF uxr_form_load_html(id2, "<style>.row { display: flex; width: 300px; } .row > input { flex: 1 1 auto; } .row > output { display: block; flex: 0 0 40px; }</style>" + _
     "<div class=row><input type=range id=r1 name=V1 min=0 max=100 value=5><output>{V1}</output></div>" + _

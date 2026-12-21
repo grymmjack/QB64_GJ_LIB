@@ -1411,6 +1411,19 @@ END SUB
 
 
 ''
+' Set the value a reset puts back: UX_reset / a RESET button, and with UX_value_keys a
+' middle-click (or a double-click on a slider). Until this is called it is the value the
+' form started with. For a program whose defaults are not the form's: its factory values.
+'
+' @param STRING n the control's name= (any case)
+' @param STRING v the value
+'
+SUB UX_set_default (n$, v$)
+    IF UX_alive% THEN uxr_value_set_default UX_FORMS(UX_CUR).id, n$ + CHR$(0), v$ + CHR$(0)
+END SUB
+
+
+''
 ' Set a value of the current form to a number. The control shows it; no event is sent.
 '
 ' @param STRING n the control's name= (any case)

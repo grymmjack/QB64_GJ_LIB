@@ -169,6 +169,9 @@ program and `{SPEED}` in the form. Names are the same in any case. Checkboxes ar
 <div style="background-color: {INK}; width: {SPEED * 2}px"></div>
 ```
 
+A brace that is only text is written `\{`: `title="TOKENS: \{font} \{NumGlyphs}"` shows `{font}` and
+`{NumGlyphs}`.
+
 An `<output>` beside a slider is as wide as its text: give it a width (`.row > output { flex: 0 0 3em;
 text-align: right; }`) so the slider stays put as the number goes from one digit to three.
 
@@ -275,7 +278,8 @@ string, `.x` / `.y` / `.button` (1 left, 2 right, 3 middle) the mouse.
 | `UX_color~&(text$, ok%)` | `"#RRGGBB"` as a QB64 color. |
 | `UX_changed$` | The next name that changed since the last call, `""` when none is left. An alternative to events. |
 | `UX_values$`, `UX_set_values s$` | All of them as `NAME=value` lines: save, compare, put back. |
-| `UX_reset` | The form's first values again. |
+| `UX_reset` | The form's first values again (or each one's `UX_set_default`). |
+| `UX_set_default name$, v$` | The value a reset puts back - `UX_reset`, a RESET button, and with `UX_value_keys` a middle-click - when the program's defaults are not the form's. |
 | `UX_random_values$(amount!, seed&)` | The values moved toward random ones by `amount!` percent. Sets nothing: pass the result to `UX_set_values`. |
 | `UX_choices$(name$)` | The options of a dropdown or radio group, a line each. |
 | `UX_preset_save%(file$, note$)`, `UX_preset_load%(file$)` | The values to a text file and back. `UX_preset_read$` / `UX_preset_write%` do it without a form. |
