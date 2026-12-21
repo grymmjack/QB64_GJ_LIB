@@ -363,6 +363,7 @@ To change one, copy the file, edit it, and include the copy instead.
 | Function | Asked for | The default |
 |---|---|---|
 | `UX_host_font&` | a CSS font | `QB64 8` / `14` / `16`, and `@font-face` files |
+| `UX_host_glyph&` | one glyph of a font the program draws itself (a bitmap font that is no QB64 font), when `UX_host_font&` gave 0: UX builds the font from them, at whole-number scales of the glyph height | none (to answer only this one: write it and `$LET UX_HOST_GLYPH = 1` before the includes - `TEST/UX-GLYPHS.BAS`) |
 | `UX_host_image&` | `<img src="scheme:NAME">` | none |
 | `UX_host_var$` | `var(--NAME)` or `{NAME}` the form does not define, and each `--ux-*` of the look | `UX_let` |
 | `UX_host_color~&` | a color name CSS does not have | `UX_let` |
@@ -532,7 +533,7 @@ TEST/samples.sh          # builds every example and, on Linux with Xvfb, starts 
 |---|---|
 | `UX-CONTROLS` | Every page in `SAMPLES/CONTROLS` loads with nothing left out, has its program, and looks like its picture in `docs/controls`. |
 | `UX-TEST` | The sample forms against stored conversions and pictures (`TEST/golden`), and scripted input. |
-| `UX-API`, `UX-VALUES`, `UX-EVENTS`, `UX-KEYS`, `UX-WIDGETS`, `UX-WINDOWS`, `UX-HOST` | The routines, values, events, keyboard, controls, windows and host functions. |
+| `UX-API`, `UX-VALUES`, `UX-EVENTS`, `UX-KEYS`, `UX-WIDGETS`, `UX-WINDOWS`, `UX-HOST`, `UX-GLYPHS` | The routines, values, events, keyboard, controls, windows, host functions and host-drawn fonts. |
 | `UX-CONVERT`, `UX-SOURCE`, `UX-CHECK`, `UX-CODEGEN`, `UX-INSPECT`, `UX-SMOKE` | The converter, forms in a source, the tools, the inspector. |
 | `UX-SCALE`, `UX-STATES` | The scale; the mouse's events (`on-mouseover=` ..., `hover`) and themes. |
 | `UX-DIRTY` | Drawing only what changed: every frame of a long session equals drawing the whole form. |
@@ -550,7 +551,7 @@ store the new pictures, and look at them.
 | `UX_load%` returns 0 | Print `UX_LAST_ERROR`. Usually the path: it is relative to the current folder. |
 | Part of the form is missing or looks wrong | `PRINT UX_report$`, or run `ux-check` on it. |
 | A value is always 0 or empty | The `name=` is different, or the control has none. `PRINT UX_values$` lists them. |
-| Text turns up in the wrong font | `UX_host_font&` got a family it does not know. Use `"QB64 8"`, `"QB64 14"`, `"QB64 16"` or an `@font-face` file. |
+| Text turns up in the wrong font | `UX_host_font&` got a family it does not know (and `UX_host_glyph&` had no glyphs for it). Use `"QB64 8"`, `"QB64 14"`, `"QB64 16"`, an `@font-face` file, or a font your host answers. |
 | The program's own keys stopped working | `UX_frame` reads `_KEYHIT`. Use [your own input loop](#your-own-input-loop), or `_KEYDOWN`. |
 | The dropdown list is cut off | It cannot leave the form's image: make the form taller. |
 | It looks different in a browser | Link the browser kit. Fonts and text widths still differ a little. |
