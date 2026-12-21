@@ -48,9 +48,13 @@ input.text, input.password, textarea { cursor: text; }
 span.ux-spin { display: inline-flex; vertical-align: middle; flex-direction: row; align-items: stretch; width: 6em; }
 span.ux-spin > input.ux-number-field { flex: 1 1 0; width: 1dp; min-width: 1em; }
 span.ux-spin-btns { display: flex; flex-direction: row; flex: 0 0 auto; margin-left: 1dp; }
-span.ux-spin-btns > button { flex: 0 0 auto; width: 12dp; padding: 0; margin: 0; }
-button.ux-spin-up { decorator: text("▲" #8a8a8a center center); }
-button.ux-spin-down { decorator: text("▼" #8a8a8a center center); }
+span.ux-spin-btns > button { flex: 0 0 auto; width: 13dp; padding: 0; margin: 0; display: flex; flex-direction: column; justify-content: center; }
+span.ux-tri { display: block; }
+span.ux-tri > span { display: block; height: 1dp; margin: 0 auto; background-color: #8a8a8a; }
+button.ux-spin-up span.ux-tri > span:first-child, button.ux-spin-down span.ux-tri > span:last-child { width: 1dp; }
+span.ux-tri > span:nth-child(2) { width: 3dp; }
+button.ux-spin-up span.ux-tri > span:last-child, button.ux-spin-down span.ux-tri > span:first-child { width: 5dp; }
+button.ux-spin-up:active span.ux-tri > span, button.ux-spin-down:active span.ux-tri > span { background-color: #000000; }
 button.ux-spin-up:hover, button.ux-spin-down:hover { background-color: #40434d; }
 button.ux-spin-up:active, button.ux-spin-down:active { background-color: #e08a2c; }
 input.ux-number-field:disabled + span.ux-spin-btns { opacity: 0.4; }
@@ -229,7 +233,7 @@ form { display: flex; gap: 8dp; padding: 8dp; width: 520dp; }
   <div class="controls">
     <div class="row"><label>RADIUS</label><input type="range" name="RADIUS" min="0" max="32" value="4" live="live" data-value="RADIUS"/><span class="ux-output">{{ str(RADIUS) }} PX</span></div>
     <div class="row"><label>KIND</label><select name="KIND" data-value="KIND"><option value="BOX">BOX</option><option value="GAUSS" selected="selected">GAUSSIAN</option><option value="MOTION">MOTION</option></select></div>
-    <div class="row" data-if="(KIND == 'MOTION')"><label>ANGLE</label><span class="ux-number ux-spin"><input type="text" name="ANGLE" min="0" max="359" step="1" value="0" wrap="wrap" class="ux-number-field" data-value="ANGLE"/><span class="ux-spin-btns"><button class="ux-spin-up" tab-index="none"></button><button class="ux-spin-down" tab-index="none"></button></span></span></div>
+    <div class="row" data-if="(KIND == 'MOTION')"><label>ANGLE</label><span class="ux-number ux-spin"><input type="text" name="ANGLE" min="0" max="359" step="1" value="0" wrap="wrap" class="ux-number-field" data-value="ANGLE"/><span class="ux-spin-btns"><button class="ux-spin-up" tab-index="none"><span class="ux-tri"><span></span><span></span><span></span></span></button><button class="ux-spin-down" tab-index="none"><span class="ux-tri"><span></span><span></span><span></span></span></button></span></span></div>
     <label><input type="checkbox" name="ALPHA" checked="checked" data-checked="ALPHA"/><span> BLUR TRANSPARENCY TOO</span></label>
     <label><input type="checkbox" name="LIVE" checked="checked" data-checked="LIVE"/><span> LIVE PREVIEW</span></label>
     <div class="buttons"><button type="cancel" action="cancel">CANCEL</button><button type="submit" action="submit">OK</button></div>

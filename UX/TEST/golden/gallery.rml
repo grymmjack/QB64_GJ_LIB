@@ -48,9 +48,13 @@ input.text, input.password, textarea { cursor: text; }
 span.ux-spin { display: inline-flex; vertical-align: middle; flex-direction: row; align-items: stretch; width: 6em; }
 span.ux-spin > input.ux-number-field { flex: 1 1 0; width: 1dp; min-width: 1em; }
 span.ux-spin-btns { display: flex; flex-direction: row; flex: 0 0 auto; margin-left: 1dp; }
-span.ux-spin-btns > button { flex: 0 0 auto; width: 12dp; padding: 0; margin: 0; }
-button.ux-spin-up { decorator: text("▲" #8a8a8a center center); }
-button.ux-spin-down { decorator: text("▼" #8a8a8a center center); }
+span.ux-spin-btns > button { flex: 0 0 auto; width: 13dp; padding: 0; margin: 0; display: flex; flex-direction: column; justify-content: center; }
+span.ux-tri { display: block; }
+span.ux-tri > span { display: block; height: 1dp; margin: 0 auto; background-color: #8a8a8a; }
+button.ux-spin-up span.ux-tri > span:first-child, button.ux-spin-down span.ux-tri > span:last-child { width: 1dp; }
+span.ux-tri > span:nth-child(2) { width: 3dp; }
+button.ux-spin-up span.ux-tri > span:last-child, button.ux-spin-down span.ux-tri > span:first-child { width: 5dp; }
+button.ux-spin-up:active span.ux-tri > span, button.ux-spin-down:active span.ux-tri > span { background-color: #000000; }
 button.ux-spin-up:hover, button.ux-spin-down:hover { background-color: #40434d; }
 button.ux-spin-up:active, button.ux-spin-down:active { background-color: #e08a2c; }
 input.ux-number-field:disabled + span.ux-spin-btns { opacity: 0.4; }
@@ -233,11 +237,11 @@ h2 { margin: 10dp 0 4dp 0; }
   <div class="row"><label>SWITCH</label><input type="checkbox" name="SWITCH" data-checked="SWITCH" class="ux-switch"/></div>
   <div class="row"><label>RADIO</label>
     <div role="radiogroup"><label><input type="radio" name="SIZE" value="S" data-checked="SIZE_"/><span> S</span></label><label><input type="radio" name="SIZE" value="M" checked="checked" data-checked="SIZE_"/><span> M</span></label><label><input type="radio" name="SIZE" value="L" data-checked="SIZE_"/><span> L</span></label></div></div>
-  <div class="row"><label>SEGMENTED</label><div role="segmented" class="ux-segmented"><button value="L" data-event-click="ALIGN = 'L'" data-class-checked="ALIGN == 'L'">LEFT</button><button value="C" data-event-click="ALIGN = 'C'" data-class-checked="ALIGN == 'C'">CENTER</button><button value="R" data-event-click="ALIGN = 'R'" data-class-checked="ALIGN == 'R'">RIGHT</button></div></div>
+  <div class="row"><label>SEGMENTED</label><div role="segmented" ux-seg="ALIGN" class="ux-segmented"><button value="L" data-event-click="ALIGN = 'L'" data-class-checked="ALIGN == 'L'">LEFT</button><button value="C" data-event-click="ALIGN = 'C'" data-class-checked="ALIGN == 'C'">CENTER</button><button value="R" data-event-click="ALIGN = 'R'" data-class-checked="ALIGN == 'R'">RIGHT</button></div></div>
   <div class="row"><label>DROPDOWN</label><select name="FRUIT" data-value="FRUIT"><option value="APPLE">APPLE</option><option value="BANANA">BANANA</option><option value="CHERRY">CHERRY</option></select></div>
   <h2>NUMBERS</h2>
   <div class="row"><label>SLIDER</label><input type="range" name="SLIDE" min="0" max="10" step="0.5" value="2.5" data-value="SLIDE"/><span class="ux-output">{{ str(SLIDE) }}</span></div>
-  <div class="row"><label>SPINNER</label><span class="ux-number ux-spin"><input type="text" name="COUNT" min="0" max="99" value="7" class="ux-number-field" data-value="COUNT"/><span class="ux-spin-btns"><button class="ux-spin-up" tab-index="none"></button><button class="ux-spin-down" tab-index="none"></button></span></span></div>
+  <div class="row"><label>SPINNER</label><span class="ux-number ux-spin"><input type="text" name="COUNT" min="0" max="99" value="7" class="ux-number-field" data-value="COUNT"/><span class="ux-spin-btns"><button class="ux-spin-up" tab-index="none"><span class="ux-tri"><span></span><span></span><span></span></span></button><button class="ux-spin-down" tab-index="none"><span class="ux-tri"><span></span><span></span><span></span></span></button></span></span></div>
   <div class="row"><label>PROGRESS</label><progress value="0.6" max="1"></progress></div>
   <h2>TEXT ENTRY</h2>
   <div class="row"><label>TEXT</label><input type="text" name="TITLE" placeholder="UNTITLED" data-value="TITLE"/></div>

@@ -243,7 +243,7 @@ A number by typing or stepping.
 <input type="number" name="COPIES" min="1" max="99" step="1" value="7">
 ```
 
-- **Value:** the number, kept inside `min` and `max`.
+- **Value:** the number, kept inside `min` and `max`. It types like any text field and is checked when you leave it (Tab, Enter, a click elsewhere): out of range is put in range, and a field left empty gets its value back. Until then, half a number (`""`, `-`, `1.`) leaves the value alone. A slider bound to the same name waits too.
 - **Events:** INPUT while typing, CHANGE when it is done or stepped.
 - Hold an arrow to keep going; Shift makes ten steps. Up and Down work in the field.
 

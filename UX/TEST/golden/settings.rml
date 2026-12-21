@@ -48,9 +48,13 @@ input.text, input.password, textarea { cursor: text; }
 span.ux-spin { display: inline-flex; vertical-align: middle; flex-direction: row; align-items: stretch; width: 6em; }
 span.ux-spin > input.ux-number-field { flex: 1 1 0; width: 1dp; min-width: 1em; }
 span.ux-spin-btns { display: flex; flex-direction: row; flex: 0 0 auto; margin-left: 1dp; }
-span.ux-spin-btns > button { flex: 0 0 auto; width: 12dp; padding: 0; margin: 0; }
-button.ux-spin-up { decorator: text("▲" #8a8a8a center center); }
-button.ux-spin-down { decorator: text("▼" #8a8a8a center center); }
+span.ux-spin-btns > button { flex: 0 0 auto; width: 13dp; padding: 0; margin: 0; display: flex; flex-direction: column; justify-content: center; }
+span.ux-tri { display: block; }
+span.ux-tri > span { display: block; height: 1dp; margin: 0 auto; background-color: #8a8a8a; }
+button.ux-spin-up span.ux-tri > span:first-child, button.ux-spin-down span.ux-tri > span:last-child { width: 1dp; }
+span.ux-tri > span:nth-child(2) { width: 3dp; }
+button.ux-spin-up span.ux-tri > span:last-child, button.ux-spin-down span.ux-tri > span:first-child { width: 5dp; }
+button.ux-spin-up:active span.ux-tri > span, button.ux-spin-down:active span.ux-tri > span { background-color: #000000; }
 button.ux-spin-up:hover, button.ux-spin-down:hover { background-color: #40434d; }
 button.ux-spin-up:active, button.ux-spin-down:active { background-color: #e08a2c; }
 input.ux-number-field:disabled + span.ux-spin-btns { opacity: 0.4; }
@@ -225,18 +229,18 @@ tab { padding: 8dp; overflow-y: auto; }
 
 <form id="SETTINGS" title="SETTINGS">
   <div class="ux-tabs"><div class="ux-tabbar"><div class="ux-tab" data-class-active="TAB == 'GENERAL'" data-event-click="TAB = 'GENERAL'">GENERAL</div><div class="ux-tab" data-class-active="TAB == 'DISPLAY'" data-event-click="TAB = 'DISPLAY'">DISPLAY</div><div class="ux-tab" data-class-active="TAB == 'PEN'" data-event-click="TAB = 'PEN'">PEN</div></div><div class="ux-tabpanel" data-if="TAB == 'GENERAL'">
-      <div class="row"><label>UNDO STEPS</label><span class="ux-number ux-spin"><input type="text" name="UNDO_STEPS" min="10" max="999" value="100" class="ux-number-field" data-value="UNDO_STEPS"/><span class="ux-spin-btns"><button class="ux-spin-up" tab-index="none"></button><button class="ux-spin-down" tab-index="none"></button></span></span></div>
+      <div class="row"><label>UNDO STEPS</label><span class="ux-number ux-spin"><input type="text" name="UNDO_STEPS" min="10" max="999" value="100" class="ux-number-field" data-value="UNDO_STEPS"/><span class="ux-spin-btns"><button class="ux-spin-up" tab-index="none"><span class="ux-tri"><span></span><span></span><span></span></span></button><button class="ux-spin-down" tab-index="none"><span class="ux-tri"><span></span><span></span><span></span></span></button></span></span></div>
       <div class="row"><label>AUTOSAVE</label><input type="checkbox" name="AUTOSAVE" checked="checked" data-checked="AUTOSAVE" class="ux-switch"/></div>
       <div class="row" data-if="AUTOSAVE"><label>EVERY (MIN)</label><input type="range" name="AUTOSAVE_MIN" min="1" max="60" value="5" data-value="AUTOSAVE_MIN"/><span class="ux-output">{{ str(AUTOSAVE_MIN) }}</span></div>
-      <div class="row"><label>RECENT FILES</label><span class="ux-number ux-spin"><input type="text" name="RECENT" min="0" max="30" value="10" class="ux-number-field" data-value="RECENT"/><span class="ux-spin-btns"><button class="ux-spin-up" tab-index="none"></button><button class="ux-spin-down" tab-index="none"></button></span></span></div>
+      <div class="row"><label>RECENT FILES</label><span class="ux-number ux-spin"><input type="text" name="RECENT" min="0" max="30" value="10" class="ux-number-field" data-value="RECENT"/><span class="ux-spin-btns"><button class="ux-spin-up" tab-index="none"><span class="ux-tri"><span></span><span></span><span></span></span></button><button class="ux-spin-down" tab-index="none"><span class="ux-tri"><span></span><span></span><span></span></span></button></span></span></div>
       <div class="row"><label>USER NAME</label><input type="text" name="USER" placeholder="ANONYMOUS" data-value="USER"/></div>
     </div><div class="ux-tabpanel" data-if="TAB == 'DISPLAY'">
       <div class="row"><label>UI SCALE</label>
-        <div role="segmented" class="ux-segmented"><button value="1" data-event-click="SCALE = 1" data-class-checked="SCALE == 1">1X</button><button value="2" data-event-click="SCALE = 2" data-class-checked="SCALE == 2">2X</button><button value="3" data-event-click="SCALE = 3" data-class-checked="SCALE == 3">3X</button></div></div>
+        <div role="segmented" ux-seg="SCALE" class="ux-segmented"><button value="1" data-event-click="SCALE = 1" data-class-checked="SCALE == 1">1X</button><button value="2" data-event-click="SCALE = 2" data-class-checked="SCALE == 2">2X</button><button value="3" data-event-click="SCALE = 3" data-class-checked="SCALE == 3">3X</button></div></div>
       <div class="row"><label>THEME</label><select name="THEME" data-value="THEME"><option value="DEFAULT">DEFAULT</option><option value="DARK">DARK</option><option value="AMIGA">AMIGA</option><option value="C64">C64</option></select></div>
       <div class="ux-details"><div class="ux-summary" data-class-open="uxD1" data-event-click="uxD1 = !uxD1"><span class="ux-twisty" data-if="!uxD1">► </span><span class="ux-twisty" data-if="uxD1">▼ </span>GRID</div><div class="ux-details-body" data-if="uxD1">
         
-        <div class="row"><label>SIZE</label><span class="ux-number ux-spin"><input type="text" name="GRID" min="1" max="256" value="8" class="ux-number-field" data-value="GRID"/><span class="ux-spin-btns"><button class="ux-spin-up" tab-index="none"></button><button class="ux-spin-down" tab-index="none"></button></span></span></div>
+        <div class="row"><label>SIZE</label><span class="ux-number ux-spin"><input type="text" name="GRID" min="1" max="256" value="8" class="ux-number-field" data-value="GRID"/><span class="ux-spin-btns"><button class="ux-spin-up" tab-index="none"><span class="ux-tri"><span></span><span></span><span></span></span></button><button class="ux-spin-down" tab-index="none"><span class="ux-tri"><span></span><span></span><span></span></span></button></span></span></div>
         <div class="row"><label>COLOR</label><span class="ux-color"><button class="ux-swatch" tab-index="none"></button><input type="text" name="GRID_COLOR" value="#404040" class="ux-color-field" data-value="GRID_COLOR"/></span></div>
         <label><input type="checkbox" name="GRID_SNAP" data-checked="GRID_SNAP"/><span> SNAP TO GRID</span></label>
       </div></div>

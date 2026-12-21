@@ -89,9 +89,15 @@ input.text, input.password, textarea { cursor: text; }
 span.ux-spin { display: inline-flex; vertical-align: middle; flex-direction: row; align-items: stretch; width: 6em; }
 span.ux-spin > input.ux-number-field { flex: 1 1 0; width: 1px; min-width: 1em; }
 span.ux-spin-btns { display: flex; flex-direction: row; flex: 0 0 auto; margin-left: 1px; } /* (side by side: a whole glyph each - the font is one size) */
-span.ux-spin-btns > button { flex: 0 0 auto; width: 12px; padding: 0; margin: 0; }
-button.ux-spin-up { decorator: text("▲" var(--ux-dim) center center); }
-button.ux-spin-down { decorator: text("▼" var(--ux-dim) center center); }
+span.ux-spin-btns > button { flex: 0 0 auto; width: 13px; padding: 0; margin: 0; display: flex; flex-direction: column; justify-content: center; }
+/* the arrow: three bars (1 / 3 / 5 px) centred in an odd-width button - exactly in the middle at any
+   scale (a font's triangle is centred by its advance, not its ink: a pixel off, either way) */
+span.ux-tri { display: block; }
+span.ux-tri > span { display: block; height: 1px; margin: 0 auto; background-color: var(--ux-dim); }
+button.ux-spin-up span.ux-tri > span:first-child, button.ux-spin-down span.ux-tri > span:last-child { width: 1px; }
+span.ux-tri > span:nth-child(2) { width: 3px; }
+button.ux-spin-up span.ux-tri > span:last-child, button.ux-spin-down span.ux-tri > span:first-child { width: 5px; }
+button.ux-spin-up:active span.ux-tri > span, button.ux-spin-down:active span.ux-tri > span { background-color: var(--ux-accent-fg); }
 button.ux-spin-up:hover, button.ux-spin-down:hover { background-color: var(--ux-button-hover); }
 button.ux-spin-up:active, button.ux-spin-down:active { background-color: var(--ux-accent); }
 input.ux-number-field:disabled + span.ux-spin-btns { opacity: 0.4; }

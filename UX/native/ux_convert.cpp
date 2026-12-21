@@ -885,7 +885,7 @@ struct Converter {
             if (ty == "number" && !name.empty()) { // a SPINNER: the field and up / down buttons in one box,
                 // which takes class ux-number (an author's .ux-number rules size the whole thing)
                 out += "<span class=\"ux-number ux-spin\"><input" + attrs_out(n) + "/><span class=\"ux-spin-btns\">"
-                       "<button class=\"ux-spin-up\" tab-index=\"none\"></button><button class=\"ux-spin-down\" tab-index=\"none\"></button></span></span>";
+                       "<button class=\"ux-spin-up\" tab-index=\"none\"><span class=\"ux-tri\"><span></span><span></span><span></span></span></button><button class=\"ux-spin-down\" tab-index=\"none\"><span class=\"ux-tri\"><span></span><span></span><span></span></span></button></span></span>";
                 return;
             }
             out += "<input" + attrs_out(n) + "/>";
@@ -949,6 +949,7 @@ struct Converter {
             }
             std::string v0 = chosen.empty() ? first : chosen;
             value(name, is_number(v0), v0);
+            n->set("ux-seg", name); // (its value's name: a middle-click puts its first choice back)
             klass(n, "ux-segmented");
         }
         if (t == "output") { n->tag = "span"; klass(n, "ux-output"); }
