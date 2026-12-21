@@ -672,6 +672,24 @@ FUNCTION SWS_load_pal% (path AS STRING)
         SWS_load_pal% = -1
         EXIT FUNCTION
     END IF
+    ' a DOS palette: 768 bytes red, green, blue - 0 to 63 as the VGA takes them, or 0 to
+    ' 255 - or 256 LONGs for QuickBASIC's PALETTE USING (red, green, blue, 0)
+    IF LEFT$(buf, 8) <> "JASC-PAL" _ANDALSO (LEN(buf) = 768 _ORELSE LEN(buf) = 1024) THEN
+        o = LEN(buf) \ 256: n = 0
+        FOR i = 1 TO LEN(buf)
+            IF ASC(buf, i) > n THEN n = ASC(buf, i)
+            IF o = 4 _ANDALSO (i AND 3) = 0 _ANDALSO ASC(buf, i) <> 0 THEN SWS_ERR = "not a .pal file: " + path: EXIT FUNCTION
+        NEXT i
+        SWS_clear
+        SWS_NAME = SWS_base_name$(path): SWS_COLS = 16
+        FOR i = 0 TO 255
+            r = ASC(buf, i * o + 1): g = ASC(buf, i * o + 2): b = ASC(buf, i * o + 3)
+            IF n < 64 THEN r = r * 4 + r \ 16: g = g * 4 + g \ 16: b = b * 4 + b \ 16
+            idx = SWS_add&(_RGB32(r, g, b), "", SWS_KIND_COLOR, 0)
+        NEXT i
+        SWS_load_pal% = -1
+        EXIT FUNCTION
+    END IF
     IF LEFT$(buf, 8) <> "JASC-PAL" THEN SWS_ERR = "not a .pal file: " + path: EXIT FUNCTION
     SWS_clear
     SWS_NAME = SWS_base_name$(path)
