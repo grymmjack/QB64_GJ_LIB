@@ -233,7 +233,7 @@ h2 { margin: 10dp 0 4dp 0; }
   <div class="row"><label>SWITCH</label><input type="checkbox" name="SWITCH" data-checked="SWITCH" class="ux-switch"/></div>
   <div class="row"><label>RADIO</label>
     <div role="radiogroup"><label><input type="radio" name="SIZE" value="S" data-checked="SIZE_"/><span> S</span></label><label><input type="radio" name="SIZE" value="M" checked="checked" data-checked="SIZE_"/><span> M</span></label><label><input type="radio" name="SIZE" value="L" data-checked="SIZE_"/><span> L</span></label></div></div>
-  <div class="row"><label>SEGMENTED</label><div role="segmented" class="ux-segmented"><button value="L" data-event-click="ALIGN = 'L'" data-class-checked="ALIGN == 'L'">LEFT</button><button value="C" data-event-click="ALIGN = 'C'" data-class-checked="ALIGN == 'C'">CENTER</button><button value="R" data-event-click="ALIGN = 'R'" data-class-checked="ALIGN == 'R'">RIGHT</button></div></div>
+  <div class="row"><label>SEGMENTED</label><div role="segmented" ux-seg="ALIGN" class="ux-segmented"><button value="L" data-event-click="ALIGN = 'L'" data-class-checked="ALIGN == 'L'">LEFT</button><button value="C" data-event-click="ALIGN = 'C'" data-class-checked="ALIGN == 'C'">CENTER</button><button value="R" data-event-click="ALIGN = 'R'" data-class-checked="ALIGN == 'R'">RIGHT</button></div></div>
   <div class="row"><label>DROPDOWN</label><select name="FRUIT" data-value="FRUIT"><option value="APPLE">APPLE</option><option value="BANANA">BANANA</option><option value="CHERRY">CHERRY</option></select></div>
   <h2>NUMBERS</h2>
   <div class="row"><label>SLIDER</label><input type="range" name="SLIDE" min="0" max="10" step="0.5" value="2.5" data-value="SLIDE"/><span class="ux-output">{{ str(SLIDE) }}</span></div>

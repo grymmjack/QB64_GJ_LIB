@@ -232,7 +232,7 @@ tab { padding: 8dp; overflow-y: auto; }
       <div class="row"><label>USER NAME</label><input type="text" name="USER" placeholder="ANONYMOUS" data-value="USER"/></div>
     </div><div class="ux-tabpanel" data-if="TAB == 'DISPLAY'">
       <div class="row"><label>UI SCALE</label>
-        <div role="segmented" class="ux-segmented"><button value="1" data-event-click="SCALE = 1" data-class-checked="SCALE == 1">1X</button><button value="2" data-event-click="SCALE = 2" data-class-checked="SCALE == 2">2X</button><button value="3" data-event-click="SCALE = 3" data-class-checked="SCALE == 3">3X</button></div></div>
+        <div role="segmented" ux-seg="SCALE" class="ux-segmented"><button value="1" data-event-click="SCALE = 1" data-class-checked="SCALE == 1">1X</button><button value="2" data-event-click="SCALE = 2" data-class-checked="SCALE == 2">2X</button><button value="3" data-event-click="SCALE = 3" data-class-checked="SCALE == 3">3X</button></div></div>
       <div class="row"><label>THEME</label><select name="THEME" data-value="THEME"><option value="DEFAULT">DEFAULT</option><option value="DARK">DARK</option><option value="AMIGA">AMIGA</option><option value="C64">C64</option></select></div>
       <div class="ux-details"><div class="ux-summary" data-class-open="uxD1" data-event-click="uxD1 = !uxD1"><span class="ux-twisty" data-if="!uxD1">► </span><span class="ux-twisty" data-if="uxD1">▼ </span>GRID</div><div class="ux-details-body" data-if="uxD1">
         

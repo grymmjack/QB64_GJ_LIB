@@ -949,6 +949,7 @@ struct Converter {
             }
             std::string v0 = chosen.empty() ? first : chosen;
             value(name, is_number(v0), v0);
+            n->set("ux-seg", name); // (its value's name: a middle-click puts its first choice back)
             klass(n, "ux-segmented");
         }
         if (t == "output") { n->tag = "span"; klass(n, "ux-output"); }

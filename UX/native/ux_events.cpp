@@ -119,7 +119,8 @@ static bool is_live(Rml::Element* e) {
 
 // ---- the value keys (uxr_form_value_keys): a host's conventions for value controls -
 //   wheel over a slider / number box (or the value shown beside it): +/- one step, x10 with
-//   Shift; over a select: the choice before / after. Middle-click: the control's first value;
+//   Shift; over a select: the choice before / after. Middle-click: the control's first value
+//   (a COLOR, a role=segmented row and a check box too: middle_reset);
 //   a double-click on a slider: the same. A double-click on the value beside a slider: ASK
 //   (the host asks for a number: UX_poll% -> UX_host_ask$ -> uxr_form_answer).
 static bool is_value_input(Rml::Element* e) {
@@ -1020,6 +1021,52 @@ static void reset_control(int id, Events* E, Rml::Element* e) {
     user_set(id, E, e, v);
 }
 
+static bool same_value(const std::string& a, const std::string& b) {
+    if (a == b) return true;
+    char *ea = nullptr, *eb = nullptr;
+    double x = strtod(a.c_str(), &ea), y = strtod(b.c_str(), &eb);
+    return ea != a.c_str() && *ea == 0 && eb != b.c_str() && *eb == 0 && x == y;
+}
+
+// a middle-click on a control the value keys do not cover: a COLOR, a role=segmented row, a
+// check box back to its first value (TRUE: it was one of them)
+static bool middle_reset(int id, Events* E, Rml::Element* t) {
+    if (Rml::Element* f = swatch_field(t)) { if (!is_disabled(f)) reset_control(id, E, f); return true; }
+    for (Rml::Element* e = t; e && e != E->doc; e = e->GetParentNode()) {
+        if (e->GetTagName() == "input") {
+            std::string ty = lower(attr(e, "type"));
+            if (e->IsClassSet("ux-color-field")) { if (!is_disabled(e)) reset_control(id, E, e); return true; }
+            if (ty == "checkbox") {
+                std::string b = binding(e); bool f1 = false, f2 = false;
+                if (b.empty() || is_disabled(e)) return true;
+                std::string d = ux_model_default_text(id, b, &f1), v = ux_model_value_text(id, b, &f2);
+                auto on = [](const std::string& s) { return !(s.empty() || s == "0" || lower(s) == "false"); };
+                if (f1 && f2 && on(d) != on(v)) e->Click();
+                return true;
+            }
+            return false;
+        }
+        if (e->IsClassSet("ux-segmented")) {
+            std::string n = attr(e, "ux-seg"); bool found = false;
+            if (n.empty()) return true;
+            std::string d = ux_model_default_text(id, n, &found);
+            if (!found) return true;
+            for (int i = 0; i < e->GetNumChildren(); i++) {
+                Rml::Element* k = e->GetChild(i);
+                if (k->GetTagName() != "button" || is_disabled(k)) continue;
+                std::string v = k->HasAttribute("value") ? attr(k, "value") : k->GetInnerRML();
+                while (!v.empty() && isspace((unsigned char)v.back())) v.pop_back();
+                while (!v.empty() && isspace((unsigned char)v.front())) v.erase(0, 1);
+                if (same_value(v, d)) { k->Click(); break; }
+            }
+            return true;
+        }
+        bool segBtn = e->GetTagName() == "button" && e->GetParentNode() && e->GetParentNode()->IsClassSet("ux-segmented");
+        if (!segBtn && (e->GetTagName() == "button" || e->GetTagName() == "select" || e->GetTagName() == "textarea")) return false;
+    }
+    return false;
+}
+
 struct Listener : Rml::EventListener {
     int id;
     explicit Listener(int i) : id(i) {}
@@ -1183,6 +1230,7 @@ void Listener::ProcessEvent(Rml::Event& ev) {
             return;
         }
         if (!value_keys[id]) return;
+        if (ev.GetParameter<int>("button", 0) == 2 && middle_reset(id, E, t)) return;
         bool beside = false;
         Rml::Element* c = value_control(t, E->doc, &beside);
         if (!c || is_disabled(c)) { E->last = nullptr; return; }
