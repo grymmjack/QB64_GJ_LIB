@@ -40,6 +40,27 @@ END FUNCTION
 
 
 ''
+' One glyph of a font the program draws itself (a bitmap font that is no QB64 font), asked
+' when UX_host_font& gave 0 for the family. UX builds the font from these, whole-number
+' scales of the glyph's own size only. Here: none (UX uses QB64's 8x16).
+'
+' @param STRING family the font-family
+' @param LONG cp the Unicode codepoint
+' @return LONG a 32-bit image of the glyph (ink = any pixel with alpha over 127; UX frees
+'              it; its width is the advance), -1 = the font has no such glyph, 0 = no
+'              such font (asked once, for "H")
+' A program with glyphs of its own writes this function and $LET UX_HOST_GLYPH = 1 before
+' including this file (TEST/UX-GLYPHS.BAS).
+'
+$IF UX_HOST_GLYPH = UNDEFINED THEN
+FUNCTION UX_host_glyph& (family$, cp AS LONG)
+    UX_host_glyph& = 0
+    IF LEN(family$) = 0 _ORELSE cp < 0 THEN EXIT FUNCTION
+END FUNCTION
+$END IF
+
+
+''
 ' An image for a source UX cannot load itself: src="scheme:NAME". Here: none.
 '
 ' @param STRING src the source as written

@@ -153,6 +153,98 @@ FUNCTION UX_font_add% (family$, fh AS LONG, sizePx AS INTEGER, weight AS INTEGER
     UX_font_add% = cnt
 END FUNCTION
 
+''
+' A font from the host's own glyphs (UX_host_glyph&): a bitmap font that is no QB64 font.
+' Drawn at a whole-number scale of its own height (the nearest to sizePx, at least 1) times
+' the UI scale, ink white; bold = each glyph twice, a pixel apart.
+'
+' @param STRING family the CSS font-family it answers to
+' @param INTEGER sizePx the CSS size it is for
+' @param INTEGER weight the CSS weight (400, 700 ...)
+' @param INTEGER italic 1 for italic
+' @return INTEGER how many glyphs it has (0 = the host has no such font)
+'
+FUNCTION UX_font_add_glyphs% (family$, sizePx AS INTEGER, weight AS INTEGER, italic AS INTEGER)
+    DIM cps AS STRING, n AS LONG, i AS LONG, cp AS LONG, h AS LONG, cellW AS LONG, cols AS LONG, rows AS LONG
+    DIM atlas AS LONG, x AS LONG, y AS LONG, gx AS LONG, gy AS LONG, tbl AS STRING, cnt AS LONG, fake AS LONG
+    DIM top AS LONG, bottom AS LONG, rc AS LONG, sum AS _UNSIGNED LONG, baseLine AS LONG, xh AS LONG
+    DIM w AS LONG, k AS SINGLE, kf AS LONG, big AS LONG, m AS _MEM, gm AS _MEM, gw AS LONG, v AS _UNSIGNED LONG
+    cps = UX_font_codepoints$
+    n = LEN(cps) \ 4
+    DIM gl(1 TO n) AS LONG, adv(1 TO n) AS LONG
+    gl(1) = UX_host_glyph&(family$, 72) ' (H: is there such a font at all?)
+    IF gl(1) = 0 THEN EXIT FUNCTION
+    IF gl(1) < -1 THEN _FREEIMAGE gl(1)
+    fake = (weight >= 600)
+    FOR i = 1 TO n
+        gl(i) = UX_host_glyph&(family$, CVL(MID$(cps, i * 4 - 3, 4)))
+        IF gl(i) < -1 THEN
+            adv(i) = _WIDTH(gl(i)) - fake
+            IF adv(i) > cellW THEN cellW = adv(i)
+            IF _HEIGHT(gl(i)) > h THEN h = _HEIGHT(gl(i))
+        ELSE
+            gl(i) = 0
+        END IF
+    NEXT
+    IF h <= 0 THEN EXIT FUNCTION
+    cellW = cellW + 1 + (cellW AND 1)
+    cols = 32: rows = (n + cols - 1) \ cols
+    atlas = _NEWIMAGE(cols * cellW, rows * h, 32)
+    m = _MEMIMAGE(atlas)
+    FOR i = 1 TO n
+        IF gl(i) = 0 THEN _CONTINUE
+        x = ((i - 1) MOD cols) * cellW: y = ((i - 1) \ cols) * h
+        gm = _MEMIMAGE(gl(i)): gw = _WIDTH(gl(i))
+        FOR gy = 0 TO _HEIGHT(gl(i)) - 1
+            FOR gx = 0 TO gw - 1
+                v = _MEMGET(gm, gm.OFFSET + (gy * gw + gx) * 4, _UNSIGNED LONG)
+                IF (v \ &H1000000~&) > 127 THEN
+                    _MEMPUT m, m.OFFSET + ((y + gy) * _WIDTH(atlas) + x + gx) * 4, &HFFFFFFFF~& AS _UNSIGNED LONG
+                    IF fake THEN _MEMPUT m, m.OFFSET + ((y + gy) * _WIDTH(atlas) + x + gx + 1) * 4, &HFFFFFFFF~& AS _UNSIGNED LONG
+                END IF
+            NEXT
+        NEXT
+        _MEMFREE gm
+        _FREEIMAGE gl(i)
+    NEXT
+    _MEMFREE m
+
+    ' baseline: under the H; x height: the top of the x
+    baseLine = h: xh = h \ 2
+    FOR i = 1 TO n
+        cp = CVL(MID$(cps, i * 4 - 3, 4))
+        IF (cp = 72 OR cp = 120) AND adv(i) > 0 THEN
+            UX_font_ink atlas, ((i - 1) MOD cols) * cellW, ((i - 1) \ cols) * h, cellW, h, top, bottom, rc, sum
+            IF cp = 72 AND bottom >= 0 THEN baseLine = bottom + 1
+            IF cp = 120 AND top >= 0 THEN xh = -top
+        END IF
+    NEXT
+    IF xh <= 0 THEN xh = baseLine + xh ELSE xh = baseLine \ 2
+
+    kf = INT(sizePx / h + .5): IF kf < 1 THEN kf = 1
+    k = kf * uxr_scale!
+    FOR i = 1 TO n
+        IF adv(i) <= 0 THEN _CONTINUE
+        x = ((i - 1) MOD cols) * cellW: y = ((i - 1) \ cols) * h
+        w = adv(i) ' (bold: the extra column included)
+        tbl = tbl + MKL$(CVL(MID$(cps, i * 4 - 3, 4))) + MKI$(CINT(x * k)) + MKI$(CINT(y * k)) + MKI$(CINT(w * k)) + MKI$(CINT(h * k)) + MKI$(CINT(adv(i) * k))
+        cnt = cnt + 1
+    NEXT
+    IF cnt = 0 THEN _FREEIMAGE atlas: EXIT FUNCTION
+    IF k <> 1 THEN ' the atlas k times larger, nearest pixel (no smoothing)
+        big = _NEWIMAGE(CINT(_WIDTH(atlas) * k), CINT(_HEIGHT(atlas) * k), 32)
+        _PUTIMAGE (0, 0)-(_WIDTH(big) - 1, _HEIGHT(big) - 1), atlas, big
+        _FREEIMAGE atlas: atlas = big
+        xh = CINT(xh * k): baseLine = CINT(baseLine * k): h = CINT(h * k)
+    END IF
+    m = _MEMIMAGE(atlas)
+    uxr_font_add family$ + CHR$(0), italic, weight, sizePx, m.OFFSET, _WIDTH(atlas), _HEIGHT(atlas), tbl, cnt, baseLine, h - baseLine, h, xh, 1, 1 - (sizePx >= 24)
+    _MEMFREE m
+    _FREEIMAGE atlas
+    UX_font_add_glyphs% = cnt
+END FUNCTION
+
+
 ' ---------------------------------------------------------------- host requests
 
 ''
@@ -168,7 +260,10 @@ SUB UX_service
             CASE UX_REQ_FONT
                 sz = uxr_request_size(i)
                 fh = UX_host_font&(nm, uxr_request_file$(i), sz, uxr_request_weight(i), uxr_request_style(i))
-                IF fh = 0 THEN fh = 16 ' QB64's built-in 8x16
+                IF fh = 0 THEN ' a font the host draws itself?
+                    IF UX_font_add_glyphs%(nm, sz, uxr_request_weight(i), uxr_request_style(i)) > 0 THEN _CONTINUE
+                    fh = 16 ' QB64's built-in 8x16
+                END IF
                 IF UX_font_add%(nm, fh, sz, uxr_request_weight(i), uxr_request_style(i)) = 0 THEN
                     IF UX_font_add%(nm, 16, sz, uxr_request_weight(i), uxr_request_style(i)) = 0 THEN UX_LAST_ERROR = "NO FONT FOR " + nm
                 END IF
