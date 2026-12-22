@@ -15,6 +15,7 @@ html = "<style>body { padding: 4px; } div { height: 20px; }</style>" + _
        "<div><input id=spd type=range name=SPEED min=0 max=100 value=40></div>" + _
        "<div><input id=wr type=checkbox name=WRAP></div>" + _
        "<div><input id=nm type=text name=TAG value=a></div>" + _
+       "<div><input id=ps type=number name=POS min=-1000 max=1000 value=500 random-min=0 random-max=10></div>" + _
        "<div id=o>{SPEED * 2}</div>" + _
        "<div><button id=go>GO</button><button id=ok action=submit>OK</button></div>"
 f = UX_load_string%(html)
@@ -55,11 +56,18 @@ s = UX_random_values$(100, 7)
 k = VAL(MID$(s, INSTR(s, "SPEED=") + 6))
 check "UX_random_values$ 100 %: SPEED in 0..100 on its step, nothing set yet", INSTR(s, "SPEED=") > 0 AND k >= 0 AND k <= 100 AND k = INT(k) AND UX_num#("SPEED") = 40, s
 check "the same seed, the same values", UX_random_values$(100, 7) = s AND UX_random_values$(100, 8) <> s, s
+check "random-min / -max: 0 % leaves POS at 500 (outside them)", INSTR(UX_random_values$(0, 7), "POS=500" + CHR$(10)) > 0, UX_random_values$(0, 7)
+k = 0
+FOR c = 1 TO 40
+    s = UX_random_values$(25 + (c MOD 4) * 25, c)
+    IF VAL(MID$(s, INSTR(s, "POS=") + 4)) < 0 OR VAL(MID$(s, INSTR(s, "POS=") + 4)) > 10 OR INSTR(s, "POS=") = 0 THEN k = k + 1
+NEXT c
+check "random-min / -max: 25..100 %, 40 seeds - POS always in 0..10 (clamped in from 500)", k = 0, STR$(k) + " outside: " + s
 check "UX_attr$(spd, max) = 100", UX_attr$("spd", "max") = "100", UX_attr$("spd", "max")
 UX_setn "SPEED", 66
 check "UX_preset_save% writes a preset", UX_preset_save%(_STARTDIR$ + "/build/api-test.uxp", "a test preset"), ""
 s = UX_preset_read$(_STARTDIR$ + "/build/api-test.uxp")
-check "UX_preset_read$: the values, no note line", INSTR(s, "SPEED=66" + CHR$(10)) = 1 AND INSTR(s, ";") = 0, s
+check "UX_preset_read$: the values, no note line", INSTR(CHR$(10) + s, CHR$(10) + "SPEED=66" + CHR$(10)) > 0 AND INSTR(s, ";") = 0, s
 UX_reset
 check "UX_preset_load% puts them back", UX_preset_load%(_STARTDIR$ + "/build/api-test.uxp") AND UX_num#("SPEED") = 66, UX_get$("SPEED")
 check "UX_preset_load% of no file: FALSE", UX_preset_load%(_STARTDIR$ + "/build/no-such.uxp") = 0, ""

@@ -1981,8 +1981,13 @@ const char* uxr_form_random_values(int32_t id, double amount, int32_t seed) {
             bool range = ty == "range";
             double lo = num_attr(e, "min", range ? 0 : cur - 10), hi = num_attr(e, "max", range ? 100 : cur + 10);
             if (lo > hi) std::swap(lo, hi);
-            double v = cur + amount * (lo + U(rng) * (hi - lo) - cur), st = num_attr(e, "step", 1);
+            // random-min / random-max: where a random value may go (inside min / max) - and a
+            // value outside it now is clamped into it, so the result is always in it
+            double rlo = std::clamp(num_attr(e, "random-min", lo), lo, hi), rhi = std::clamp(num_attr(e, "random-max", hi), lo, hi);
+            if (rlo > rhi) std::swap(rlo, rhi);
+            double v = cur + amount * (rlo + U(rng) * (rhi - rlo) - cur), st = num_attr(e, "step", 1);
             if (st > 0) v = lo + std::round((v - lo) / st) * st;
+            if (amount > 0) v = std::min(rhi, std::max(rlo, v));
             add(b, num_txt(std::min(hi, std::max(lo, v))));
         } else if (e->IsClassSet("ux-color-field") || e->IsClassSet("ux-color")) {
             bool found = false; std::string t = ux_model_value_text(id, b, &found);

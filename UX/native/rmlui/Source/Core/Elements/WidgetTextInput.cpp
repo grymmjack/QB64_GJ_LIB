@@ -700,7 +700,7 @@ void WidgetTextInput::ProcessEvent(Event& event)
 		//-fallthrough
 	case EventId::Mousedown:
 	{
-		if (event.GetTargetElement() == parent)
+		if (event.GetTargetElement() == parent && (event == EventId::Drag || event.GetParameter<int>("button", 0) == 0)) // (UX patch.py: the left button only)
 		{
 			Vector2f mouse_position = Vector2f(event.GetParameter<float>("mouse_x", 0), event.GetParameter<float>("mouse_y", 0));
 			mouse_position -= text_element->GetAbsoluteOffset();

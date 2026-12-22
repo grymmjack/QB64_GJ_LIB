@@ -61,6 +61,7 @@ In a browser, `BROWSER-KIT/ux.js` makes these work too.
 | `menu` `contextmenu` | Open a `<menu id>`. |
 | `status` `sound` `host-value` | Go to [the host](../README.md#answering-for-the-program-the-host). |
 | `random="off"` | Left alone by `UX_random_values$`; on a row, everything in it. |
+| `random-min` `random-max` | `UX_random_values$` keeps a slider's / number box's value in them (clamped in); `min` / `max` still bound typing. |
 | `orient="vertical"` | An upright slider, `min` at the top. |
 | `{expression}` in any attribute or in `style=` | Follows the values. |
 | `data-x-...` | Yours: `UX_attr$` reads it. Other `data-` names belong to RmlUi. |

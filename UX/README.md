@@ -188,6 +188,7 @@ text-align: right; }`) so the slider stays put as the number goes from one digit
 | `menu="ID"`, `contextmenu="ID"` | A click, or a right-click, opens that `<menu id="ID">`. |
 | `title="..."`, `status="..."` | A tooltip; a hint for the program's status line. |
 | `random="off"` | `UX_random_values$` leaves it alone. |
+| `random-min=`, `random-max=` | Where `UX_random_values$` may put a slider's or number box's value (inside `min` / `max`; a value outside it is clamped in). Typing still has the whole `min` / `max`. |
 
 The operators and functions are BASIC's: `= <> < > AND OR NOT MOD \ ^`, `IIF`, `MIN`, `MAX`,
 `CLAMP`, `INT`, `ROUND`, `LEN`, `UCASE$`, `LEFT$`, `MID$`, `FORMAT$(X, 2)` and more
