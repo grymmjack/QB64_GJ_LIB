@@ -1122,6 +1122,30 @@ END FUNCTION
 
 
 ''
+' How far an element that scrolls is scrolled down, form pixels. A form that is loaded again
+' starts at the top: ask before, put it back after.
+'
+' @param STRING sel an id, else a CSS selector
+' @param LONG scrollTo >= 0: scroll it there first; < 0: only ask
+' @return LONG
+'
+FUNCTION UX_scroll& (sel$, scrollTo AS LONG)
+    IF UX_alive% THEN UX_scroll& = uxr_form_scroll&(UX_FORMS(UX_CUR).id, sel$ + CHR$(0), scrollTo)
+END FUNCTION
+
+
+''
+' Scroll what holds an element just enough to show it.
+'
+' @param STRING sel an id, else a CSS selector
+' @return INTEGER TRUE when there is such an element
+'
+FUNCTION UX_reveal% (sel$)
+    IF UX_alive% THEN UX_reveal% = uxr_form_reveal&(UX_FORMS(UX_CUR).id, sel$ + CHR$(0)) <> 0
+END FUNCTION
+
+
+''
 ' Which element of the current form has the keyboard.
 '
 ' @return STRING its name= (else its id), "" = none
