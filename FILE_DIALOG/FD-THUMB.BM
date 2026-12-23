@@ -3,7 +3,7 @@ $INCLUDEONCE
 ' ============================================================================
 ' FD-THUMB.BM — Lazy thumbnail loading and cache management
 '
-' Loads ONE thumbnail per frame to avoid stutter.
+' Loads thumbnails for a few milliseconds a frame to avoid stutter.
 ' Uses LRU eviction when the cache pool is full.
 '
 ' (c) 2026 grymmjack — MIT License
@@ -128,6 +128,13 @@ FUNCTION FD_THUMB_load_one& (fullPath AS STRING, thumbSize AS INTEGER)
         EXIT FUNCTION
     END IF
 
+    DIM t0 AS DOUBLE, slot AS INTEGER, thumbImg AS LONG
+    t0 = TIMER(.001): FD_LATER = 0
+    $IF FD_HAS_HOST_CACHE = TRUE THEN
+        thumbImg = FD_HOST_thumb_get&(fullPath, thumbSize)
+        IF thumbImg < -1 THEN GOTO FD_THUMB_keep
+    $END IF
+
     ' Try to load the image (a format the host reads first: _LOADIMAGE does not know it)
     DIM rawImg AS LONG, smooth AS INTEGER
     rawImg = -1
@@ -135,7 +142,12 @@ FUNCTION FD_THUMB_load_one& (fullPath AS STRING, thumbSize AS INTEGER)
         DIM hostExt AS STRING, hostDot AS INTEGER
         hostDot = _INSTRREV(fullPath, ".")
         IF hostDot > 0 THEN hostExt = LCASE$(MID$(fullPath, hostDot + 1))
-        IF FD_HOST_is_image_ext%(hostExt) THEN rawImg = FD_HOST_load_image&(fullPath, hostExt, smooth)
+        IF FD_HOST_is_image_ext%(hostExt) THEN
+            FD_HOST_WANT = thumbSize
+            rawImg = FD_HOST_load_image&(fullPath, hostExt, smooth)
+            FD_HOST_WANT = 0
+            IF FD_LATER THEN FD_THUMB_load_one& = -1: EXIT FUNCTION
+        END IF
     $END IF
     IF rawImg = -1 OR rawImg >= 0 THEN rawImg = _LOADIMAGE(fullPath, 32)
     IF rawImg = -1 OR rawImg >= 0 THEN
@@ -173,7 +185,7 @@ FUNCTION FD_THUMB_load_one& (fullPath AS STRING, thumbSize AS INTEGER)
     srcH = _HEIGHT(rawImg)
     ' text art (a host picture shrunk smooth): the top of the page, a square at
     ' most - a whole tall page would be a sliver in the cell
-    IF smooth _ANDALSO srcH > srcW THEN srcH = srcW
+    IF smooth = -1 _ANDALSO srcH > srcW THEN srcH = srcW
     IF srcW <= 0 OR srcH <= 0 THEN
         QB64_GJ_SAFE_FREE_IMAGE rawImg
         FD_THUMB_load_one& = -1
@@ -192,7 +204,6 @@ FUNCTION FD_THUMB_load_one& (fullPath AS STRING, thumbSize AS INTEGER)
     IF dstW < 1 THEN dstW = 1
     IF dstH < 1 THEN dstH = 1
 
-    DIM thumbImg AS LONG
     ' text art from the host: an area-average shrink (antialiased), never nearest
     IF smooth _ANDALSO scale < 1 THEN
         thumbImg = FD_shrink_smooth&(rawImg, srcH, dstW, dstH)
@@ -230,7 +241,10 @@ FUNCTION FD_THUMB_load_one& (fullPath AS STRING, thumbSize AS INTEGER)
 
     ' Store in cache
     FD_THUMB_store:
-    DIM slot AS INTEGER
+    $IF FD_HAS_HOST_CACHE = TRUE THEN
+        FD_HOST_thumb_put fullPath, thumbSize, thumbImg, TIMER(.001) - t0
+    $END IF
+    FD_THUMB_keep:
     slot                      = FD_THUMB_evict_lru%
     FD_thumbs(slot).filePath  = fullPath
     FD_thumbs(slot).imgHandle = thumbImg
@@ -241,7 +255,8 @@ FUNCTION FD_THUMB_load_one& (fullPath AS STRING, thumbSize AS INTEGER)
 END FUNCTION
 
 ' --------------------------------------------------------------------------
-' FD_THUMB_tick — Load up to one thumbnail per frame for visible entries
+' FD_THUMB_tick — Load the visible entries' thumbnails, one a frame at least and
+'   more while FD_THUMB_SECS lasts
 '   Call once per frame. Scans filtered entries near the scroll position.
 ' --------------------------------------------------------------------------
 SUB FD_THUMB_tick
@@ -282,6 +297,8 @@ SUB FD_THUMB_tick
     DIM sep      AS STRING
     sep = FD_PLAT_get_separator$
 
+    DIM t0 AS DOUBLE
+    t0 = TIMER(.001)
     FOR i = startIdx TO endIdx - 1
         entryIdx = FD_filtered(i)
         IF FD_entries(entryIdx).isDirectory THEN _CONTINUE
@@ -305,12 +322,15 @@ SUB FD_THUMB_tick
         IF handle < -1 THEN
             FD_entries(entryIdx).thumbHandle = handle
             FD_entries(entryIdx).thumbState  = FD_THUMB_LOADED
+        ELSEIF FD_LATER THEN ' (still being made: again next frame, the others go on)
+            FD_entries(entryIdx).thumbState = FD_THUMB_PENDING
+            _CONTINUE
         ELSE
             FD_entries(entryIdx).thumbState = FD_THUMB_FAILED
         END IF
 
         FD_STATE.dirty = -1
-        EXIT SUB ' Only one per frame
+        IF TIMER(.001) - t0 > FD_THUMB_SECS _ORELSE TIMER(.001) < t0 THEN EXIT SUB
     NEXT i
 END SUB
 

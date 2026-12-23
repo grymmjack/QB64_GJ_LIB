@@ -60,11 +60,11 @@ FUNCTION FD_ICONS_for_extension% (ext AS STRING)
             FD_ICONS_for_extension% = FD_ICON_SOUND
 
         ' Text mode art
-        CASE "ans", "asc", "nfo", "diz", "xb", "bin", "xbin", "tnd"
+        CASE "ans", "asc", "nfo", "diz", "xb", "bin", "xbin", "tnd", "rip"
             FD_ICONS_for_extension% = FD_ICON_TEXTMODE
 
         ' Documents
-        CASE "pdf", "doc", "docx", "odt", "rtf", "html", "htm", "md", "mkd", "markdown", "epub", "fb2", "djvu"
+        CASE "pdf", "eps", "ps", "ai", "doc", "docx", "odt", "rtf", "html", "htm", "md", "mkd", "markdown", "epub", "fb2", "djvu"
             FD_ICONS_for_extension% = FD_ICON_DOCUMENT
 
         CASE ELSE
