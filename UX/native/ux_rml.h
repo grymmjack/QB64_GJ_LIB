@@ -47,6 +47,8 @@ int32_t uxr_form_focused(int32_t id);           // 1 = a form element has keyboa
 int32_t uxr_form_typing(int32_t id);            // 1 = a text field has it (text, number, password, search ... / textarea)
 void    uxr_form_blur(int32_t id);              // the focused element lets go of the keyboard (a change it held is reported)
 int32_t uxr_form_focus(int32_t id, const char* eid); // the element (an id, else a CSS selector) takes the keyboard: 1 = it has it
+int32_t uxr_form_scroll(int32_t id, const char* eid, int32_t to); // how far it is scrolled down (to >= 0: put it there first)
+int32_t uxr_form_reveal(int32_t id, const char* eid); // its scroller moved just enough to show it: 1 = found
 const char* uxr_form_focused_name(int32_t id); // the focused element's name (else data-list / id); "" = none
 // the inspector: elements numbered depth-first from 1
 const char* uxr_form_tree(int32_t id);          // "n\tdepth\ttag#id.class[name=]\tx\ty\tw\th\tvisible\n" each element

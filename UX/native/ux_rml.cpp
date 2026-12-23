@@ -393,7 +393,9 @@ Rml::TextureHandle Render::LoadTexture(Rml::Vector2i& dim, const Rml::String& so
         stbi_image_free(p);
         iw = tw; ih = th;
     }
-    else if (has_scheme(source)) { request(2, source, "", 0, 0, 0); dim = {0, 0}; return 0; }
+    else if (has_scheme(source)) { // the host's: a see-through pixel until it answers (RmlUi never asks again for one that failed)
+        request(2, source, "", 0, 0, 0); iw = ih = 1; rgba.assign(4, 0);
+    }
     else {
         int n = 0;
         stbi_uc* p = stbi_load(source.c_str(), &iw, &ih, &n, 4);
@@ -714,10 +716,19 @@ int32_t uxr_form_load_file(int32_t id, const char* path) {
     if (ext == ".rml") return uxr_form_load_rml(id, ss.str().c_str(), p.c_str());
     return uxr_form_load_html(id, ss.str().c_str(), dir.c_str());
 }
+// an <img> the host has just answered had no size when it was laid out: its src set again measures it
+static void host_imgs_again(Form* f) {
+    if (!f->doc) return;
+    Rml::ElementList l; f->doc->GetElementsByTagName(l, "img");
+    for (Rml::Element* e : l) {
+        Rml::String s = e->GetAttribute<Rml::String>("src", "");
+        if (has_scheme(s) && s.rfind("ux-", 0) != 0) e->SetAttribute("src", s);
+    }
+}
 void uxr_form_update(int32_t id) {
     Form* f = form(id); if (!f) return;
     if (fonts_changed) { fonts_changed = false; Rml::ReleaseFontResources(); }
-    if (images_changed) { images_changed = false; Rml::ReleaseTextures(); for (auto& g : forms) if (g) g->force = true; }
+    if (images_changed) { images_changed = false; Rml::ReleaseTextures(); for (auto& g : forms) if (g) { g->force = true; host_imgs_again(g.get()); } }
     ux_model_sync(id);
     ux_events_tick(id); // (a held SPINNER button: its step is the user's, so before in_update)
     in_update = true;
@@ -912,6 +923,21 @@ int32_t uxr_form_focus(int32_t id, const char* eid) {
     Rml::Element* e = find_el(f, eid); if (!e) return 0;
     e->Focus();
     return f->ctx->GetFocusElement() == e ? 1 : 0;
+}
+
+// how far an element that scrolls is scrolled; to < 0 only asks. An element's reveal scrolls its scroller just enough
+int32_t uxr_form_scroll(int32_t id, const char* eid, int32_t to) {
+    Form* f = form(id); if (!f || !f->doc || !eid || !*eid) return 0;
+    Rml::Element* e = find_el(f, eid); if (!e) return 0;
+    if (to >= 0) { f->ctx->Update(); e->SetScrollTop((float)to); }
+    return (int32_t)std::lround(e->GetScrollTop());
+}
+int32_t uxr_form_reveal(int32_t id, const char* eid) {
+    Form* f = form(id); if (!f || !f->doc || !eid || !*eid) return 0;
+    Rml::Element* e = find_el(f, eid); if (!e) return 0;
+    f->ctx->Update();
+    e->ScrollIntoView(Rml::ScrollIntoViewOptions(Rml::ScrollAlignment::Nearest, Rml::ScrollAlignment::Nearest, Rml::ScrollBehavior::Instant, Rml::ScrollParentage::Closest));
+    return 1;
 }
 
 // the focused element's name= (else its data-list / -table / -tree / -canvas, else its id); "" = none

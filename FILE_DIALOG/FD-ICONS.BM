@@ -60,7 +60,7 @@ FUNCTION FD_ICONS_for_extension% (ext AS STRING)
             FD_ICONS_for_extension% = FD_ICON_SOUND
 
         ' Text mode art
-        CASE "ans", "asc", "nfo", "diz", "xb", "bin", "xbin", "tnd", "rip"
+        CASE "ans", "utf8ans", "asc", "nfo", "diz", "xb", "bin", "xbin", "tnd", "rip"
             FD_ICONS_for_extension% = FD_ICON_TEXTMODE
 
         ' Documents
