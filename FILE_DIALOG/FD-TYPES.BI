@@ -372,11 +372,20 @@ DIM SHARED FD_THUMB_CACHE AS FD_THUMB_CACHE_OBJ
 ' A host reads more formats with $LET FD_HAS_HOST_LOADER = TRUE and two
 ' functions: FD_HOST_is_image_ext%(ext) (TRUE: thumbnail / preview it) and
 ' FD_HOST_load_image&(fullPath, ext, smooth) (a 32-bit picture, or -1; set
-' smooth TRUE for a picture shrunk by area average - text art - not nearest).
+' smooth for a picture shrunk by area average, not nearest: TRUE = its top square
+' only, text art; 1 = all of it). $LET FD_HAS_HOST_CACHE = TRUE: it keeps made
+' thumbnails too, FD_HOST_thumb_get&(fullPath, size) and FD_HOST_thumb_put.
 CONST FD_PV_MAX = 256
 ' The preview drawn smaller than its picture, from an area-average copy
 ' (FD_shrink_smooth&) when the picture asks for it: a host loader's text art
 ' (FD_HOST_load_image& sets smooth). FD_PV_clear frees the copy.
+' While FD_HOST_load_image& runs: FD_HOST_WANT = the thumbnail's size (0 = the
+' preview pane asks); it sets FD_LATER when the picture is still being made
+' (it returns -1 then and is asked again).
+DIM SHARED FD_HOST_WANT   AS INTEGER
+DIM SHARED FD_LATER       AS INTEGER
+DIM SHARED FD_PV_LATER    AS INTEGER ' the preview pane is waiting for one
+CONST FD_THUMB_SECS = 0.012 ' thumbnails go on loading this long in a frame (one at least)
 DIM SHARED FD_PV_SMOOTH   AS INTEGER ' the preview picture wants a smooth shrink
 DIM SHARED FD_PV_SMALL    AS LONG    ' its shrunk copy (0 = none)
 DIM SHARED FD_PV_SMALL_OF AS LONG    ' the picture FD_PV_SMALL was made from

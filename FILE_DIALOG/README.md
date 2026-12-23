@@ -66,8 +66,14 @@ FILE_DIALOG includes and define the functions:
   - `FUNCTION FD_HOST_load_image& (fullPath AS STRING, ext AS STRING, smooth AS INTEGER)` returns
     a 32-bit image, or -1 to fall back to `_LOADIMAGE`. Set `smooth` TRUE for pictures with thin
     lines, such as text art. The dialog then shrinks them by area average
-    (`native/box_shrink.h`, `FD_shrink_smooth&`) instead of nearest pixel. A thumbnail of a
-    smooth picture is its top square.
+    (`native/box_shrink.h`, `FD_shrink_smooth&`) instead of nearest pixel. TRUE:
+    the thumbnail is the picture's top square; 1: the whole picture. `FD_HOST_WANT` is the
+    thumbnail's size, or 0 for the preview. A picture that takes long (another program draws it)
+    can come later: set `FD_LATER` and return -1, the dialog asks again.
+- `$LET FD_HAS_HOST_CACHE = TRUE`: the host keeps finished thumbnails, for example on disk.
+  `FUNCTION FD_HOST_thumb_get& (fullPath AS STRING, size AS INTEGER)` returns one or -1, and
+  `SUB FD_HOST_thumb_put (fullPath AS STRING, size AS INTEGER, img AS LONG, secs AS DOUBLE)` gets
+  each new one with the time it took to make (the image stays the dialog's).
 - `$LET FD_HAS_HOST_FRAMES = TRUE`: `SUB FD_HOST_preview_frames (fullPath AS STRING, ext AS STRING)`
   adds the frames of an animated file with `FD_PV_add`, and the preview plays them.
 
