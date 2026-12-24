@@ -189,6 +189,11 @@ div.ux-window.ux-open { display: flex; }
 div.ux-window.ux-unplaced { visibility: hidden; }
 div.ux-window.ux-modal { z-index: 800; }
 div.ux-window.ux-front { border-color: var(--ux-accent); }
+/* reorder= : the items, a line on the one the dragged item lands at */
+[data-reorder] > * { border-top: 2px transparent; border-bottom: 2px transparent; }
+[data-reorder] > *.ux-drop-above { border-top-color: var(--ux-accent); }
+[data-reorder] > *.ux-drop-below { border-bottom-color: var(--ux-accent); }
+.ux-grip { cursor: move; }
 div.ux-win-bar { display: flex; flex-direction: row; align-items: center; flex: 0 0 auto; padding: 1px 2px 1px 6px; background-color: var(--ux-field); color: var(--ux-dim); white-space: nowrap; overflow: hidden; }
 div.ux-window.ux-front > div.ux-win-bar { background-color: var(--ux-accent); color: var(--ux-accent-fg); }
 span.ux-win-title { display: block; flex: 1 1 0; min-width: 0; overflow: hidden; }

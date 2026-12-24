@@ -25,6 +25,7 @@ html = "<style>body { padding: 4px; background-color: var(--ux-bg); } div.pad { 
        " on-dblclick=" + CHR$(34) + "DOUBLES = DOUBLES + 1" + CHR$(34) + ">CLICK</div>" + _
        "<input type=text name=WHO value=ADA on-focus=" + CHR$(34) + "TYPING = 'YES'" + CHR$(34) + " on-blur=" + CHR$(34) + "TYPING = 'NO'" + CHR$(34) + ">" + _
        "<div><button name=NEWFILE hover>NEW</button><button name=OPENFILE hover>OPEN</button><span id=away>AWAY</span></div>"
+DIM SHARED OLD_HTML AS STRING: OLD_HTML = html
 f = UX_load_string%(html)
 check "the form loads", f > 0, UX_LAST_ERROR
 UX_size 320, 240: settle
@@ -68,6 +69,18 @@ move_to "away": ev = events$
 check "off it: HOVER OPENFILE LEAVE", ev = "HOVER OPENFILE LEAVE |", ev
 move_to "mo": ev = events$
 check "an element without hover: no HOVER event", ev = "", ev
+
+' -- reorder=: an item dragged by its grip
+UX_free
+html = "<style>body { padding: 4px; } div.it { display: block; width: 100px; height: 20px; } span.ux-grip { display: inline-block; width: 12px; height: 12px; }</style><div reorder=LANES>" + _
+       "<div class=it id=i1><span class=ux-grip id=g1>=</span><button name=B1>A</button></div><div class=it id=i2><span class=ux-grip id=g2>=</span>B</div><div class=it id=i3><span class=ux-grip id=g3>=</span>C</div></div>"
+f = UX_load_string%(html): UX_size 320, 240: settle
+check "drag the first below the last: ORDER 1 3", order$("g1", "i3", 8) = "LANES 1 3 1 3", ""
+check "the last above the first: 3 1", order$("g3", "i1", -8) = "LANES 3 1 3 1", ""
+check "the first a little past the second's middle: 1 2", order$("g1", "i2", 4) = "LANES 1 2 1 2", ""
+check "let go over its own place: nothing", order$("g2", "i2", 6) = "", ""
+check "not by its other parts", order$("B1", "i3", 8) = "", ""
+UX_free: f = UX_load_string%(OLD_HTML): UX_size 320, 240: settle: move_to "mo": ev = events$
 
 ' -- themes
 t = UX_themes$
@@ -128,6 +141,16 @@ SUB move_to (sel AS STRING)
     centre sel, cx, cy
     UX_mouse cx, cy, 0: settle
 END SUB
+
+FUNCTION order$ (grip AS STRING, onto AS STRING, dy AS LONG) ' drag grip to onto's middle + dy: the ORDER event
+    DIM x AS LONG, y AS LONG, s AS STRING
+    centre grip, x, y: UX_mouse x, y, 0: settle: UX_mouse x, y, 1: settle
+    centre onto, x, y: UX_mouse x, y + dy \ 2, 1: settle: UX_mouse x, y + dy, 1: settle: UX_mouse x, y + dy, 0: settle
+    DO WHILE UX_poll%
+        IF UX_EVENT.kind = UX_EV_ORDER THEN s = s + UX_EVENT.target + " " + UX_EVENT.value + STR$(UX_EVENT.x) + STR$(UX_EVENT.y)
+    LOOP
+    order$ = s
+END FUNCTION
 
 FUNCTION events$ ' every waiting event, "KIND TARGET VALUE |" (HOVER only; the others are dropped)
     DIM s AS STRING

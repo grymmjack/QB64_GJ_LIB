@@ -185,6 +185,7 @@ text-align: right; }`) so the slider stays put as the number goes from one digit
 | `hover` | A HOVER event when the mouse comes onto the element (`ENTER`) and leaves it (`LEAVE`): a hint, a preview. |
 | `value-if=`, `checked-if=` | A control shows an expression and never changes it. |
 | `action="submit / cancel / reset / close"` | What a button does. Any other word is an ACTION event for the program. |
+| `reorder="ORDER"` | The elements in it can be dragged up and down by anything in them with `class="ux-grip"`. A line shows where one lands (`ux-drop-above` / `ux-drop-below` on the item there), then an ORDER event: the program puts it there. |
 | `menu="ID"`, `contextmenu="ID"` | A click, or a right-click, opens that `<menu id="ID">`. |
 | `title="..."`, `status="..."` | A tooltip; a hint for the program's status line. |
 | `random="off"` | `UX_random_values$` leaves it alone. |
@@ -269,6 +270,7 @@ string, `.x` / `.y` / `.button` (1 left, 2 right, 3 middle) the mouse.
 | `UX_EV_CANVAS` | The mouse on a `<canvas>`; `.x` `.y` are the picture's pixels. | `DOWN` `DRAG` `UP` `MOVE` `LEAVE` |
 | `UX_EV_FOCUS` | An element got the keyboard. | |
 | `UX_EV_HOVER` | The mouse came onto an element marked `hover`, or left it. | `ENTER` `LEAVE` |
+| `UX_EV_ORDER` | An item of a `reorder=` list was dragged by its grip and let go: `.x` where it was, `.y` where it goes (1 = the top). | `3 1` |
 
 ### Values
 

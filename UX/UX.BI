@@ -136,6 +136,7 @@ CONST UX_EV_PICK = 15 ' UX_poll% gives it to UX_host_pick_color$ (a click on a C
 CONST UX_EV_BROWSE = 16 ' UX_poll% gives it to UX_host_browse$ (a click on a FILE / FOLDER's browse button)
 CONST UX_EV_KEYNAME = 17 ' UX_poll% gives it to UX_host_keyname$ (a KEYBIND took a key)
 CONST UX_EV_HOVER = 18 ' the mouse came onto (value ENTER) / left (LEAVE) an element marked hover
+CONST UX_EV_ORDER = 19 ' an item of a reorder= list dragged by its .ux-grip: value "from to", x from, y to (1 = the top)
 CONST UX_ASK_VAR = 1, UX_ASK_COLOR = 2    ' what a load asks the host (UX_host_var$ / UX_host_color~&)
 
 CONST UX_OK = 1, UX_CANCEL = 2, UX_CLOSED = 3 ' UX_run% (and uxr_form_result)

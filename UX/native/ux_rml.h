@@ -128,6 +128,7 @@ void uxr_host_forget(const char* name);
 // events: 1 CHANGE (committed) 2 INPUT (live) 3 CLICK 4 SUBMIT 5 CANCEL 6 FOCUS 7 OPEN 8 CLOSE
 //         9 CANVAS 10 ACTION (any other action=; value = the action) 11 RESET
 //         12 STATUS (the hovered status= text) 13 SOUND (a sound= clicked) - for the host
+//         18 HOVER 19 ORDER (a reorder= item dragged: "from to")
 int32_t uxr_events(int32_t id);                         // how many are waiting
 int32_t uxr_event_next(int32_t id);                     // take the next: its kind, 0 = none
 const char* uxr_event_target(int32_t id);               // the taken event's target (upper-case)

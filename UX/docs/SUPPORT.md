@@ -57,6 +57,7 @@ In a browser, `BROWSER-KIT/ux.js` makes these work too.
 | `show-if` `enable-if` `value-if` `checked-if` | Follow an [expression](#6-expressions). |
 | `on-click` `on-dblclick` `on-change` `on-mouseover` `on-mouseout` `on-mousedown` `on-mouseup` `on-focus` `on-blur` | BASIC assignments. |
 | `hover` | HOVER events for the program: `ENTER`, `LEAVE`. |
+| `reorder` | Its items are dragged by their `class="ux-grip"`: ORDER events. |
 | `action` | `submit` `cancel` `reset` `close`, or a word for the program. |
 | `menu` `contextmenu` | Open a `<menu id>`. |
 | `status` `sound` `host-value` | Go to [the host](../README.md#answering-for-the-program-the-host). |

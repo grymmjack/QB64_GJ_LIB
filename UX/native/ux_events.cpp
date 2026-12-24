@@ -35,7 +35,7 @@ std::string ux_model_default_text(int id, const std::string& name, bool* found);
 void ux_model_reset(int id);
 bool ux_model_form_set(int id, const std::string& name, const std::string& v); // the form set it (a LIST): a change
 
-enum { EV_CHANGE = 1, EV_INPUT, EV_CLICK, EV_SUBMIT, EV_CANCEL, EV_FOCUS, EV_OPEN, EV_CLOSE, EV_CANVAS, EV_ACTION, EV_RESET, EV_STATUS, EV_SOUND, EV_ASK, EV_PICK, EV_BROWSE, EV_KEYNAME, EV_HOVER };
+enum { EV_CHANGE = 1, EV_INPUT, EV_CLICK, EV_SUBMIT, EV_CANCEL, EV_FOCUS, EV_OPEN, EV_CLOSE, EV_CANVAS, EV_ACTION, EV_RESET, EV_STATUS, EV_SOUND, EV_ASK, EV_PICK, EV_BROWSE, EV_KEYNAME, EV_HOVER, EV_ORDER };
 
 struct Event { int kind = 0; std::string target, value, bound, label, detail; int x = 0, y = 0, button = 0; };
 // bound: the value binding; its value is read when the program takes the event, because this
@@ -76,6 +76,8 @@ struct Events {
     bool cv_held = false, cv_pan = false, cv_pan_moved = false; // a middle-button pan
     float pan_x0 = 0, pan_y0 = 0, pan_ox0 = 0, pan_oy0 = 0;
     Rml::ObserverPtr<Rml::Element> win;    // a window (<dialog> / <panel>) dragged: 1 = moved by its bar, else
+    Rml::ObserverPtr<Rml::Element> ord, ord_item; // reorder=: the list whose item a .ux-grip drags, that item,
+    int ord_from = 0, ord_to = 0; bool ord_moved = false; float ord_y0 = 0; // its place, the one under the mouse (1 = the top)
     int win_mode = 0, zc = 0;              // its edges resized (2 left 4 right 8 top 16 bottom); the z counter
     float win_x0 = 0, win_y0 = 0, win_l0 = 0, win_t0 = 0, win_w0 = 0, win_h0 = 0;
 };
@@ -1188,6 +1190,23 @@ void Listener::ProcessEvent(Rml::Event& ev) {
                 if (m && !is_disabled(o)) { menu_open(E, m, ev.GetParameter<float>("mouse_x", 0.f) + 1, ev.GetParameter<float>("mouse_y", 0.f) + 1); ev.StopPropagation(); return; }
             }
         }
+        if (ev.GetParameter<int>("button", 0) == 0 && !inMenu) { // REORDER: a press on an item's .ux-grip
+            bool grip = false;
+            Rml::Element* item = nullptr, * box = nullptr;
+            for (Rml::Element* e = t; e && e != E->doc; e = e->GetParentNode()) {
+                if (e->IsClassSet("ux-grip")) grip = true;
+                if (e->HasAttribute("data-reorder")) { box = e; break; }
+                item = e;
+            }
+            if (grip && box && item && !is_disabled(box)) {
+                E->ord = box->GetObserverPtr(); E->ord_item = item->GetObserverPtr(); E->ord_moved = false;
+                E->ord_y0 = ev.GetParameter<float>("mouse_y", 0.f);
+                E->ord_from = 0;
+                for (int i = 0; i < box->GetNumChildren(); i++) if (box->GetChild(i) == item) E->ord_from = i + 1;
+                E->ord_to = E->ord_from;
+                ev.StopPropagation(); return;
+            }
+        }
         if (Rml::Element* tr = tree_of(t)) { // a TREE: the twisty opens / closes, the row is chosen
             if (ev.GetParameter<int>("button", 0) != 0 || is_disabled(tr)) return;
             tr->Focus();
@@ -1509,6 +1528,32 @@ void ux_events_detach(int id) {
     it->second->doc = nullptr; it->second->pending.clear();
 }
 
+// REORDER: the item dragged lands where the mouse is - the line on the item there
+static void order_marks(Events* E, bool show) {
+    Rml::Element* box = E->ord.get(), * item = E->ord_item.get();
+    if (!box) return;
+    for (int i = 0; i < box->GetNumChildren(); i++) {
+        Rml::Element* c = box->GetChild(i);
+        bool here = show && i + 1 == E->ord_to && E->ord_to != E->ord_from;
+        c->SetClass("ux-drop-above", here && E->ord_to < E->ord_from);
+        c->SetClass("ux-drop-below", here && E->ord_to > E->ord_from);
+        c->SetClass("ux-dragged", show && c == item);
+    }
+}
+static void order_move(Events* E, float my) {
+    Rml::Element* box = E->ord.get(), * item = E->ord_item.get();
+    if (!box || !item) { E->ord = nullptr; return; }
+    if (std::fabs(my - E->ord_y0) > 2) E->ord_moved = true;
+    if (!E->ord_moved) return;
+    int to = 1;
+    for (int i = 0; i < box->GetNumChildren(); i++) { // (the others whose middle is above the mouse go over it)
+        Rml::Element* c = box->GetChild(i);
+        if (c != item && my > c->GetAbsoluteOffset(Rml::BoxArea::Border).y + c->GetBox().GetSize(Rml::BoxArea::Border).y / 2) to++;
+    }
+    E->ord_to = to;
+    order_marks(E, true);
+}
+
 // the mouse let go: a dragged range commits
 void ux_events_mouse_up(int id) {
     auto it = all.find(id);
@@ -1517,6 +1562,14 @@ void ux_events_mouse_up(int id) {
     E->spin = nullptr; E->spin_dir = 0; // (a SPINNER button stops repeating)
     E->col = nullptr;                   // (a TABLE column drag ends; col_moved stays for the click)
     E->win = nullptr;                   // (a window move / size ends)
+    if (Rml::Element* box = E->ord.get()) { // (an item dragged: ORDER, from where to where - the program puts it there)
+        order_marks(E, false);
+        if (E->ord_moved && E->ord_to != E->ord_from && E->ord_from > 0) {
+            Event x; x.kind = EV_ORDER; x.target = target_of(box); x.value = std::to_string(E->ord_from) + " " + std::to_string(E->ord_to); x.x = E->ord_from; x.y = E->ord_to;
+            E->queue.push_back(x);
+        }
+        E->ord = nullptr; E->ord_item = nullptr;
+    }
     E->pending.erase(std::remove_if(E->pending.begin(), E->pending.end(),
         [](const Rml::ObserverPtr<Rml::Element>& p) { return !p; }), E->pending.end());
     std::vector<Rml::Element*> done;
@@ -1558,6 +1611,7 @@ void ux_events_hover(int id, Rml::Element* hover, float mx, float my, int button
     if (t != E->tip_of.get()) { tip_hide(E); E->tip_of = t ? t->GetObserverPtr() : nullptr; E->tip_since = now_s(); E->tip_pressed = false; }
     if (buttons) { if (E->tip.get()) tip_hide(E); E->tip_pressed = true; }
     E->tip_x = mx; E->tip_y = my;
+    if (E->ord.get()) order_move(E, my);
     if (Rml::Element* th = E->col.get()) { // a TABLE column's width, dragged
         if (!(buttons & 1)) E->col = nullptr;
         else {

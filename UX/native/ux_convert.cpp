@@ -755,6 +755,7 @@ struct Converter {
             const std::string& k = a.first; const std::string& v = a.second;
             if (k == "show-if") { std::string e = expr(n, k, v); if (!e.empty()) out += " data-if=\"" + esc_attr(e) + "\""; continue; }
             if (k == "enable-if") { std::string e = expr(n, k, v); if (!e.empty()) out += " data-attrif-disabled=\"" + esc_attr("!(" + e + ")") + "\""; continue; }
+            if (k == "reorder") { out += " data-reorder=\"1\""; if (!n->has("name") && !v.empty()) out += " name=\"" + esc_attr(v) + "\""; continue; } // its items dragged by their .ux-grip: ORDER
             if (k == "hover") { out += " data-hover=\"1\""; continue; } // HOVER ENTER / LEAVE events (ux_events_hover)
             if (k == "on-click" || k == "on-change" || k == "on-dblclick" || k == "on-mouseover" || k == "on-mouseout" ||
                 k == "on-mousedown" || k == "on-mouseup" || k == "on-focus" || k == "on-blur") {
