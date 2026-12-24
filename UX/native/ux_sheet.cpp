@@ -5,8 +5,8 @@
 // form looks the same in the browser preview and in UX. A host maps its theme onto the
 // --ux-* values (the converter substitutes them: RmlUi has no custom properties).
 // RmlUi differences handled here: no ::before (the switch knob and the select arrow are
-// text decorators - CP437 glyphs, so QB64's own VGA font has them; a checked radio is a
-// thick border round an accent fill), no outline (focus
+// text decorators - CP437 glyphs, so QB64's own VGA font has them; a checked radio is an
+// accent disc with a bullet), no outline (focus
 // shows on the border), scrollbars need explicit parts, inputs carry their type as a
 // class (input.range).
 #include "ux_rml_internal.h"
@@ -217,7 +217,7 @@ input.checkbox, input.radio { box-sizing: border-box; width: 14px; height: 14px;
 input.radio { border-radius: 7px; }
 input.checkbox:hover, input.radio:hover { border-color: var(--ux-accent); }
 input.checkbox:checked { background-color: var(--ux-accent); border-color: var(--ux-accent); }
-input.radio:checked { background-color: var(--ux-fg); border: 4px var(--ux-accent); } /* a dot: no glyph needed (QB64's VGA font has no check or circle) */
+input.radio:checked { background-color: var(--ux-accent); border-color: var(--ux-accent); decorator: text("•" var(--ux-accent-fg) center center); } /* a disc with a dot (a thick border made it a square) */
 input.checkbox.ux-switch { width: 32px; height: 16px; decorator: text("■" var(--ux-dim) left center); padding: 0 1px; }
 input.checkbox.ux-switch:checked { background-color: var(--ux-accent); decorator: text("■" var(--ux-accent-fg) right center); }
 

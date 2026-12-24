@@ -143,6 +143,10 @@ div.ux-window.ux-open { display: flex; }
 div.ux-window.ux-unplaced { visibility: hidden; }
 div.ux-window.ux-modal { z-index: 800; }
 div.ux-window.ux-front { border-color: #e08a2c; }
+[data-reorder] > * { border-top: 2dp transparent; border-bottom: 2dp transparent; }
+[data-reorder] > *.ux-drop-above { border-top-color: #e08a2c; }
+[data-reorder] > *.ux-drop-below { border-bottom-color: #e08a2c; }
+.ux-grip { cursor: move; }
 div.ux-win-bar { display: flex; flex-direction: row; align-items: center; flex: 0 0 auto; padding: 1dp 2dp 1dp 6dp; background-color: #121317; color: #8a8a8a; white-space: nowrap; overflow: hidden; }
 div.ux-window.ux-front > div.ux-win-bar { background-color: #e08a2c; color: #000000; }
 span.ux-win-title { display: block; flex: 1 1 0; min-width: 0; overflow: hidden; }
@@ -164,7 +168,7 @@ input.checkbox, input.radio { box-sizing: border-box; width: 14dp; height: 14dp;
 input.radio { border-radius: 7dp; }
 input.checkbox:hover, input.radio:hover { border-color: #e08a2c; }
 input.checkbox:checked { background-color: #e08a2c; border-color: #e08a2c; }
-input.radio:checked { background-color: #d8d8d8; border: 4dp #e08a2c; }
+input.radio:checked { background-color: #e08a2c; border-color: #e08a2c; decorator: text("•" #000000 center center); }
 input.checkbox.ux-switch { width: 32dp; height: 16dp; decorator: text("■" #8a8a8a left center); padding: 0 1dp; }
 input.checkbox.ux-switch:checked { background-color: #e08a2c; decorator: text("■" #000000 right center); }
 input.range { width: 160dp; height: 14dp; }
