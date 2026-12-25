@@ -125,8 +125,10 @@ FOR i = 1 TO 3
 NEXT i
 check "2+1* is not finished: still 2", num("bands") = 2, STR$(num("bands"))
 l = STR$(uxr_form_keyhit(id, 51, 0)): l = STR$(uxr_form_keyhit(id, -51, 0)): frames 1
+DO: l = uxr_value_changed$(id): LOOP WHILE LEN(l) ' (what the typing changed)
 l = STR$(uxr_form_keyhit(id, 13, 0)): l = STR$(uxr_form_keyhit(id, -13, 0)): frames 1
 ev = events$
+l = uxr_value_changed$(id): check "the worked-out sum is a change the user made: BANDS", l = "BANDS", l
 check "2+1*3 + Enter: 5, CHANGE BANDS 5", num("bands") = 5 AND INSTR(ev, "CHANGE BANDS 5 |") > 0, STR$(num("bands")) + " / " + ev
 uxr_value_set_num id, "bands" + CHR$(0), 2: frames 2: ev = events$
 

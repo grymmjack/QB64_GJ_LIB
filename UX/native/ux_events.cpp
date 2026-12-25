@@ -1159,7 +1159,7 @@ static bool commit(int id, Events* E, Rml::Element* e) { // TRUE: a typed number
                 if (found && v != t) { c->SetValue(v); clamped = true; }
             } else if (num_txt(f) != t) {
                 c->SetValue(num_txt(f));
-                if (!b.empty()) uxr_value_set_num(id, b.c_str(), f); // the store too (a change event here loses to the one under way)
+                if (!b.empty()) ux_model_form_set(id, b, num_txt(f)); // the store too, as a change the user made: UX_changed$ (a change event here loses to the one under way)
                 clamped = true;
             }
         }
