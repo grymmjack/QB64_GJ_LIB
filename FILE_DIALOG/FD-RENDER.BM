@@ -1229,7 +1229,7 @@ SUB FD_RENDER_button_bar
         IF FD_STATE.mode = FD_MODE_SAVE OR FD_STATE.mode = FD_MODE_SAVE_AS THEN
             DIM fnX AS INTEGER, fnW AS INTEGER, fnEndX AS INTEGER
             fnX = FD_PADDING + FD_text_width%("FILENAME:", ifs) + FD_PADDING
-            fnW = FD_STATE.dialogW - fnX - btnW * 2 - FD_PADDING * 4
+            fnW = FD_STATE.dialogW - fnX - btnW * 2 - FD_PADDING * 6 - FD_filter_room%
             IF fnW < 50 THEN fnW = 50
             fnEndX = fnX + fnW
             IF filterX < fnEndX + FD_PADDING THEN filterX = fnEndX + FD_PADDING
@@ -1257,6 +1257,17 @@ SUB FD_RENDER_button_bar
         _PRINTSTRING (filterX + filterW - 14, y1 + (bbH - FD_text_height%(ifs)) \ 2 + 1), CHR$(25)
     END IF
 END SUB
+
+' --------------------------------------------------------------------------
+' FD_filter_room% — What the type button needs in the bottom bar, right of the
+' FILENAME field (0: there is only one type, so no button)
+' --------------------------------------------------------------------------
+FUNCTION FD_filter_room%
+    DIM ifs AS INTEGER
+    IF FD_STATE.filterCount < 2 OR FD_STATE.mode = FD_MODE_CHOOSE_FOLDER THEN EXIT FUNCTION
+    ifs = FD_CFG.inputFontScale: IF ifs < 1 THEN ifs = 1
+    FD_filter_room% = FD_text_width%(UCASE$(RTRIM$(FD_filters(FD_STATE.activeFilter).label)), ifs) + FD_PADDING * 3 + 16
+END FUNCTION
 
 ' --------------------------------------------------------------------------
 ' FD_RENDER_filter_dropdown — Popup list overlay when filter dropdown is open

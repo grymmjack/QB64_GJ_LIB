@@ -686,6 +686,7 @@ SUB FD_INPUT_mouse
                 ' Selected a filter
                 FD_STATE.activeFilter       = popHit
                 FD_STATE.filterDropdownOpen = 0
+                FD_INPUT_ext_from_filter
                 FD_FS_apply_filter
                 FD_STATE.scrollOffset  = 0
                 FD_STATE.selectedIndex = -1
@@ -1660,7 +1661,7 @@ SUB FD_INPUT_button_bar_click (mx AS INTEGER, my AS INTEGER)
         DIM fnX AS INTEGER
         fnX = FD_PADDING + FD_text_width%("FILENAME:", ifs) + FD_PADDING
         DIM fnW AS INTEGER
-        fnW = FD_STATE.dialogW - fnX - btnW * 2 - FD_PADDING * 4
+        fnW = FD_STATE.dialogW - fnX - btnW * 2 - FD_PADDING * 6 - FD_filter_room%
         IF fnW < 50 THEN fnW = 50
         IF mx >= fnX AND mx < fnX + fnW THEN
             FD_STATE.focusPane       = FD_FOCUS_FILENAME
@@ -2072,6 +2073,23 @@ SUB FD_INPUT_activate_selected
         ' File selected — confirm
         FD_INPUT_confirm
     END IF
+END SUB
+
+' --------------------------------------------------------------------------
+' FD_INPUT_ext_from_filter — A type picked in a save dialog's list is what a
+' name typed without one gets: the first pattern of that type
+' --------------------------------------------------------------------------
+SUB FD_INPUT_ext_from_filter
+    DIM p AS STRING, i AS INTEGER, c AS INTEGER
+    IF FD_STATE.mode <> FD_MODE_SAVE AND FD_STATE.mode <> FD_MODE_SAVE_AS THEN EXIT SUB
+    p = RTRIM$(FD_filters(FD_STATE.activeFilter).pattern)
+    IF LEFT$(p, 2) <> "*." THEN EXIT SUB
+    p = MID$(p, 2)
+    FOR i = 1 TO LEN(p)
+        c = ASC(p, i)
+        IF c = 124 OR c = 59 THEN p = LEFT$(p, i - 1): EXIT FOR ' | or ;
+    NEXT i
+    IF LEN(p) > 1 AND INSTR(p, "*") = 0 THEN FD_STATE.defaultExt = p
 END SUB
 
 ' --------------------------------------------------------------------------
