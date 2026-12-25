@@ -53,6 +53,7 @@ DECLARE LIBRARY "native/ux_rml"
     FUNCTION uxr_form_typing& (BYVAL id AS LONG)
     SUB uxr_form_blur (BYVAL id AS LONG)
     FUNCTION uxr_form_focus& (BYVAL id AS LONG, element_id AS STRING)
+    FUNCTION uxr_form_html& (BYVAL id AS LONG, element_id AS STRING, html AS STRING)
     FUNCTION uxr_form_scroll& (BYVAL id AS LONG, element_id AS STRING, BYVAL scrollTo AS LONG)
     FUNCTION uxr_form_reveal& (BYVAL id AS LONG, element_id AS STRING)
     FUNCTION uxr_form_focused_name$ (BYVAL id AS LONG)
@@ -167,6 +168,7 @@ TYPE UX_FORM_OBJ
 END TYPE
 
 DIM SHARED UX_LAST_ERROR AS STRING
+DIM SHARED UX_ASK_RANGE AS STRING ' while UX_host_ask$ runs: the value's "min max" ("" = it has none)
 DIM SHARED UX_EVENT AS UX_EVENT_OBJ
 REDIM SHARED UX_FORMS(0) AS UX_FORM_OBJ
 DIM SHARED UX_CUR AS LONG          ' the form UX_ routines work on (UX_use)

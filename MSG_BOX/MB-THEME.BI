@@ -44,6 +44,9 @@ CONST MB_CLR_TEXT~&        = &HFFCCCCCC      ' Normal text
 CONST MB_CLR_TEXT_BRIGHT~& = &HFFFFFFFF      ' Bright text (titles)
 CONST MB_CLR_TEXT_DIM~&    = &HFF808080      ' Dimmed text
 
+CONST MB_CLR_SAY_OK~&      = &HFF80E080      ' What is typed is right
+CONST MB_CLR_SAY_BAD~&     = &HFFFFB060      ' ... is not, and why
+
 ' Button colors
 CONST MB_CLR_BUTTON_BG~&        = &HFF0E639C ' Primary button background
 CONST MB_CLR_BUTTON_HOVER~&     = &HFF1177BB ' Button hover

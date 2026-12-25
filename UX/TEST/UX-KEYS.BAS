@@ -8,7 +8,7 @@ OPTION _EXPLICIT
 ON ERROR GOTO uxTestErr ' an error ends the test; it never becomes a dialog
 
 DIM SHARED id AS LONG, img AS LONG, fails AS LONG
-DIM html AS STRING, ev AS STRING, l AS STRING, r AS LONG, k AS STRING
+DIM html AS STRING, ev AS STRING, l AS STRING, r AS LONG, k AS STRING, i AS LONG
 img = _NEWIMAGE(400, 300, 32)
 id = uxr_form_new(400, 300)
 html = uxr_source_text_form$("'$UX:INPUT SPEED RANGE 0 4 1 0.1 " + CHR$(34) + "SPEED" + CHR$(34) + CHR$(10) + _
@@ -109,6 +109,36 @@ over "input[name=SPEED] + .ux-output", 1: over "input[name=SPEED] + .ux-output",
 ev = events$
 uxr_form_answer id, "fast" + CHR$(0): frames 1
 check "answer 'fast' (not a number): left alone", ABS(num("speed") - 2.8) < 0.0001 AND events$ = "", STR$(num("speed"))
+
+uxr_form_answer id, "x" + CHR$(0)
+over "input[name=SPEED] + .ux-output", 1: over "input[name=SPEED] + .ux-output", 0
+over "input[name=SPEED] + .ux-output", 1: over "input[name=SPEED] + .ux-output", 0: frames 1
+ev = events$
+uxr_form_answer id, "(2+1)*.5" + CHR$(0): frames 1
+check "answer (2+1)*.5: 1.5", ABS(num("speed") - 1.5) < 0.0001, STR$(num("speed"))
+ev = events$
+
+' -- a sum typed into a number box: worked out when it is left
+over "input[name=BANDS]", 1: over "input[name=BANDS]", 0: frames 1
+FOR i = 1 TO 3
+    l = STR$(uxr_form_keyhit(id, ASC("+1*", i), 0)): l = STR$(uxr_form_keyhit(id, -ASC("+1*", i), 0)): frames 1
+NEXT i
+check "2+1* is not finished: still 2", num("bands") = 2, STR$(num("bands"))
+l = STR$(uxr_form_keyhit(id, 51, 0)): l = STR$(uxr_form_keyhit(id, -51, 0)): frames 1
+l = STR$(uxr_form_keyhit(id, 13, 0)): l = STR$(uxr_form_keyhit(id, -13, 0)): frames 1
+ev = events$
+check "2+1*3 + Enter: 5, CHANGE BANDS 5", num("bands") = 5 AND INSTR(ev, "CHANGE BANDS 5 |") > 0, STR$(num("bands")) + " / " + ev
+uxr_value_set_num id, "bands" + CHR$(0), 2: frames 2: ev = events$
+
+over "input[name=WAVES]", 0: frames 1
+over "input[name=BANDS]", 1: over "input[name=BANDS]", 0: frames 1
+l = STR$(uxr_form_keyhit(id, 97, 1)): l = STR$(uxr_form_keyhit(id, 8, 0))
+FOR i = 1 TO 3: l = STR$(uxr_form_keyhit(id, ASC("8/2", i), 0)): NEXT i ' (no frame between the keys: fast typing)
+frames 1
+l = STR$(uxr_form_keyhit(id, 13, 0)): l = STR$(uxr_form_keyhit(id, -13, 0)): frames 1
+ev = events$
+check "8/2 typed within one frame + Enter: 4", num("bands") = 4, STR$(num("bands")) + " / " + ev
+uxr_value_set_num id, "bands" + CHR$(0), 2: frames 2: ev = events$
 
 ' -- a typed number past max is put back in range
 over "input[name=BANDS]", 1: over "input[name=BANDS]", 0: frames 1

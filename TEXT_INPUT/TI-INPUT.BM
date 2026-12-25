@@ -1159,12 +1159,12 @@ END FUNCTION
 ' newline into the previous line's final word.
 '
 FUNCTION TI__is_word_sep% (ch AS STRING)
-    TI__is_word_sep% = TRUE
+    TI__is_word_sep% = _TRUE
     IF ch$ = " " OR ch$ = CHR$(10) OR ch$ = CHR$(13) OR ch$ = CHR$(9) THEN EXIT FUNCTION
     IF ch$ = "/" OR ch$ = "\" OR ch$ = "." OR ch$ = "," OR ch$ = ";" OR ch$ = ":" THEN EXIT FUNCTION
     IF ch$ = "(" OR ch$ = ")" OR ch$ = "[" OR ch$ = "]" OR ch$ = "{" OR ch$ = "}" THEN EXIT FUNCTION
     IF ch$ = CHR$(34) OR ch$ = "'" THEN EXIT FUNCTION
-    TI__is_word_sep% = FALSE
+    TI__is_word_sep% = _FALSE
 END FUNCTION
 
 ''
@@ -1175,7 +1175,7 @@ END FUNCTION
 ' single Ctrl+Left inside the current line.
 '
 FUNCTION TI__is_inline_sep% (ch AS STRING)
-    TI__is_inline_sep% = FALSE
+    TI__is_inline_sep% = _FALSE
     IF ch$ = CHR$(10) OR ch$ = CHR$(13) THEN EXIT FUNCTION
     TI__is_inline_sep% = TI__is_word_sep%(ch$)
 END FUNCTION

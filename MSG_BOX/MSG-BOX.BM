@@ -17,6 +17,7 @@ $IF GJ_LIB_TEXT_INPUT = UNDEFINED THEN
 $END IF
 
 ' --- Rendering routines ---
+'$INCLUDE:'MB-CHECK.BM'
 '$INCLUDE:'MB-RENDER.BM'
 
 ' --- Input handling ---

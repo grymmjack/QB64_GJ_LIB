@@ -24,6 +24,7 @@ rml = "<rml><head><style>" + _
       "<button id='rs' action='reset'>RESET</button><button id='zm' name='zoom' action='cmd:42'>Z</button>" + _
       "<button id='pl' data-event-click='speed = speed + 5'>+5</button><button id='no' action='cancel'>NO</button></div>" + _
       "<div><span id='inner'>not clickable</span></div>" + _
+      "<div id='LISTBOX' style='height: auto;'></div>" + _
       "</body></rml>"
 IF uxr_form_load_rml(id, rml + CHR$(0), "events.rml" + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
 frames 3
@@ -73,6 +74,23 @@ check "action='reset': RESET, speed back to 40", LEFT$(ev, 5) = "RESET" AND uxr_
 check "reset: wrap back to FALSE, title back to Hi", uxr_value_num(id, "wrap" + CHR$(0)) = 0 AND uxr_value_str$(id, "title" + CHR$(0)) = "Hi", uxr_value_str$(id, "wrap" + CHR$(0)) + " / " + uxr_value_str$(id, "title" + CHR$(0))
 click "inner": frames 1: ev = events$
 check "a click on plain text: no event", ev = "", ev
+' the inside of an element, new
+DIM h AS STRING, t0 AS DOUBLE
+h = "<a id='R1' class='q'>ROW <b>" + UX_html_text$("a<b> & {c} 'd'") + "</b></a><button id='R2'>TWO</button>"
+check "UX_html%: no such element", uxr_form_html&(id, "NOPE" + CHR$(0), h + CHR$(0)) = 0, ""
+check "UX_html%: the element is there", uxr_form_html&(id, "LISTBOX" + CHR$(0), h + CHR$(0)) = 1, ""
+frames 2
+check "... its text is as it was given", INSTR(uxr_form_rml$(id, "R1" + CHR$(0)), "a&lt;b&gt; &amp; ") > 0 AND INSTR(uxr_form_rml$(id, "R1" + CHR$(0)), "{c}") > 0, uxr_form_rml$(id, "R1" + CHR$(0))
+ev = events$: click "R2": frames 1: ev = events$
+check "... a click in it: CLICK R2", ev = "CLICK R2 |", ev
+click "R1": frames 1: ev = events$
+check "... on a link: CLICK R1", ev = "CLICK R1 |", ev
+h = "": FOR i = 1 TO 450: h = h + "<a id='L" + _TRIM$(STR$(i)) + "' class='q'><span>NAME " + STR$(i) + "</span><span>KEY</span><button id='S" + _TRIM$(STR$(i)) + "'>SET</button></a>": NEXT i
+t0 = TIMER(.001): i = uxr_form_html&(id, "LISTBOX" + CHR$(0), h + CHR$(0)): frames 1
+PRINT "INFO  450 rows in"; CLNG((TIMER(.001) - t0) * 1000); "ms"
+check "450 rows: the last is there", i = 1 AND uxr_form_box(id, "L450" + CHR$(0), 1) > uxr_form_box(id, "L1" + CHR$(0), 1), ""
+i = uxr_form_html&(id, "LISTBOX" + CHR$(0), CHR$(0)): frames 1: ev = events$
+check "nothing in it again", i = 1 AND uxr_form_box(id, "L1" + CHR$(0), 0) = -1, ""
 check "still open", uxr_form_result(id) = 0, STR$(uxr_form_result(id))
 click "ok": frames 1: ev = events$
 check "action='submit': SUBMIT, result 1", LEFT$(ev, 6) = "SUBMIT" AND uxr_form_result(id) = 1, ev + STR$(uxr_form_result(id))

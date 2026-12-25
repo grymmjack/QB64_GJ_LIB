@@ -355,6 +355,7 @@ out the mouse, `UX_drop_hit%(mx, my)` tells whether it is on that list. The sand
 |---|---|
 | `UX_box&(sel$, what&)` | Where an element is: 0 x, 1 y, 2 width, 3 height, 4 visible. |
 | `UX_attr$(sel$, name$)`, `UX_text$(sel$)`, `UX_form_id$` | An attribute, the markup inside, the form's id. `sel$` is an id or a CSS selector. |
+| `UX_html%(sel$, html$)`, `UX_html_text$(t$)` | What is inside an element, new: a list that changes while the form is open. Clicks, `status=` and classes work as in the form; fields with a `name=` belong in the form itself. `UX_html_text$` makes text safe for it. |
 | `UX_tree$`, `UX_el_at&`, `UX_el_props$`, `UX_el_set%`, `UX_el_rml$` | Every element with its box and styles, and setting one live. |
 | `UX-INSPECT.BI` / `.BM` | A ready inspector on top of those: `UXI_open form`, `UXI_tick` each frame. The sandbox uses it. |
 
@@ -378,7 +379,7 @@ To change one, copy the file, edit it, and include the copy instead.
 | `UX_host_pick_color$` | the swatch of a color field | the OS's color dialog |
 | `UX_host_browse$` | the `...` button of a file field | the OS's file dialogs |
 | `UX_host_keyname$` | the name of a key in a shortcut field | `CTRL+SHIFT+S` |
-| `UX_host_ask$` | a slider's value, typed | the OS's input box |
+| `UX_host_ask$` | a slider's value, typed (`UX_ASK_RANGE` = its "min max"; a sum such as `16+4` counts) | the OS's input box |
 
 With the default host, `UX_let` is all it takes to **theme every form** from the program, or to
 bind controls to its settings:

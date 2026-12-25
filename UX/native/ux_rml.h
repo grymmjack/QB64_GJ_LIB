@@ -47,6 +47,7 @@ int32_t uxr_form_focused(int32_t id);           // 1 = a form element has keyboa
 int32_t uxr_form_typing(int32_t id);            // 1 = a text field has it (text, number, password, search ... / textarea)
 void    uxr_form_blur(int32_t id);              // the focused element lets go of the keyboard (a change it held is reported)
 int32_t uxr_form_focus(int32_t id, const char* eid); // the element (an id, else a CSS selector) takes the keyboard: 1 = it has it
+int32_t uxr_form_html(int32_t id, const char* eid, const char* html); // what is inside an element, new: 1 = done, 0 = no such element
 int32_t uxr_form_scroll(int32_t id, const char* eid, int32_t to); // how far it is scrolled down (to >= 0: put it there first)
 int32_t uxr_form_reveal(int32_t id, const char* eid); // its scroller moved just enough to show it: 1 = found
 const char* uxr_form_focused_name(int32_t id); // the focused element's name (else data-list / id); "" = none
@@ -137,7 +138,7 @@ int32_t uxr_event_x(int32_t id);
 int32_t uxr_event_y(int32_t id);
 int32_t uxr_event_button(int32_t id);                   // 1 left 2 right 3 middle
 const char* uxr_event_label(int32_t id);                // ASK: the control's label
-const char* uxr_event_detail(int32_t id);               // BROWSE: "OPEN" / "SAVE" / "FOLDER", LF, the patterns ("*.png|*.jpg"); KEYNAME: "code mods"
+const char* uxr_event_detail(int32_t id);               // BROWSE: "OPEN" / "SAVE" / "FOLDER", LF, the patterns ("*.png|*.jpg"); KEYNAME: "code mods"; ASK: "min max"
 void uxr_form_value_keys(int32_t id, int32_t on);       // wheel steps, middle-click resets, double-click asks
 void uxr_form_menu(int32_t id, const char* name, int32_t x, int32_t y); // open the popup menu <menu id=name> at x, y ("": close it)
 int32_t uxr_form_window(int32_t id, const char* name, int32_t show); // a window <dialog> / <panel>: 1 show, 0 hide, -1 ask -> 1 shown / 0 hidden / -1 none

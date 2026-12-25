@@ -883,6 +883,9 @@ int32_t uxr_form_keyhit(int32_t id, int32_t k, int32_t mods) {
     int m = mods_of(mods);
     Rml::Input::KeyIdentifier ki = key_of(kk, (mods & 1) != 0);
     if (down) {
+        // several keys can come in one frame: the value the last one made is shown first, or "16+" would be put
+        // back to the 16 that is still on its way to the box
+        if (Rml::Element* e = f->ctx->GetFocusElement(); e && e->IsClassSet("ux-number-field")) uxr_form_update(id);
         if (ki != Rml::Input::KI_UNKNOWN) f->ctx->ProcessKeyDown(ki, m);
         bool extended = kk >= 256 && kk <= 65535 && (kk & 255) == 0; // QB64's special-key codes
         bool text = kk >= 32 && kk != 127 && !(kk >= 128 && kk < 160) && !extended && kk < 0x110000;
@@ -925,6 +928,21 @@ int32_t uxr_form_focus(int32_t id, const char* eid) {
     return f->ctx->GetFocusElement() == e ? 1 : 0;
 }
 
+// the inside of an element, new, from HTML: text, elements, clicks, status= and classes work as in the form;
+// fields with a name= belong in the form itself (their values are bound when it loads)
+int32_t uxr_form_html(int32_t id, const char* eid, const char* html) {
+    Form* f = form(id); if (!f || !f->doc || !eid || !*eid) return 0;
+    Rml::Element* e = find_el(f, eid); if (!e || e == f->doc) return 0;
+    std::string dir = f->doc->GetSourceURL();
+    size_t cut = dir.find_last_of('/');
+    std::string r = convert_html(html ? html : "", cut == std::string::npos ? "." : dir.substr(0, cut));
+    size_t a = r.find("<body"), b = r.rfind("</body>");
+    if (a != std::string::npos) a = r.find('>', a);
+    if (a == std::string::npos || b == std::string::npos || b <= a) return 0;
+    e->SetInnerRML(r.substr(a + 1, b - a - 1));
+    f->force = true;
+    return 1;
+}
 // how far an element that scrolls is scrolled; to < 0 only asks. An element's reveal scrolls its scroller just enough
 int32_t uxr_form_scroll(int32_t id, const char* eid, int32_t to) {
     Form* f = form(id); if (!f || !f->doc || !eid || !*eid) return 0;

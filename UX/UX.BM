@@ -1122,6 +1122,37 @@ END FUNCTION
 
 
 ''
+' What is inside an element, new (a list that changes while the form is open): text, elements with
+' id= / class= / status=, buttons and links - a click on them is a CLICK as in the form. Fields with
+' a name= belong in the form itself. Text of the program's own goes through UX_html_text$.
+'
+' @param STRING sel an id, else a CSS selector
+' @param STRING html$ the new content, "" = nothing
+' @return INTEGER TRUE when there is such an element
+'
+FUNCTION UX_html% (sel$, html$)
+    IF UX_alive% THEN UX_html% = uxr_form_html&(UX_FORMS(UX_CUR).id, sel$ + CHR$(0), html$ + CHR$(0)) <> 0
+END FUNCTION
+
+
+''
+' Text made safe to put into a form's HTML, in an element or an attribute.
+'
+FUNCTION UX_html_text$ (t$)
+    DIM i AS LONG, c AS INTEGER, r AS STRING
+    FOR i = 1 TO LEN(t$)
+        c = ASC(t$, i)
+        SELECT CASE c
+            CASE 34, 38, 39, 60, 62: r = r + "&#" + _TRIM$(STR$(c)) + ";" ' " & ' < >
+            CASE 123: r = r + "\{" ' (not the start of an expression)
+            CASE ELSE: r = r + CHR$(c)
+        END SELECT
+    NEXT i
+    UX_html_text$ = r
+END FUNCTION
+
+
+''
 ' How far an element that scrolls is scrolled down, form pixels. A form that is loaded again
 ' starts at the top: ask before, put it back after.
 '
@@ -1381,6 +1412,7 @@ FUNCTION UX_poll%
         IF k = UX_EV_STATUS THEN UX_host_status uxr_event_value$(id): _CONTINUE
         IF k = UX_EV_SOUND THEN UX_host_sound uxr_event_value$(id): _CONTINUE
         IF k = UX_EV_ASK THEN ' (the value keys) the host asks for the value; "" = left alone
+            UX_ASK_RANGE = uxr_event_detail$(id)
             ask = _TRIM$(UX_host_ask$(uxr_event_label$(id), uxr_event_value$(id)))
             IF LEN(ask) THEN uxr_form_answer id, ask + CHR$(0)
             _CONTINUE

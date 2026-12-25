@@ -132,5 +132,8 @@ END TYPE
 ' --- Shared State ------------------------------------------------------------
 
 DIM SHARED MB_STATE AS MB_STATE_OBJ
+' What may be typed (MB-CHECK.BM): the rule, set before the box opens and gone after it; TRUE = what is
+' typed is right; what is said about it; the tidied value
+DIM SHARED MB_RULE AS STRING, MB_OKAY AS INTEGER, MB_SAY AS STRING, MB_OUT AS STRING
 DIM SHARED MB_buttons(MB_MAX_BUTTONS - 1) AS MB_BUTTON_OBJ
 DIM SHARED MB_messageLines(MB_MAX_MESSAGE_LINES - 1) AS STRING * 256

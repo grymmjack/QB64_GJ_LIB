@@ -45,11 +45,7 @@ FUNCTION MB_input_box$ (title AS STRING, message AS STRING, defaultText AS STRIN
     MB_init MB_MODE_INPUT, title, message, MB_BTN_OK_CANCEL, MB_ICON_NONE, defaultText, placeholder
     MB_modal_loop
     DIM result AS STRING
-    IF MB_STATE.result = MB_RESULT_1 AND MB_STATE.tiInputId > 0 THEN
-        result = TI_get_text$(MB_STATE.tiInputId)
-    ELSE
-        result = ""
-    END IF
+    result = MB_input_result$
     MB_cleanup
     MB_input_box$ = result
 END FUNCTION
@@ -199,6 +195,7 @@ SUB MB_cleanup
         QB64_GJ_SAFE_FREE_IMAGE MB_STATE.screenShot
         MB_STATE.screenShot = -1
     END IF
+    MB_RULE = ""
 
     _MOUSESHOW "DEFAULT"
 END SUB
@@ -227,6 +224,7 @@ SUB MB_modal_loop
     MB_STATE.mouseB1    = _MOUSEBUTTON(1)
     MB_STATE.oldMouseB1 = MB_STATE.mouseB1
 
+    MB_check_now
     DO UNTIL MB_STATE.done
         ' Poll input
         MB_INPUT_poll
@@ -416,6 +414,7 @@ SUB MB_layout_calculate
     textH = MB_STATE.messageLineCount * MB_STATE.lineHeight
     textW = MB_STATE.maxLineWidth
     IF textW < 200 THEN textW = 200
+    IF LEN(MB_RULE) _ANDALSO textW < 344 THEN textW = 344 ' (its longest line)
 
     ' ---- Content area width ----
     contentW = textW
@@ -438,6 +437,7 @@ SUB MB_layout_calculate
     contentH = textH + MB_PADDING * 2
     IF MB_STATE.mode = MB_MODE_INPUT THEN
         contentH = contentH + MB_INPUT_GAP + MB_INPUT_H
+        IF LEN(MB_RULE) THEN contentH = contentH + MB_STATE.lineHeight + 4 ' (what is said about it)
     END IF
 
     ' ---- Dialog size ----

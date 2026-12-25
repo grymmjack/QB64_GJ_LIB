@@ -945,6 +945,37 @@ static std::string num_txt(double v) {
     return b;
 }
 
+// A sum typed into a number box: + - * / ( ) and decimal numbers. False = it is none (or not finished).
+static double sum_part(const char*& p, int level, bool& ok) {
+    if (level < 2) {
+        double r = sum_part(p, level + 1, ok);
+        while (ok) {
+            while (*p == ' ') p++;
+            char c = *p;
+            if (level == 0 ? c != '+' && c != '-' : c != '*' && c != '/') break;
+            p++;
+            double b = sum_part(p, level + 1, ok);
+            if (c == '/' && b == 0) ok = false;
+            if (ok) r = c == '+' ? r + b : c == '-' ? r - b : c == '*' ? r * b : r / b;
+        }
+        return r;
+    }
+    while (*p == ' ') p++;
+    if (*p == '-' || *p == '+') { bool neg = *p++ == '-'; double r = sum_part(p, 2, ok); return neg ? -r : r; }
+    if (*p == '(') { p++; double r = sum_part(p, 0, ok); while (*p == ' ') p++; if (*p == ')') p++; else ok = false; return r; }
+    if (!isdigit((unsigned char)*p) && *p != '.') { ok = false; return 0; }
+    std::string t; while (isdigit((unsigned char)*p) || *p == '.') t += *p++;
+    char* end = nullptr; double r = strtod(t.c_str(), &end);
+    if (end == t.c_str() || *end) ok = false;
+    return r;
+}
+static bool sum_of(const std::string& t, double& v) {
+    const char* p = t.c_str(); bool ok = true; double r = sum_part(p, 0, ok);
+    while (*p == ' ') p++;
+    if (!ok || *p || !std::isfinite(r)) return false;
+    v = r; return true;
+}
+
 // v clamped to the control's min / max (and on a slider, on its steps)
 static double fit(Rml::Element* e, double v) {
     bool range = lower(attr(e, "type")) == "range";
@@ -1122,8 +1153,8 @@ static bool commit(int id, Events* E, Rml::Element* e) { // TRUE: a typed number
     if (is_value_input(e) && lower(attr(e, "type")) != "range") {
         if (auto* c = dynamic_cast<Rml::ElementFormControl*>(e)) {
             std::string t = c->GetValue(), b = binding(e); char* end = nullptr;
-            double d = strtod(t.c_str(), &end), f = fit(e, d);
-            if (end == t.c_str()) {
+            double d = strtod(t.c_str(), &end); bool sum = sum_of(t, d); double f = fit(e, d); // ("16+4": 20)
+            if (end == t.c_str() && !sum) {
                 bool found = false; std::string v = b.empty() ? "" : ux_model_value_text(id, b, &found);
                 if (found && v != t) { c->SetValue(v); clamped = true; }
             } else if (num_txt(f) != t) {
@@ -1294,6 +1325,7 @@ void Listener::ProcessEvent(Rml::Event& ev) {
         E->last = nullptr;
         if (beside) {
             Event x; x.kind = EV_ASK; x.target = target_of(c); x.value = value_of(id, c, nullptr); x.label = label_of(c);
+            { double lo = num_attr(c, "min", -1e300), hi = num_attr(c, "max", 1e300); if (lo > -1e299 && hi < 1e299) x.detail = num_txt(lo) + " " + num_txt(hi); } // (the host may say the range)
             E->asking = c->GetObserverPtr(); E->queue.push_back(x);
         } else if (lower(attr(c, "type")) == "range") reset_control(id, E, c);
         return;
@@ -1959,7 +1991,7 @@ void uxr_form_answer(int32_t id, const char* v) {
     if (!c) return;
     std::string t = v;
     char* end = nullptr; double d = strtod(t.c_str(), &end);
-    if (is_value_input(c)) { if (end == t.c_str()) return; t = num_txt(fit(c, d)); }
+    if (is_value_input(c)) { if (!sum_of(t, d) && end == t.c_str()) return; t = num_txt(fit(c, d)); }
     user_set(id, E, c, t);
 }
 
