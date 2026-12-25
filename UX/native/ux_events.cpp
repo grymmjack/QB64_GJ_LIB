@@ -1513,7 +1513,7 @@ void Listener::ProcessEvent(Rml::Event& ev) {
                 (tag == "input" && (ty == "button" || ty == "submit" || ty == "reset"))) break;
         }
         if (!c || c == E->doc) return;
-        if (c->IsPseudoClassSet("disabled") || c->HasAttribute("disabled")) return;
+        if (is_disabled(c)) { ev.StopPropagation(); return; } // (greyed: nor its on-click / a segmented row's value, which RmlUi's data events would set)
         if (c->IsClassSet("ux-item")) { // a menu item: the menu closes; a submenu's row only opens it
             if (c->IsClassSet("ux-sub")) return;
             menus_close(E);
@@ -1706,15 +1706,22 @@ bool ux_events_wheel(int id, Rml::Element* hover, float dy, int mods) {
     if (!c) return false;
     if (is_disabled(c)) return true;
     int dir = dy < 0 ? 1 : -1; // up = more
+    // several notches in one slow frame are as many steps (a trackpad's flood is held at 8)
+    int times = std::max(1, std::min(8, (int)std::lround(std::fabs(dy))));
     if (c->GetTagName() == "select") {
         auto* sel = dynamic_cast<Rml::ElementFormControlSelect*>(c);
         if (!sel) return true;
-        int i = sel->GetSelection() - dir, n = sel->GetNumOptions(); // up = the one before
-        while (i >= 0 && i < n && sel->GetOption(i) && sel->GetOption(i)->HasAttribute("disabled")) i -= dir; // (past group headers)
-        if (i >= 0 && i < n) sel->SetSelection(i);
+        int at = sel->GetSelection(), n = sel->GetNumOptions();
+        for (int k = 0; k < times; k++) {
+            int i = at - dir; // up = the one before
+            while (i >= 0 && i < n && sel->GetOption(i) && sel->GetOption(i)->HasAttribute("disabled")) i -= dir; // (past group headers)
+            if (i < 0 || i >= n) break;
+            at = i;
+        }
+        if (at != sel->GetSelection()) sel->SetSelection(at);
         return true;
     }
-    step_number(id, E, c, dir, mods);
+    for (int k = 0; k < times; k++) step_number(id, E, c, dir, mods);
     return true;
 }
 

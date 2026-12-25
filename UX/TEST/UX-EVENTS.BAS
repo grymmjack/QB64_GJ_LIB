@@ -22,7 +22,7 @@ rml = "<rml><head><style>" + _
       "<div><input id='ti' type='text' data-value='title' value='Hi'/></div>" + _
       "<div><button id='go'>GO</button><button id='ok' action='submit'>OK</button>" + _
       "<button id='rs' action='reset'>RESET</button><button id='zm' name='zoom' action='cmd:42'>Z</button>" + _
-      "<button id='pl' data-event-click='speed = speed + 5'>+5</button><button id='no' action='cancel'>NO</button></div>" + _
+      "<button id='pl' data-event-click='speed = speed + 5'>+5</button><button id='no' action='cancel'>NO</button><button id='dis' disabled='disabled' data-event-click='speed = 77'>D</button></div>" + _
       "<div><span id='inner'>not clickable</span></div>" + _
       "<div id='LISTBOX' style='height: auto;'></div>" + _
       "</body></rml>"
@@ -67,6 +67,8 @@ click "go": frames 1: ev = events$
 check "a plain button: CLICK GO", ev = "CLICK GO |", ev
 click "pl": frames 1: ev = events$
 check "data-event-click='speed = speed + 5' -> 15", uxr_value_num(id, "speed" + CHR$(0)) = 15, uxr_value_str$(id, "speed" + CHR$(0)) + " / " + ev
+click "dis": frames 1: ev = events$
+check "a disabled button: no event, its statement does not run", ev = "" AND uxr_value_num(id, "speed" + CHR$(0)) = 15, uxr_value_str$(id, "speed" + CHR$(0)) + " / " + ev
 click "zm": frames 1: ev = events$
 check "action='cmd:42': ACTION ZOOM cmd:42 (for the host)", ev = "ACTION ZOOM cmd:42 |", ev
 click "rs": frames 1: ev = events$

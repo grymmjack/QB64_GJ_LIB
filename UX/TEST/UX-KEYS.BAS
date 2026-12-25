@@ -56,6 +56,9 @@ ev = events$
 check "wheel down over COLORS: FIRE, CHANGE COLORS FIRE", txt("colors") = "FIRE" AND INSTR(ev, "CHANGE COLORS FIRE |") > 0, txt("colors") + " / " + ev
 uxr_form_wheel id, 1, 0: uxr_form_wheel id, 1, 0: uxr_form_wheel id, 1, 0: frames 1
 ev = events$
+uxr_form_wheel id, -3, 0: frames 1
+check "three notches in one frame: three choices back", txt("colors") = "RAINBOW", txt("colors")
+uxr_form_wheel id, 3, 0: frames 1: ev = events$
 check "past the last: MONO", txt("colors") = "MONO", txt("colors")
 uxr_form_wheel id, -1, 0: frames 1
 ev = events$
