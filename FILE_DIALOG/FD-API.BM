@@ -444,6 +444,7 @@ SUB FD_modal_loop
 
         ' Tick text input cursor blink
         TI_tick
+        IF TI_BLINKED THEN FD_STATE.dirty = -1
 
         ' An animated preview's next frame (sets dirty when it moves on)
         IF FD_PV_tick% THEN FD_STATE.dirty = -1

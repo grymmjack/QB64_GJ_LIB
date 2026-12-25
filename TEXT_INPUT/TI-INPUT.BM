@@ -516,6 +516,12 @@ FUNCTION TI_process_key% (k AS LONG)
     DIM id AS INTEGER
     id = TI_focusedId
 
+    ' The caret stays on while keys come in, and blinks again after a pause
+    IF k > 0 THEN
+        TI_inputs(id).cursorBlink = -1
+        TI_inputs(id).cursorTimer = TIMER(.001)
+    END IF
+
     ' Reset callback hints
     TI_inputs(id).submitted = 0
     TI_inputs(id).escaped   = 0
@@ -908,12 +914,20 @@ END FUNCTION
 
 ' --------------------------------------------------------------------------
 ' TI_tick — Call once per frame to update cursor blink for all active inputs
+'
+' TI_BLINKED is -1 after a tick that turned the caret on or off. A loop that
+' draws its dialog only when something changed must draw it then too, or the
+' caret stays as the last key press left it - often off.
 ' --------------------------------------------------------------------------
 SUB TI_tick
-    DIM i AS INTEGER
+    DIM i  AS INTEGER
+    DIM el AS DOUBLE
+    TI_BLINKED = 0
     FOR i = 1 TO TI_MAX_INPUTS
         IF TI_inputs(i).active AND TI_inputs(i).focused THEN
-            IF TIMER(.001) - TI_inputs(i).cursorTimer > TI_CURSOR_BLINK_MS THEN
+            el = TIMER(.001) - TI_inputs(i).cursorTimer
+            IF el > TI_CURSOR_BLINK_MS OR el < 0 THEN ' (< 0: TIMER starts again at midnight)
+                TI_BLINKED = -1
                 TI_inputs(i).cursorBlink = NOT TI_inputs(i).cursorBlink
                 TI_inputs(i).cursorTimer = TIMER(.001)
                 TI_inputs(i).dirty       = -1

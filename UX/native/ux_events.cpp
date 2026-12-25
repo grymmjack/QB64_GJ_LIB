@@ -1605,6 +1605,7 @@ void ux_events_hover(int id, Rml::Element* hover, float mx, float my, int button
     Rml::Element* t = nullptr;
     for (Rml::Element* e = hover; e && e != E->doc; e = e->GetParentNode()) {
         if (e->IsClassSet("ux-tip")) { t = E->tip_of.get(); break; } // (over the bubble: as it was)
+        if (e->GetTagName() == "selectbox") break; // (an open list: a bubble would lie on its rows)
         std::string tg = e->GetTagName(); // (a form / dialog / panel's title= is its window title)
         if (tg != "form" && tg != "dialog" && tg != "panel" && e->HasAttribute("title") && !attr(e, "title").empty()) { t = e; break; }
     }

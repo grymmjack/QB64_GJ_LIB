@@ -239,7 +239,10 @@ SUB MB_modal_loop
         MB_INPUT_mouse
 
         ' Tick text input cursor blink
-        IF MB_STATE.mode = MB_MODE_INPUT THEN TI_tick
+        IF MB_STATE.mode = MB_MODE_INPUT THEN
+            TI_tick
+            IF TI_BLINKED THEN MB_STATE.dirty = -1
+        END IF
 
         ' Render if dirty
         IF MB_STATE.dirty THEN

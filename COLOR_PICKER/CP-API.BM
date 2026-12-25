@@ -436,7 +436,7 @@ SUB CP_modal_loop
                 IF TI_inputs(CP_STATE.tiHexId).dirty THEN cpTIDirty = -1
             END IF
         END IF
-        IF cpTIDirty THEN cpFrameIdle = 0
+        IF cpTIDirty THEN CP_STATE.dirty = -1 ' (the field is drawn by CP_RENDER_all)
 
         ' Render if dirty or TI blink
         IF CP_STATE.dirty THEN

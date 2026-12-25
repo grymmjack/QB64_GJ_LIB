@@ -133,6 +133,7 @@ END TYPE
 
 DIM SHARED TI_inputs(1 TO TI_MAX_INPUTS) AS TI_INPUT_OBJ
 DIM SHARED TI_focusedId AS INTEGER     ' Currently focused input ID (0 = none)
+DIM SHARED TI_BLINKED   AS INTEGER     ' -1 when the last TI_tick turned the caret on / off: a host that draws only on a change must redraw
 
 ' --- Multi-click detection state (shared) ------------------------------------
 
