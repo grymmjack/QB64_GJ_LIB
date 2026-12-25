@@ -563,6 +563,21 @@ uxr_form_browser id, "pick" + CHR$(0), "FILTER" + CHR$(0), ".txt" + CHR$(0): fra
 k = uxr_form_rml$(id, "div.ux-br-files" + CHR$(0))
 check "FILTER .txt: b.txt, no pngs", INSTR(k, "/b.txt") > 0 AND INSTR(k, ".png") = 0, k
 
+' -- a middle press is the default value: the box under it must not start scrolling with the mouse
+html = "<!DOCTYPE html><html><body><div id='box' style='height:120px;overflow-y:auto'><input type='range' name='MID' min='0' max='10' value='5' style='width:100px'>"
+FOR i = 1 TO 40: html = html + "<p id='m" + _TRIM$(STR$(i)) + "'>ROW</p>": NEXT i
+html = html + "</div></body></html>"
+IF uxr_form_load_html(id, html + CHR$(0), "." + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+frames 3
+uxr_form_value_keys id, -1
+uxr_value_set_num id, "MID" + CHR$(0), 8: frames 2
+over "input[name=MID]", 4: frames 1: over "input[name=MID]", 0: frames 1
+check "a middle-click on MID: 5 again", num("mid") = 5, STR$(num("mid"))
+r = uxr_form_box(id, "#m1" + CHR$(0), 1)
+uxr_form_mouse id, 50, 115, 0, 0
+FOR i = 1 TO 10: frames 1: _DELAY .02: NEXT i
+check "the mouse moved after it: the box stands still", uxr_form_box(id, "#m1" + CHR$(0), 1) = r, STR$(r) + STR$(uxr_form_box(id, "#m1" + CHR$(0), 1))
+
 DO: l = uxr_log$: IF LEN(l) = 0 THEN EXIT DO
     PRINT "LOG: "; l
 LOOP

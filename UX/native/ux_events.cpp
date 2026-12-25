@@ -1310,7 +1310,9 @@ void Listener::ProcessEvent(Rml::Event& ev) {
             return;
         }
         if (!value_keys[id]) return;
-        if (ev.GetParameter<int>("button", 0) == 2 && middle_reset(id, E, t)) return;
+        // the middle button is the default value here: RmlUi would start its scroll-by-mouse mode with the same
+        // press, and the form slid away under the next click
+        if (ev.GetParameter<int>("button", 0) == 2) { ev.StopPropagation(); if (middle_reset(id, E, t)) return; }
         bool beside = false;
         Rml::Element* c = value_control(t, E->doc, &beside);
         if (!c || is_disabled(c)) { E->last = nullptr; return; }
