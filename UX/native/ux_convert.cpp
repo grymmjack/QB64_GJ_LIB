@@ -749,6 +749,15 @@ struct Converter {
         css.where = old;
     }
 
+    // show-if of an input that gets a box round it (swatch, browse, spinner): it goes on the box, or the
+    // buttons stay when the field goes
+    std::string show_out(Node* n) {
+        if (!n->has("show-if")) return "";
+        std::string e = expr(n, "show-if", n->val("show-if"));
+        n->drop("show-if");
+        return e.empty() ? "" : " data-if=\"" + esc_attr(e) + "\"";
+    }
+
     std::string attrs_out(Node* n) {
         std::string out;
         for (auto& a : n->attrs) {
@@ -875,17 +884,20 @@ struct Converter {
             }
             if ((ty == "file" || ty == "folder") && !name.empty()) { // a FILE / FOLDER: the path field and a browse
                 // button (a click = the host's file / folder dialog) in one box, class ux-file (.ux-file rules size it)
-                out += "<span class=\"ux-file\"><input" + attrs_out(n) + "/><button class=\"ux-browse\" tab-index=\"none\">...</button></span>";
+                std::string box = show_out(n);
+                out += "<span class=\"ux-file\"" + box + "><input" + attrs_out(n) + "/><button class=\"ux-browse\" tab-index=\"none\">...</button></span>";
                 return;
             }
             if (ty == "color" && !name.empty()) { // a COLOR: a swatch (its colour, a click = the host's picker) and
                 // the #RRGGBB field in one box, which takes class ux-color (an author's .ux-color rules size it)
-                out += "<span class=\"ux-color\"><button class=\"ux-swatch\" tab-index=\"none\"></button><input" + attrs_out(n) + "/></span>";
+                std::string box = show_out(n);
+                out += "<span class=\"ux-color\"" + box + "><button class=\"ux-swatch\" tab-index=\"none\"></button><input" + attrs_out(n) + "/></span>";
                 return;
             }
             if (ty == "number" && !name.empty()) { // a SPINNER: the field and up / down buttons in one box,
                 // which takes class ux-number (an author's .ux-number rules size the whole thing)
-                out += "<span class=\"ux-number ux-spin\"><input" + attrs_out(n) + "/><span class=\"ux-spin-btns\">"
+                std::string box = show_out(n);
+                out += "<span class=\"ux-number ux-spin\"" + box + "><input" + attrs_out(n) + "/><span class=\"ux-spin-btns\">"
                        "<button class=\"ux-spin-up\" tab-index=\"none\"><span class=\"ux-tri\"><span></span><span></span><span></span></span></button><button class=\"ux-spin-down\" tab-index=\"none\"><span class=\"ux-tri\"><span></span><span></span><span></span></span></button></span></span>";
                 return;
             }
