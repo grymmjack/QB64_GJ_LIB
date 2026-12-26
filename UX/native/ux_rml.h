@@ -46,6 +46,7 @@ int32_t uxr_form_hovering(int32_t id);          // 1 = the mouse is over an elem
 int32_t uxr_form_focused(int32_t id);           // 1 = a form element has keyboard focus
 int32_t uxr_form_typing(int32_t id);            // 1 = a text field has it (text, number, password, search ... / textarea)
 void    uxr_form_blur(int32_t id);              // the focused element lets go of the keyboard (a change it held is reported)
+void    uxr_form_select_text(int32_t id);       // all the text of the focused field is selected
 int32_t uxr_form_focus(int32_t id, const char* eid); // the element (an id, else a CSS selector) takes the keyboard: 1 = it has it
 int32_t uxr_form_html(int32_t id, const char* eid, const char* html); // what is inside an element, new: 1 = done, 0 = no such element
 int32_t uxr_form_scroll(int32_t id, const char* eid, int32_t to); // how far it is scrolled down (to >= 0: put it there first)

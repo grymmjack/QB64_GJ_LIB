@@ -311,6 +311,7 @@ string, `.x` / `.y` / `.button` (1 left, 2 right, 3 middle) the mouse.
 |---|---|
 | `UX_scroll&(sel$, y)`, `UX_reveal%(sel$)` | How far an element is scrolled down (`y` 0 or more: scroll it there first; -1: only ask); scroll just enough to show an element. A form that is loaded again starts at the top: ask before, put it back after. |
 | `UX_focus%(sel$)`, `UX_focused$`, `UX_blur` | Give an element the keyboard, ask which has it, take it away. |
+| `UX_select_text` | Select all the text of the field that has the keyboard: what is typed next takes its place. |
 | `UX_typing%` | TRUE while a text field is being edited: leave the program's own shortcuts alone. |
 | `UX_value_keys on%` | Extras for tool panels, off by default: the wheel changes the slider or number under it (Shift: ten steps), a middle-click puts its first value back (a colour, a `role=segmented` row and a check box too), a double-click on a slider's number asks for one. |
 

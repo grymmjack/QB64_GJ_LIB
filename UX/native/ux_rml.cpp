@@ -17,6 +17,8 @@
 
 #include <RmlUi/Core.h>
 #include <RmlUi/Core/CallbackTexture.h>
+#include <RmlUi/Core/Elements/ElementFormControlInput.h>
+#include <RmlUi/Core/Elements/ElementFormControlTextArea.h>
 #include <RmlUi/Core/Elements/ElementFormControlSelect.h>
 #include <RmlUi/Core/FontEngineInterface.h>
 #include <RmlUi/Core/MeshUtilities.h>
@@ -920,6 +922,12 @@ void uxr_form_blur(int32_t id) {
     Form* f = form(id); if (!f) return;
     Rml::Element* e = f->ctx->GetFocusElement();
     if (e && e != f->doc && e != f->ctx->GetRootElement()) e->Blur();
+}
+void uxr_form_select_text(int32_t id) {
+    Form* f = form(id); if (!f) return;
+    Rml::Element* e = f->ctx->GetFocusElement();
+    if (auto* i = dynamic_cast<Rml::ElementFormControlInput*>(e)) i->Select();
+    else if (auto* t = dynamic_cast<Rml::ElementFormControlTextArea*>(e)) t->Select();
 }
 int32_t uxr_form_focus(int32_t id, const char* eid) {
     Form* f = form(id); if (!f || !f->doc || !eid || !*eid) return 0;
