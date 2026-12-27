@@ -209,11 +209,13 @@ label { display: inline-block; }
 .ux-tabpanel { display: block; flex: 1 1 auto; }
 .ux-canvas { display: block; box-sizing: content-box; position: relative; overflow: hidden; clip: always; background-color: #121317; border: 1dp #4a4c55; }
 .ux-canvas-img { display: none; position: absolute; left: 0; top: 0; }
+.ux-canvas-split { display: none; position: absolute; background-color: #e08a2c; }
+.ux-canvas-grip { display: block; position: absolute; background-color: #e08a2c; }
 scrollbarvertical { width: 10dp; }
 scrollbarhorizontal { height: 10dp; }
 scrollbarvertical slidertrack, scrollbarhorizontal slidertrack { background-color: #121317; }
-scrollbarvertical sliderbar, scrollbarhorizontal sliderbar { background-color: #4a4c55; }
-scrollbarvertical sliderbar:hover, scrollbarhorizontal sliderbar:hover, scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active { background-color: #e08a2c; }
+scrollbarvertical sliderbar, scrollbarhorizontal sliderbar { background-color: #9a9ca5; }
+scrollbarvertical sliderbar:hover, scrollbarhorizontal sliderbar:hover, scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active { background-color: #d8d8d8; }
 scrollbarvertical sliderbar { min-height: 16dp; }
 scrollbarhorizontal sliderbar { min-width: 16dp; }
 scrollbarvertical sliderarrowdec, scrollbarvertical sliderarrowinc, scrollbarhorizontal sliderarrowdec, scrollbarhorizontal sliderarrowinc { width: 0dp; height: 0dp; }
