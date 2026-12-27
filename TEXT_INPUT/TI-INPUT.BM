@@ -842,7 +842,9 @@ FUNCTION TI_process_key% (k AS LONG)
             IF ctrlHeld THEN
                 IF TI_inputs(id).readOnly THEN GOTO ti_done
                 DIM pasteStr   AS STRING
-                pasteStr = _CLIPBOARD$
+                DIM pasteT AS DOUBLE
+                pasteT = TIMER(0.001): pasteStr = _CLIPBOARD$
+                IF TIMER(0.001) - pasteT > 0.9 THEN pasteStr = _CLIPBOARD$ ' [Linux] a missed answer gives the old text (see UX_clip_text$)
                 ' Strip non-printable chars (allow newlines in multiline)
                 DIM cleanPaste AS STRING
                 cleanPaste = ""

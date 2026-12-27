@@ -993,6 +993,23 @@ END FUNCTION
 
 
 ''
+' The clipboard's text. [Linux] QB64-PE's clipboard code can miss the answer of the program that
+' holds the clipboard: it then waits a whole second and hands out the text it had before, as if it
+' were the new one. A read that took that long is made again.
+'
+' @return STRING
+'
+FUNCTION UX_clip_text$ ()
+    DIM t AS DOUBLE, i AS INTEGER, r AS STRING
+    FOR i = 1 TO 3
+        t = TIMER(0.001): r = _CLIPBOARD$
+        IF TIMER(0.001) - t < 0.9 THEN EXIT FOR
+    NEXT
+    UX_clip_text$ = r
+END FUNCTION
+
+
+''
 ' A key, for a program with its own input loop.
 '
 ' @param LONG k a _KEYHIT value (releases too)
@@ -1002,7 +1019,7 @@ FUNCTION UX_key% (k AS LONG)
     DIM c AS STRING, kk AS LONG, mods AS INTEGER
     IF UX_alive% = 0 THEN EXIT FUNCTION
     kk = k: mods = UX_mods%
-    IF (mods AND 1) <> 0 _ANDALSO (kk = 86 OR kk = 118 OR kk = 22) THEN uxr_clipboard_in _CLIPBOARD$ + CHR$(0) ' Ctrl+V
+    IF (mods AND 1) <> 0 _ANDALSO (kk = 86 OR kk = 118 OR kk = 22) THEN uxr_clipboard_in UX_clip_text$ + CHR$(0) ' Ctrl+V
     UX_key% = uxr_form_keyhit(UX_FORMS(UX_CUR).id, kk, mods) <> 0
     c = uxr_clipboard_out$
     IF LEN(c) THEN _CLIPBOARD$ = c
