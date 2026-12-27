@@ -35,6 +35,7 @@ const char* ux_default_sheet() {
     --ux-gap: 6px;
     --ux-row-height: 20px;
     --ux-scrollbar: 10px;
+    --ux-scroll-thumb: #9a9ca5;
 }
 * { box-sizing: border-box; }
 body { display: block; width: 100%; height: 100%; box-sizing: border-box; overflow-y: auto; font-family: var(--ux-font); font-size: var(--ux-font-size); color: var(--ux-fg); background-color: var(--ux-bg); }
@@ -280,8 +281,8 @@ label { display: inline-block; }
 scrollbarvertical { width: var(--ux-scrollbar); }
 scrollbarhorizontal { height: var(--ux-scrollbar); }
 scrollbarvertical slidertrack, scrollbarhorizontal slidertrack { background-color: var(--ux-field); }
-scrollbarvertical sliderbar, scrollbarhorizontal sliderbar { background-color: var(--ux-border); }
-scrollbarvertical sliderbar:hover, scrollbarhorizontal sliderbar:hover, scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active { background-color: var(--ux-accent); }
+scrollbarvertical sliderbar, scrollbarhorizontal sliderbar { background-color: var(--ux-scroll-thumb); }
+scrollbarvertical sliderbar:hover, scrollbarhorizontal sliderbar:hover, scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active { background-color: var(--ux-fg); }
 scrollbarvertical sliderbar { min-height: 16px; }
 scrollbarhorizontal sliderbar { min-width: 16px; }
 scrollbarvertical sliderarrowdec, scrollbarvertical sliderarrowinc, scrollbarhorizontal sliderarrowdec, scrollbarhorizontal sliderarrowinc { width: 0px; height: 0px; }
