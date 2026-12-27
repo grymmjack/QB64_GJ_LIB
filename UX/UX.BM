@@ -1131,6 +1131,17 @@ END FUNCTION
 
 
 ''
+' How many controls with a value (boxes, sliders, checkboxes, lists) the current form shows: hidden
+' ones and those that are off do not count. A window with one can let Enter in it be OK.
+'
+' @return LONG that number
+'
+FUNCTION UX_fields&
+    IF UX_alive% THEN UX_fields& = uxr_form_fields(UX_FORMS(UX_CUR).id)
+END FUNCTION
+
+
+''
 ' Take the keyboard from the focused element of the current form, for example when the user
 ' clicks elsewhere in the program. A value it was editing is reported as a CHANGE.
 '

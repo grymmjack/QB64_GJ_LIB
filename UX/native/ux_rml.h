@@ -45,6 +45,7 @@ int32_t uxr_form_keyhit(int32_t id, int32_t k, int32_t mods); // a QB64 _KEYHIT 
 int32_t uxr_form_hovering(int32_t id);          // 1 = the mouse is over an element of the form
 int32_t uxr_form_focused(int32_t id);           // 1 = a form element has keyboard focus
 int32_t uxr_form_typing(int32_t id);            // 1 = a text field has it (text, number, password, search ... / textarea)
+int32_t uxr_form_fields(int32_t id);            // how many controls with a value the form shows (boxes, sliders, checkboxes, lists), off ones not counted
 void    uxr_form_blur(int32_t id);              // the focused element lets go of the keyboard (a change it held is reported)
 void    uxr_form_select_text(int32_t id);       // all the text of the focused field is selected
 int32_t uxr_form_focus(int32_t id, const char* eid); // the element (an id, else a CSS selector) takes the keyboard: 1 = it has it

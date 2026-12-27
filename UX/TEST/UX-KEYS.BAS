@@ -298,6 +298,7 @@ check "Esc: left as it was, no event, the keyboard let go", txt("undo") = "CTRL+
 over "input[name=UNDO]", 1: frames 1: over "input[name=UNDO]", 0: frames 1
 r = uxr_form_keyhit(id, 9, 0): r = uxr_form_keyhit(id, -9, 0): frames 1
 check "Tab: on to the next field (NOTE), no KEYNAME", uxr_form_typing(id) = 1 AND INSTR(events$, "KEYNAME") = 0, ""
+check "the controls with a value are counted", uxr_form_fields(id) > 1, STR$(uxr_form_fields(id))
 over "input[name=UNDO]", 1: frames 1: over "input[name=UNDO]", 0: frames 1
 r = uxr_form_keyhit(id, 8, 0): r = uxr_form_keyhit(id, -8, 0): frames 2
 ev = events$

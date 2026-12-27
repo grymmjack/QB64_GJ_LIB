@@ -918,6 +918,21 @@ int32_t uxr_form_typing(int32_t id) {
     std::string t = e->GetAttribute<Rml::String>("type", "text");
     return (t == "text" || t == "number" || t == "password" || t == "search" || t == "email" || t == "url" || t == "tel") ? 1 : 0;
 }
+static int32_t count_fields(Rml::Element* e) {
+    if (!e->IsVisible() || e->IsPseudoClassSet("disabled")) return 0;
+    const std::string& tag = e->GetTagName();
+    if (tag == "textarea" || tag == "select" || e->IsClassSet("ux-list") || e->IsClassSet("ux-table") || e->IsClassSet("ux-tree")) return 1;
+    if (tag == "input") {
+        std::string t = e->GetAttribute<Rml::String>("type", "text");
+        return (t == "hidden" || t == "button" || t == "submit") ? 0 : 1;
+    }
+    int32_t n = 0;
+    for (int i = 0; i < e->GetNumChildren(); i++) n += count_fields(e->GetChild(i));
+    return n;
+}
+int32_t uxr_form_fields(int32_t id) {
+    Form* f = form(id); return (f && f->doc) ? count_fields(f->doc) : 0;
+}
 void uxr_form_blur(int32_t id) {
     Form* f = form(id); if (!f) return;
     Rml::Element* e = f->ctx->GetFocusElement();
