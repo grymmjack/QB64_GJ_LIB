@@ -1107,6 +1107,18 @@ END SUB
 
 
 ''
+' The line between the two halves of a canvas's picture (before | after), with a handle. It is
+' drawn over the picture, so it is one whole line at every zoom; its color is .ux-canvas-split's.
+'
+' @param STRING name the canvas's name=
+' @param SINGLE at where, as a share of the picture's width (0..1); below 0 = no line
+'
+SUB UX_canvas_split (name$, at AS SINGLE)
+    IF UX_alive% THEN uxr_form_canvas_split UX_FORMS(UX_CUR).id, name$ + CHR$(0), at
+END SUB
+
+
+''
 ' Whether a text field of the current form is being edited. A KEY control waiting for its key
 ' and a list with the keyboard count too, a slider or a checkbox with the focus does not: a
 ' program with hotkeys of its own gives keys to the form only while this is TRUE.

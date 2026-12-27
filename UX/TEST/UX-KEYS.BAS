@@ -152,6 +152,21 @@ l = STR$(uxr_form_keyhit(id, 13, 0)): l = STR$(uxr_form_keyhit(id, -13, 0)): fra
 ev = events$
 check "type 9 after BANDS' 2 (29) + Enter: 6 (its max), CHANGE BANDS 6", num("bands") = 6 AND INSTR(ev, "CHANGE BANDS 6 |") > 0, STR$(num("bands")) + " / " + ev
 
+' -- <select wheel-round>: the wheel goes on at the other end; without it the ends are stops
+html = "<select name=ROUND wheel-round><option>ONE</option><option>TWO</option><option disabled>NO</option></select><select name=STOPS><option>ONE</option><option>TWO</option></select>"
+IF uxr_form_load_html(id, html + CHR$(0), "." + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+uxr_form_value_keys id, -1: frames 3
+over "select[name=ROUND]", 0
+uxr_form_wheel id, -1, 0: frames 1
+check "wheel-round: up from the first = the last that can be picked", txt("round") = "TWO", txt("round")
+uxr_form_wheel id, 1, 0: frames 1
+check "... and down from it = the first", txt("round") = "ONE", txt("round")
+over "select[name=STOPS]", 0
+uxr_form_wheel id, -1, 0: frames 1
+check "without it: up from the first stays", txt("stops") = "ONE", txt("stops")
+uxr_form_wheel id, 1, 0: uxr_form_wheel id, 1, 0: uxr_form_wheel id, 1, 0: frames 1
+check "... and down stops at the last", txt("stops") = "TWO", txt("stops")
+
 ' -- <optgroup label>: a header row the value never lands on
 html = "<select name=CLIMATE><optgroup label=EARTH><option>TEMPERATE</option><option>DESERT</option></optgroup>" + _
        "<optgroup label=ALIEN><option>ICE</option></optgroup></select>"

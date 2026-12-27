@@ -69,7 +69,7 @@ struct Events {
     float col_x0 = 0, col_w0 = 0, col_t0 = 0; // width, the table's; moved (the click after it does not sort)
     bool col_moved = false;
     std::string menu_shut; double menu_shut_t = 0;     // the menu a press outside just closed
-    struct View { bool fit = true; float z = 1, ox = 0, oy = 0; std::string shown; int lx = -1 << 30, ly = -1 << 30; };
+    struct View { bool fit = true; float z = 1, ox = 0, oy = 0; std::string shown; int lx = -1 << 30, ly = -1 << 30; float split = -1; };
     std::map<std::string, View> views;     // CANVAS: each one's zoom / pan (fit = the picture fits the box), the
     Rml::ObserverPtr<Rml::Element> cv;     // style last set, the pixel last sent; the canvas under the mouse /
     int cv_buttons = 0;                    // pressed (held: DRAG until let go), the buttons last frame,
@@ -121,7 +121,7 @@ static bool is_live(Rml::Element* e) {
 
 // ---- the value keys (uxr_form_value_keys): a host's conventions for value controls -
 //   wheel over a slider / number box (or the value shown beside it): +/- one step, x10 with
-//   Shift; over a select: the choice before / after. Middle-click: the control's first value
+//   Shift; over a select: the choice before / after, up to its ends (<select wheel-round>: round). Middle-click: the control's first value
 //   (a COLOR, a role=segmented row and a check box too: middle_reset);
 //   a double-click on a slider: the same. A double-click on the value beside a slider: ASK
 //   (the host asks for a number: UX_poll% -> UX_host_ask$ -> uxr_form_answer).
@@ -199,7 +199,7 @@ static void canvas_layout(Events* E, Rml::Element* c) {
             v.ox = std::floor((b.x - iw * v.z) / 2); v.oy = std::floor((b.y - ih * v.z) / 2);
         }
         st = std::to_string((int)std::lround(v.ox)) + " " + std::to_string((int)std::lround(v.oy)) + " " +
-            std::to_string((int)std::lround(iw * v.z)) + " " + std::to_string((int)std::lround(ih * v.z));
+            std::to_string((int)std::lround(iw * v.z)) + " " + std::to_string((int)std::lround(ih * v.z)) + " " + std::to_string(v.split);
     }
     if (st == v.shown) return;
     v.shown = st;
@@ -209,6 +209,25 @@ static void canvas_layout(Events* E, Rml::Element* c) {
     img->SetProperty("display", "block");
     img->SetProperty("left", std::to_string(l) + "px"); img->SetProperty("top", std::to_string(t) + "px");
     img->SetProperty("width", std::to_string(w) + "px"); img->SetProperty("height", std::to_string(h) + "px");
+    // the before | after line (uxr_form_canvas_split): drawn here, not in the picture, so it is whole at every zoom
+    Rml::Element* sp = c->GetNumChildren() > 1 ? c->GetChild(1) : nullptr;
+    if (v.split < 0) { if (sp) sp->SetProperty("display", "none"); return; }
+    if (!sp) {
+        Rml::ElementPtr e = E->doc->CreateElement("div"); e->SetClass("ux-canvas-split", true);
+        std::string grip;
+        for (int y = -3; y <= 3; y++) grip += "<div class=\"ux-canvas-grip\"></div>";
+        e->SetInnerRML(grip);
+        sp = c->AppendChild(std::move(e));
+    }
+    const int u = std::max(1, (int)std::lround(ui_scale)), x = l + (int)std::lround(w * std::min(v.split, 1.f)) - u / 2;
+    auto px = [](int n) { return std::to_string(n) + "px"; };
+    sp->SetProperty("display", "block"); sp->SetProperty("left", px(x)); sp->SetProperty("top", px(t));
+    sp->SetProperty("width", px(u)); sp->SetProperty("height", px(h));
+    for (int i = 0; i < sp->GetNumChildren(); i++) { // its handle, a diamond
+        Rml::Element* g = sp->GetChild(i); const int k = 3 - std::abs(i - 3);
+        g->SetProperty("left", px(-k * u)); g->SetProperty("top", px(h / 2 + (i - 3) * u));
+        g->SetProperty("width", px((2 * k + 1) * u)); g->SetProperty("height", px(u));
+    }
 }
 static void canvas_px(Events* E, Rml::Element* c, float mx, float my, int& x, int& y) { // the mouse in picture px
     auto& v = E->views[attr(c, "data-canvas")];
@@ -1715,6 +1734,10 @@ bool ux_events_wheel(int id, Rml::Element* hover, float dy, int mods) {
         for (int k = 0; k < times; k++) {
             int i = at - dir; // up = the one before
             while (i >= 0 && i < n && sel->GetOption(i) && sel->GetOption(i)->HasAttribute("disabled")) i -= dir; // (past group headers)
+            if ((i < 0 || i >= n) && c->HasAttribute("wheel-round")) { // the host wants it to go on at the other end
+                i = i < 0 ? n - 1 : 0;
+                while (i >= 0 && i < n && sel->GetOption(i) && sel->GetOption(i)->HasAttribute("disabled")) i -= dir;
+            }
             if (i < 0 || i >= n) break;
             at = i;
         }
@@ -1988,6 +2011,12 @@ void uxr_form_canvas_view(int32_t id, const char* name, float zoom) {
         }
     }
     v.shown.clear();
+}
+// a CANVAS's line between two halves of its picture, at a share of its width (below 0 = none)
+void uxr_form_canvas_split(int32_t id, const char* name, float at) {
+    auto it = all.find(id);
+    if (it == all.end() || !name) return;
+    it->second->views[upper(name)].split = at;
 }
 
 // the answer to the last ASK: the control takes it (clamped) as if the user set it

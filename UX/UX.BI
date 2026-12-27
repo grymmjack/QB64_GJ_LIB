@@ -118,6 +118,7 @@ DECLARE LIBRARY "native/ux_rml"
     FUNCTION uxr_form_window& (BYVAL id AS LONG, winName AS STRING, BYVAL show AS LONG)
     SUB uxr_run_wrap (BYVAL wrapOn AS LONG)
     SUB uxr_form_canvas_view (BYVAL id AS LONG, canvasName AS STRING, BYVAL zoom AS SINGLE)
+    SUB uxr_form_canvas_split (BYVAL id AS LONG, canvasName AS STRING, BYVAL at AS SINGLE)
     SUB uxr_form_browser (BYVAL id AS LONG, browserName AS STRING, what AS STRING, v AS STRING)
     SUB uxr_browser_place (label AS STRING, folder AS STRING)
     SUB uxr_form_answer (BYVAL id AS LONG, v AS STRING)

@@ -145,6 +145,7 @@ void uxr_form_menu(int32_t id, const char* name, int32_t x, int32_t y); // open 
 int32_t uxr_form_window(int32_t id, const char* name, int32_t show); // a window <dialog> / <panel>: 1 show, 0 hide, -1 ask -> 1 shown / 0 hidden / -1 none
 void uxr_run_wrap(int32_t on); // the next loads: the first <form> wrapped as a modal window (UX_run%)
 void uxr_form_canvas_view(int32_t id, const char* name, float zoom); // a CANVAS's zoom (0 = fit the box)
+void uxr_form_canvas_split(int32_t id, const char* name, float at); // its before | after line (share of the width, < 0 = none)
 void uxr_form_browser(int32_t id, const char* name, const char* what, const char* value); // a BROWSER: PATH / VIEW / SORT / FILTER / THUMB / HIDDEN / REFRESH
 void uxr_browser_place(const char* label, const char* path); // a place for BROWSERs (label "": none)
 void uxr_form_answer(int32_t id, const char* v);        // the answer to the last ASK

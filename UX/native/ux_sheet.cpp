@@ -273,6 +273,8 @@ label { display: inline-block; }
 /* canvas: the program's picture (UX_canvas), placed by the library (fit / zoom / pan) */
 .ux-canvas { display: block; box-sizing: content-box; position: relative; overflow: hidden; clip: always; /* (RmlUi does not count an absolute child as overflow: without this a zoomed picture is not clipped) */ background-color: var(--ux-field); border: 1px var(--ux-border); }
 .ux-canvas-img { display: none; position: absolute; left: 0; top: 0; }
+.ux-canvas-split { display: none; position: absolute; background-color: var(--ux-accent); }
+.ux-canvas-grip { display: block; position: absolute; background-color: var(--ux-accent); }
 
 /* scrollbars (overflow: auto / scroll) */
 scrollbarvertical { width: var(--ux-scrollbar); }

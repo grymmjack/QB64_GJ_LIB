@@ -302,6 +302,7 @@ string, `.x` / `.y` / `.button` (1 left, 2 right, 3 middle) the mouse.
 |---|---|
 | `UX_canvas name$, img&` | Shows a copy of a 32-bit image in `<canvas name>`. Call it again after drawing into the image. |
 | `UX_canvas_zoom name$, zoom!` | 1 = 1:1, 0 = fit. |
+| `UX_canvas_split name$, at!` | A before / after line at that share of the picture's width (0..1), whole at every zoom; below 0 takes it away. Color: `.ux-canvas-split`. |
 | `UX_browser name$, what$, v$` | Tells a `<browser>`: `PATH`, `VIEW`, `SORT`, `FILTER`, `THUMB`, `HIDDEN` or `REFRESH`. |
 | `UX_browser_place label$, path$` | Adds a folder to the places every browser lists. |
 
