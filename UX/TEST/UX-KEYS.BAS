@@ -239,6 +239,11 @@ ev = events$
 check "the answer: INK #FF8000, a CHANGE, the swatch follows", txt("ink") = "#FF8000" AND INSTR(ev, "CHANGE INK #FF8000 |") > 0 AND uxr_form_attr$(id, ".ux-swatch" + CHR$(0), "data-shown" + CHR$(0)) = "#FF8000", txt("ink") + " / " + ev
 uxr_value_set_str id, "INK" + CHR$(0), "#XYZ" + CHR$(0): frames 2
 check "a colour it cannot read: the swatch stays (#FF8000)", uxr_form_attr$(id, ".ux-swatch" + CHR$(0), "data-shown" + CHR$(0)) = "#FF8000", uxr_form_attr$(id, ".ux-swatch" + CHR$(0), "data-shown" + CHR$(0))
+over ".ux-color-field", 1: frames 1: over ".ux-color-field", 0: frames 1
+r = uxr_form_keyhit(id, 97, 1): r = uxr_form_keyhit(id, 8, 0): ev = events$
+FOR i = 1 TO 6: r = uxr_form_keyhit(id, ASC("ffc040", i), 0): r = uxr_form_keyhit(id, -ASC("ffc040", i), 0): NEXT i
+frames 1: r = uxr_form_keyhit(id, 13, 0): r = uxr_form_keyhit(id, -13, 0): frames 2: ev = events$
+check "a colour typed without its #: #ffc040 as the field is done", txt("ink") = "#ffc040" AND INSTR(ev, "CHANGE INK #ffc040 |") > 0, txt("ink") + " / " + ev
 
 ' -- FILE / FOLDER: <input type=file> = the path field + a browse button; a click on it is
 '    BROWSE (UX_poll% hands it to UX_host_browse$ with the kind and the accept= patterns)

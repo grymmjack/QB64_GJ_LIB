@@ -1182,6 +1182,15 @@ static bool commit(int id, Events* E, Rml::Element* e) { // TRUE: a typed number
                 clamped = true;
             }
         }
+    } else if (e->IsClassSet("ux-color-field")) { // a colour typed without its # gets it as the field is left
+        if (auto* c = dynamic_cast<Rml::ElementFormControl*>(e)) {
+            std::string t = c->GetValue(), col = css_color(t), b = binding(e);
+            if (!col.empty() && col != t) {
+                c->SetValue(col);
+                if (!b.empty()) ux_model_form_set(id, b, col); // (as a number's above)
+                clamped = true;
+            }
+        }
     }
     E->pending.erase(it);
     push(E, EV_CHANGE, e, value_of(id, e, nullptr));
@@ -1356,7 +1365,8 @@ void Listener::ProcessEvent(Rml::Event& ev) {
             if (ev.GetParameter<bool>("linebreak", false)) { // Enter commits
                 if (commit(id, E, t)) { // clamped: this event (not interruptible) still carries the typed text to the
                     // binding after this listener - RmlUi's value controller takes an override first
-                    const_cast<Rml::Dictionary&>(ev.GetParameters())["data-binding-override-value"] = Rml::Variant(num_txt(fit(t, strtod(attr(t, "value").c_str(), nullptr))));
+                    const_cast<Rml::Dictionary&>(ev.GetParameters())["data-binding-override-value"] = is_value_input(t)
+                        ? Rml::Variant(num_txt(fit(t, strtod(attr(t, "value").c_str(), nullptr)))) : Rml::Variant(attr(t, "value")); // (a colour: its text)
                 }
                 return;
             }
