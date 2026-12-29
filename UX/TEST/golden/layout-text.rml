@@ -183,7 +183,7 @@ select selectarrow { width: 14dp; decorator: text("▼" #8a8a8a center center); 
 select selectbox { background-color: #121317; border: 1dp #4a4c55; margin-top: 1dp; }
 select selectbox option { padding: 1dp 4dp; }
 select selectbox option:hover, select selectbox option:checked { background-color: #e08a2c; color: #000000; }
-select selectbox option.ux-optgroup, select selectbox option.ux-optgroup:hover { color: #8a8a8a; background-color: transparent; font-weight: bold; padding-left: 2dp; }
+select selectbox option.ux-optgroup, select selectbox option.ux-optgroup:hover { color: #8a8a8a; background-color: transparent; font-weight: bold; padding-left: 2dp; opacity: 1; }
 select selectbox option.ux-optgroup ~ option { padding-left: 10dp; }
 progress { display: inline-block; width: 160dp; height: 12dp; background-color: #121317; border: 1dp #4a4c55; }
 progress fill { background-color: #e08a2c; }
