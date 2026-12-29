@@ -50,7 +50,7 @@ void    uxr_form_blur(int32_t id);              // the focused element lets go o
 void    uxr_form_select_text(int32_t id);       // all the text of the focused field is selected
 int32_t uxr_form_focus(int32_t id, const char* eid); // the element (an id, else a CSS selector) takes the keyboard: 1 = it has it
 int32_t uxr_form_html(int32_t id, const char* eid, const char* html); // what is inside an element, new: 1 = done, 0 = no such element
-int32_t uxr_form_scroll(int32_t id, const char* eid, int32_t to); // how far it is scrolled down (to >= 0: put it there first)
+int32_t uxr_form_scroll(int32_t id, const char* eid, int32_t to); // how far it is scrolled down (to >= 0: put it there first); "" = the form itself
 int32_t uxr_form_reveal(int32_t id, const char* eid); // its scroller moved just enough to show it: 1 = found
 const char* uxr_form_focused_name(int32_t id); // the focused element's name (else data-list / id); "" = none
 // the inspector: elements numbered depth-first from 1

@@ -968,7 +968,7 @@ int32_t uxr_form_html(int32_t id, const char* eid, const char* html) {
 }
 // how far an element that scrolls is scrolled; to < 0 only asks. An element's reveal scrolls its scroller just enough
 int32_t uxr_form_scroll(int32_t id, const char* eid, int32_t to) {
-    Form* f = form(id); if (!f || !f->doc || !eid || !*eid) return 0;
+    Form* f = form(id); if (!f || !f->doc || !eid) return 0; // ("" = the form itself)
     Rml::Element* e = find_el(f, eid); if (!e) return 0;
     if (to >= 0) { f->ctx->Update(); e->SetScrollTop((float)to); }
     return (int32_t)std::lround(e->GetScrollTop());
