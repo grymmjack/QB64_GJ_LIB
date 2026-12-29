@@ -156,6 +156,7 @@ TYPE ACP_STATE_OBJ
     sideGutter AS INTEGER       ' host-set: px between the wheel and the columns (its own controls)
     sideColW AS INTEGER         ' each section column's width (native px)
     ringPct  AS INTEGER         ' the ring's thickness, % of its own (0 = 100; ACP_set_ring_pct)
+    hostMarks AS INTEGER        ' TRUE = ACP_render_all leaves the markers out; the host lays them over the scaled-up widget (ACP_draw_markers)
     sideLabelW AS INTEGER       ' > 0 (host-set): sideways, each shade row's label sits this wide LEFT of its patches, not above
 END TYPE
 

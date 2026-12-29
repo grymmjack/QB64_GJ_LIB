@@ -610,42 +610,103 @@ FUNCTION ACP_seg_dist! (px AS SINGLE, py AS SINGLE, ax AS SINGLE, ay AS SINGLE, 
 END FUNCTION
 
 ' --------------------------------------------------------------------------
-' ACP_aa_band — An antialiased ring band (inner radius ri, outer ro) around
-' (cx,cy) in col, laid over _DEST (straight-alpha source-over). The markers.
-' Samples at the whole pixel, as CIRCLE does.
+' ACP_marker — Marker n: 0 = the hue on the ring, 1 / 2 = the hue-neighbor
+' range, 3 = saturation + value in the triangle. mx, my = its middle and r = its
+' outer radius (native px, edge coords), col = the color it stands on.
 ' --------------------------------------------------------------------------
-SUB ACP_aa_band (cx AS SINGLE, cy AS SINGLE, ri AS SINGLE, ro AS SINGLE, col AS _UNSIGNED LONG)
-    DIM x0 AS INTEGER, x1 AS INTEGER, y0 AS INTEGER, y1 AS INTEGER
-    x0% = INT(cx! - ro! - 1) : x1% = INT(cx! + ro! + 1)
-    y0% = INT(cy! - ro! - 1) : y1% = INT(cy! + ro! + 1)
-    IF x0% < 0 THEN x0% = 0
-    IF y0% < 0 THEN y0% = 0
-    IF x1% > _WIDTH - 1 THEN x1% = _WIDTH - 1
-    IF y1% > _HEIGHT - 1 THEN y1% = _HEIGHT - 1
-    DIM px AS INTEGER, py AS INTEGER
-    DIM dx AS SINGLE, dy AS SINGLE, d AS SINGLE, co AS SINGLE, ci AS SINGLE, a AS SINGLE
-    DIM dst AS _UNSIGNED LONG, da AS SINGLE, oa AS SINGLE, ka AS SINGLE, kd AS SINGLE
+SUB ACP_marker (n AS INTEGER, mx AS SINGLE, my AS SINGLE, r AS SINGLE, col AS _UNSIGNED LONG)
+    DIM h AS SINGLE, rmid AS SINGLE, wa AS SINGLE, wb AS SINGLE, wc AS SINGLE
+    DIM cr AS INTEGER, cg AS INTEGER, cb AS INTEGER
+    IF n% = 3 THEN ' weights (S*V, V*(1-S), 1-V) -> point (the triangle samples whole pixels: + 0.5)
+        wa! = ACP_STATE.sat! * ACP_STATE.value!
+        wb! = ACP_STATE.value! * (1.0 - ACP_STATE.sat!)
+        wc! = 1.0 - ACP_STATE.value!
+        mx! = wa! * ACP_STATE.triAx! + wb! * ACP_STATE.triBx! + wc! * ACP_STATE.triCx! + 0.5
+        my! = wa! * ACP_STATE.triAy! + wb! * ACP_STATE.triBy! + wc! * ACP_STATE.triCy! + 0.5
+        r! = 5.5
+        ACP_hsv_to_rgb ACP_STATE.hue!, ACP_STATE.sat!, ACP_STATE.value!, cr%, cg%, cb%
+    ELSE
+        h! = ACP_STATE.hue!
+        IF n% = 1 THEN h! = h! - ACP_STATE.hueNeighborRange!
+        IF n% = 2 THEN h! = h! + ACP_STATE.hueNeighborRange!
+        DO WHILE h! < 0.0    : h! = h! + 360.0 : LOOP
+        DO WHILE h! >= 360.0 : h! = h! - 360.0 : LOOP
+        rmid! = (ACP_STATE.ringRo! + ACP_STATE.ringRi!) / 2.0
+        mx! = ACP_STATE.cx! + rmid! * COS(h! * 3.14159265 / 180.0)
+        my! = ACP_STATE.cy! + rmid! * SIN(h! * 3.14159265 / 180.0)
+        IF n% = 0 THEN r! = 6.5 ELSE r! = 4.5
+        ACP_hsv_to_rgb ACP_quantize_hue!(h!), 1.0, 1.0, cr%, cg%, cb%
+    END IF
+    col~& = _RGB32(cr%, cg%, cb%)
+END SUB
+
+' --------------------------------------------------------------------------
+' ACP_marker_spot — Marker n as ACP_draw_markers lays it: the pixel of _DEST
+' in its middle and its outer radius there. On a whole pixel, so it is round.
+' --------------------------------------------------------------------------
+SUB ACP_marker_spot (n AS INTEGER, ox AS SINGLE, oy AS SINGLE, k AS SINGLE, sx AS INTEGER, sy AS INTEGER, sr AS SINGLE)
+    DIM mx AS SINGLE, my AS SINGLE, r AS SINGLE, col AS _UNSIGNED LONG
+    ACP_marker n%, mx!, my!, r!, col~&
+    sx% = INT(ox! + mx! * k!)
+    sy% = INT(oy! + my! * k!)
+    sr! = r! * k!
+END SUB
+
+' --------------------------------------------------------------------------
+' ACP_draw_markers — All markers onto _DEST, the widget's 0,0 at (ox, oy) and
+' k pixels to a native one. A host that scales the widget up sets
+' ACP_STATE.hostMarks% and calls this AFTER the scaling: drawn in the native
+' image their soft edges became blocks.
+' --------------------------------------------------------------------------
+SUB ACP_draw_markers (ox AS SINGLE, oy AS SINGLE, k AS SINGLE)
+    DIM n AS INTEGER, m AS INTEGER, sx AS INTEGER, sy AS INTEGER, sr AS SINGLE
+    DIM mx AS SINGLE, my AS SINGLE, r AS SINGLE, col AS _UNSIGNED LONG
+    FOR n% = 1 TO 4
+        m% = n%: IF n% = 4 THEN m% = 0 ' (the hue last: on top of its neighbors)
+        ACP_marker m%, mx!, my!, r!, col~&
+        ACP_marker_spot m%, ox!, oy!, k!, sx%, sy%, sr!
+        ACP_dot sx%, sy%, sr!, k!, col~&
+    NEXT n%
+END SUB
+
+' --------------------------------------------------------------------------
+' ACP_dot — One marker around pixel (cx, cy): a thin dark line, a white ring,
+' a thin dark line, and inside them col. Antialiased, laid over _DEST.
+' --------------------------------------------------------------------------
+SUB ACP_dot (cx AS INTEGER, cy AS INTEGER, ro AS SINGLE, k AS SINGLE, col AS _UNSIGNED LONG)
+    DIM px AS INTEGER, py AS INTEGER, d AS SINGLE, a AS SINGLE, w AS SINGLE, f AS SINGLE
+    DIM thin AS SINGLE, wide AS SINGLE, dst AS _UNSIGNED LONG, da AS SINGLE, oa AS SINGLE, kd AS SINGLE
+    DIM r AS SINGLE, g AS SINGLE, b AS SINGLE, oldSource AS LONG, reach AS INTEGER
+    thin! = k! * 0.6: IF thin! < 1.0 THEN thin! = 1.0
+    wide! = k!: IF wide! < 1.0 THEN wide! = 1.0
+    reach% = INT(ro! + 1.5)
+    oldSource& = _SOURCE
+    _SOURCE _DEST
     _DONTBLEND
-    FOR py% = y0% TO y1%
-        FOR px% = x0% TO x1%
-            dx! = px% - cx! : dy! = py% - cy!
-            d! = SQR(dx! * dx! + dy! * dy!)
-            co! = ro! - d! + 0.5 : IF co! > 1.0 THEN co! = 1.0
-            ci! = d! - ri! + 0.5 : IF ci! > 1.0 THEN ci! = 1.0
-            a! = co! + ci! - 1.0
+    FOR py% = _MAX(0, cy% - reach%) TO _MIN(_HEIGHT - 1, cy% + reach%)
+        FOR px% = _MAX(0, cx% - reach%) TO _MIN(_WIDTH - 1, cx% + reach%)
+            d! = SQR(CSNG(px% - cx%) * (px% - cx%) + CSNG(py% - cy%) * (py% - cy%))
+            a! = ACP_cover!(ro! - d!)
             IF a! > 0.0 THEN
+                w! = ACP_cover!(ro! - thin! - d!) * (1.0 - ACP_cover!(ro! - thin! - wide! - d!)) * 255.0
+                f! = ACP_cover!(ro! - thin! - wide! - thin! - d!)
+                r! = w! + _RED32(col~&) * f!: g! = w! + _GREEN32(col~&) * f!: b! = w! + _BLUE32(col~&) * f!
                 dst~& = POINT(px%, py%)
                 da! = _ALPHA32(dst~&) / 255.0
                 oa! = a! + da! * (1.0 - a!)
-                IF oa! > 0.0 THEN
-                    ka! = a! / oa! : kd! = da! * (1.0 - a!) / oa!
-                    PSET (px%, py%), _RGBA32(INT(_RED32(col~&) * ka! + _RED32(dst~&) * kd! + 0.5), INT(_GREEN32(col~&) * ka! + _GREEN32(dst~&) * kd! + 0.5), INT(_BLUE32(col~&) * ka! + _BLUE32(dst~&) * kd! + 0.5), INT(oa! * 255.0 + 0.5))
-                END IF
+                kd! = da! * (1.0 - a!) / oa!: a! = a! / oa!
+                PSET (px%, py%), _RGBA32(INT(r! * a! + _RED32(dst~&) * kd! + 0.5), INT(g! * a! + _GREEN32(dst~&) * kd! + 0.5), INT(b! * a! + _BLUE32(dst~&) * kd! + 0.5), INT(oa! * 255.0 + 0.5))
             END IF
         NEXT px%
     NEXT py%
     _BLEND
+    _SOURCE oldSource&
 END SUB
+
+' How much of a pixel lies inside an edge this far away (px, minus = outside)
+FUNCTION ACP_cover! (inside AS SINGLE)
+    ACP_cover! = _MAX(0.0, _MIN(1.0, inside! + 0.5))
+END FUNCTION
 
 ' --------------------------------------------------------------------------
 ' ACP_render_all — Composite ring + triangle + markers into imgHandle.
@@ -663,35 +724,7 @@ SUB ACP_render_all
 
     ' (the triangle's outline is built into triImage, antialiased)
 
-    ' Ring hue marker (on ring midline). Antialiased bands at the exact spot:
-    ' the ring samples pixel centres (+0.5), the bands whole pixels, so -0.5.
-    DIM rmid AS SINGLE : rmid! = (ACP_STATE.ringRo! + ACP_STATE.ringRi!) / 2.0
-    DIM hr   AS SINGLE : hr! = ACP_STATE.hue! * 3.14159265 / 180.0
-    DIM mx   AS SINGLE, my AS SINGLE
-    mx! = ACP_STATE.cx! + rmid! * COS(hr!) - 0.5
-    my! = ACP_STATE.cy! + rmid! * SIN(hr!) - 0.5
-    ACP_aa_band mx!, my!, 4.5, 6.5, _RGB32(0, 0, 0)
-    ACP_aa_band mx!, my!, 4.5, 5.5, _RGB32(255, 255, 255)
-
-    ' Hue-neighbor range markers (smaller) at hue +/- range — drag to resize.
-    DIM side AS INTEGER
-    FOR side% = -1 TO 1 STEP 2
-        hr! = (ACP_STATE.hue! + side% * ACP_STATE.hueNeighborRange!) * 3.14159265 / 180.0
-        mx! = ACP_STATE.cx! + rmid! * COS(hr!) - 0.5
-        my! = ACP_STATE.cy! + rmid! * SIN(hr!) - 0.5
-        ACP_aa_band mx!, my!, 2.5, 4.5, _RGB32(0, 0, 0)
-        ACP_aa_band mx!, my!, 2.5, 3.5, _RGB32(255, 255, 255)
-    NEXT side%
-
-    ' Triangle SV marker: weights (S*V, V*(1-S), 1-V) -> point
-    DIM wa  AS SINGLE, wb AS SINGLE, wc AS SINGLE
-    wa! = ACP_STATE.sat! * ACP_STATE.value!
-    wb! = ACP_STATE.value! * (1.0 - ACP_STATE.sat!)
-    wc! = 1.0 - ACP_STATE.value!
-    mx! = wa! * ACP_STATE.triAx! + wb! * ACP_STATE.triBx! + wc! * ACP_STATE.triCx!
-    my! = wa! * ACP_STATE.triAy! + wb! * ACP_STATE.triBy! + wc! * ACP_STATE.triCy!
-    ACP_aa_band mx!, my!, 3.5, 5.5, _RGB32(0, 0, 0)
-    ACP_aa_band mx!, my!, 3.5, 4.5, _RGB32(255, 255, 255)
+    IF ACP_STATE.hostMarks% = 0 THEN ACP_draw_markers 0, 0, 1
 
     ACP_render_quant   ' quantize slider under the wheel (when shown)
     ACP_render_shades  ' shade rows below it (into imgHandle)
