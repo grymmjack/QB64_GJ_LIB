@@ -1219,6 +1219,12 @@ void Listener::ProcessEvent(Rml::Event& ev) {
             return;
         }
     }
+    // a slider counts its steps in single precision (min -60, step .05: -4.9 comes back as -4.899998): the
+    // value gets the step's own number, or a value the program set would come back as one the user changed
+    if (type == "change" && t->GetTagName() == "input" && lower(attr(t, "type")) == "range") {
+        double v = fit(t, ev.GetParameter<float>("value", 0.f));
+        if (std::isfinite(v)) const_cast<Rml::Dictionary&>(ev.GetParameters())["data-binding-override-value"] = Rml::Variant(strtod(num_txt(v).c_str(), nullptr));
+    }
     if (type == "change" && in_update) return;
     if (type == "mousedown") {
         bool inMenu = false;
