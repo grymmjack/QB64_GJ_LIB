@@ -129,11 +129,15 @@ SUB ACP_render_quant ()
     v% = ACP_STATE.quantizeSteps%: IF v% < 0 THEN v% = 0
     IF v% > ACP_QUANT_MAX THEN v% = ACP_QUANT_MAX
     tx% = x1% + INT(CSNG(x2% - x1%) * v% / ACP_QUANT_MAX + 0.5)
-    LINE (x1%, y1% + 2)-(x2%, y2% - 2), _RGB32(20, 20, 22), BF
-    LINE (x1%, y1% + 2)-(x2%, y2% - 2), _RGB32(70, 70, 76), B
-    IF v% > 0 THEN LINE (x1% + 1, y1% + 3)-(tx%, y2% - 3), _RGB32(140, 140, 150), BF
-    LINE (tx% - 2, y1%)-(tx% + 2, y2%), _RGB32(230, 230, 235), BF
-    LINE (tx% - 2, y1%)-(tx% + 2, y2%), _RGB32(0, 0, 0), B
+    DIM ct AS _UNSIGNED LONG, ce AS _UNSIGNED LONG, cf AS _UNSIGNED LONG, cg AS _UNSIGNED LONG
+    ct~& = ACP_STATE.quantTrack~&: IF ct~& = 0 THEN ct~& = _RGB32(20, 20, 22)
+    ce~& = ACP_STATE.quantEdge~&: IF ce~& = 0 THEN ce~& = _RGB32(70, 70, 76)
+    cf~& = ACP_STATE.quantFill~&: IF cf~& = 0 THEN cf~& = _RGB32(140, 140, 150)
+    cg~& = ACP_STATE.quantThumb~&: IF cg~& = 0 THEN cg~& = _RGB32(230, 230, 235)
+    LINE (x1%, y1%)-(x2%, y2%), ct~&, BF
+    LINE (x1%, y1%)-(x2%, y2%), ce~&, B
+    IF v% > 0 THEN LINE (x1% + 1, y1% + 1)-(tx%, y2% - 1), cf~&, BF
+    LINE (tx% - 2, y1%)-(tx% + 2, y2%), cg~&, BF
 END SUB
 
 ' --------------------------------------------------------------------------
@@ -168,7 +172,7 @@ END FUNCTION
 FUNCTION ACP_full_h% ()
     DIM bx AS INTEGER, by AS INTEGER, ew AS INTEGER, eh AS INTEGER
     IF ACP_STATE.sideX% > 0 THEN ACP_side_flow -1, bx%, by%, ew%, eh%: ACP_full_h% = eh%: EXIT FUNCTION
-    ACP_full_h% = ACP_body_top% + ACP_shade_area_h% + ACP_history_area_h%
+    ACP_full_h% = ACP_body_top% + ACP_shade_area_h% + ACP_lists_h%
 END FUNCTION
 
 ' --------------------------------------------------------------------------
@@ -208,7 +212,7 @@ SUB ACP_side_flow (blk AS INTEGER, bx AS INTEGER, by AS INTEGER, ew AS INTEGER, 
             IF fy% > mxY% THEN mxY% = fy%
         NEXT r%
     END IF
-    hh% = ACP_history_area_h%
+    hh% = ACP_lists_h%
     IF hh% > 0 THEN
         lead% = 0 : IF fy% > 0 THEN lead% = ACP_SHADE_GAP
         IF fy% > 0 _ANDALSO fy% + lead% + hh% > colH% THEN fx% = fx% + ACP_STATE.sideColW% : fy% = 0 : lead% = 0
@@ -267,11 +271,11 @@ FUNCTION ACP_shade_row_pitch% ()
 END FUNCTION
 
 ' --------------------------------------------------------------------------
-' ACP_inline_labels% — Sideways with sideLabelW set: the shade row labels sit
+' ACP_inline_labels% — With sideLabelW set the labels of the rows and strips sit
 ' left of the patches (the row is one patch tall), not on a line above.
 ' --------------------------------------------------------------------------
 FUNCTION ACP_inline_labels% ()
-    ACP_inline_labels% = (ACP_STATE.sideX% > 0 _ANDALSO ACP_STATE.shadeLabels% <> 0 _ANDALSO ACP_STATE.sideLabelW% > 0)
+    ACP_inline_labels% = (ACP_STATE.shadeLabels% <> 0 _ANDALSO ACP_STATE.sideLabelW% > 0)
 END FUNCTION
 
 ' --------------------------------------------------------------------------
@@ -753,7 +757,7 @@ END SUB
 ' --------------------------------------------------------------------------
 SUB ACP_input_mouse (nx AS INTEGER, ny AS INTEGER, b1 AS INTEGER)
     ACP_STATE.changed%      = 0
-    ACP_STATE.quantChanged% = 0
+    ACP_STATE.quantChanged% = 0 : ACP_STATE.mineHit% = 0
     ACP_STATE.mouseX%     = nx% : ACP_STATE.mouseY% = ny%
     ACP_STATE.oldMouseB1% = ACP_STATE.mouseB1%
     ACP_STATE.mouseB1%    = b1%
@@ -785,6 +789,11 @@ SUB ACP_input_mouse (nx AS INTEGER, ny AS INTEGER, b1 AS INTEGER)
             ' Shade patch / history swatch? Single click sets the current color
             ' (no drag) — the wheel + shades then recompute around it.
             DIM shRow AS INTEGER, shPatch AS INTEGER, hIdx AS INTEGER
+            hIdx% = ACP_mine_hit%(nx%, ny%)
+            IF hIdx% > 0 THEN
+                IF ACP_STATE.mineSave% THEN ACP_STATE.mineHit% = hIdx% ELSE ACP_set_rgb ACP_mine(hIdx% - 1): ACP_STATE.changed% = -1
+                EXIT SUB
+            END IF
             IF ACP_shade_hit%(nx%, ny%, shRow%, shPatch%) THEN
                 ACP_set_rgb ACP_shade_color~&(shRow%, shPatch%)
                 ACP_STATE.changed% = -1
@@ -1142,7 +1151,7 @@ END SUB
 ' --------------------------------------------------------------------------
 FUNCTION ACP_history_area_h% ()
     IF ACP_STATE.historyShow% <> 0 AND ACP_STATE.collapsed% = 0 THEN
-        ACP_history_area_h% = ACP_HISTORY_LABEL_H + ACP_HISTORY_H + ACP_SHADE_GAP
+        ACP_history_area_h% = ACP_strip_h%
     ELSE
         ACP_history_area_h% = 0
     END IF
@@ -1152,8 +1161,49 @@ END FUNCTION
 ' ACP_history_top% — Native Y where the history section (label) starts.
 ' --------------------------------------------------------------------------
 FUNCTION ACP_history_top% ()
-    IF ACP_STATE.sideX% > 0 THEN ACP_history_top% = ACP_blk_y%(ACP_BLK_HIST): EXIT FUNCTION
-    ACP_history_top% = ACP_body_top% + ACP_shade_area_h%
+    ACP_history_top% = ACP_lists_top% + ACP_mine_area_h%
+END FUNCTION
+
+' --------------------------------------------------------------------------
+' The strips of 16 colors under the shade rows: the host's own (mineShow,
+' ACP_mine), then the history. ACP_strip_h% is one's height with its label,
+' ACP_lists_h% / ACP_lists_top% both together.
+' --------------------------------------------------------------------------
+FUNCTION ACP_strip_h% ()
+    IF ACP_inline_labels% THEN ACP_strip_h% = ACP_HISTORY_H + ACP_SHADE_GAP ELSE ACP_strip_h% = ACP_HISTORY_LABEL_H + ACP_HISTORY_H + ACP_SHADE_GAP
+END FUNCTION
+
+FUNCTION ACP_mine_area_h% ()
+    IF ACP_STATE.mineShow% <> 0 _ANDALSO ACP_STATE.collapsed% = 0 THEN ACP_mine_area_h% = ACP_strip_h%
+END FUNCTION
+
+FUNCTION ACP_lists_h% ()
+    ACP_lists_h% = ACP_mine_area_h% + ACP_history_area_h%
+END FUNCTION
+
+FUNCTION ACP_lists_top% ()
+    IF ACP_STATE.sideX% > 0 THEN ACP_lists_top% = ACP_blk_y%(ACP_BLK_HIST) ELSE ACP_lists_top% = ACP_body_top% + ACP_shade_area_h%
+END FUNCTION
+
+' Place idx (0..ACP_HISTORY_MAX-1) of the strip whose area starts at top.
+SUB ACP_strip_rect (top AS INTEGER, idx AS INTEGER, x1 AS INTEGER, y1 AS INTEGER, x2 AS INTEGER, y2 AS INTEGER)
+    DIM bx AS INTEGER, lw AS INTEGER, usableW AS INTEGER
+    bx% = ACP_blk_x%(ACP_BLK_HIST) + ACP_SHADE_GAP
+    IF ACP_inline_labels% THEN lw% = ACP_STATE.sideLabelW%: y1% = top% ELSE y1% = top% + ACP_HISTORY_LABEL_H
+    usableW% = ACP_blk_w% - ACP_SHADE_GAP * 2 - lw%
+    y2% = y1% + ACP_HISTORY_H - 1
+    x1% = bx% + lw% + idx% * usableW% \ ACP_HISTORY_MAX
+    x2% = bx% + lw% + (idx% + 1) * usableW% \ ACP_HISTORY_MAX - 1
+END SUB
+
+' (nx,ny) on the host's strip: the place 1..ACP_HISTORY_MAX, else 0.
+FUNCTION ACP_mine_hit% (nx AS INTEGER, ny AS INTEGER)
+    DIM i AS INTEGER, x1 AS INTEGER, y1 AS INTEGER, x2 AS INTEGER, y2 AS INTEGER
+    IF ACP_mine_area_h% = 0 THEN EXIT FUNCTION
+    FOR i% = 0 TO ACP_HISTORY_MAX - 1
+        ACP_strip_rect ACP_lists_top%, i%, x1%, y1%, x2%, y2%
+        IF nx% >= x1% AND nx% <= x2% AND ny% >= y1% AND ny% <= y2% THEN ACP_mine_hit% = i% + 1: EXIT FUNCTION
+    NEXT i%
 END FUNCTION
 
 ' --------------------------------------------------------------------------
@@ -1205,18 +1255,7 @@ END SUB
 ' ACP_history_patch_rect — Native rect of history slot i (0..ACP_HISTORY_MAX-1).
 ' --------------------------------------------------------------------------
 SUB ACP_history_patch_rect (idx AS INTEGER, x1 AS INTEGER, y1 AS INTEGER, x2 AS INTEGER, y2 AS INTEGER)
-    DIM top     AS INTEGER : top% = ACP_history_top% + ACP_HISTORY_LABEL_H ' (under its label: the quantize and host rows too)
-    DIM bx      AS INTEGER : bx% = ACP_blk_x%(ACP_BLK_HIST)
-    DIM usableW AS INTEGER : usableW% = ACP_blk_w% - ACP_SHADE_GAP * 2
-    DIM pw      AS INTEGER : pw% = usableW% \ ACP_HISTORY_MAX
-    IF pw% < 1 THEN pw% = 1
-    y1% = top% : y2% = top% + ACP_HISTORY_H - 1
-    x1% = bx% + ACP_SHADE_GAP + idx% * pw%
-    IF idx% = ACP_HISTORY_MAX - 1 THEN
-        x2% = bx% + ACP_blk_w% - ACP_SHADE_GAP - 1
-    ELSE
-        x2% = x1% + pw% - 1
-    END IF
+    ACP_strip_rect ACP_history_top%, idx%, x1%, y1%, x2%, y2%
 END SUB
 
 ' --------------------------------------------------------------------------
@@ -1224,9 +1263,17 @@ END SUB
 ' empties as background). Into the current _DEST (imgHandle).
 ' --------------------------------------------------------------------------
 SUB ACP_render_history ()
-    IF ACP_history_area_h% = 0 THEN EXIT SUB
     DIM i  AS INTEGER
     DIM x1 AS INTEGER, y1 AS INTEGER, x2 AS INTEGER, y2 AS INTEGER
+    IF ACP_mine_area_h% > 0 THEN
+        FOR i% = 0 TO ACP_HISTORY_MAX - 1
+            ACP_strip_rect ACP_lists_top%, i%, x1%, y1%, x2%, y2%
+            LINE (x1%, y1%)-(x2%, y2%), ACP_mine(i%), BF
+            LINE (x1%, y1%)-(x2%, y2%), _RGB32(0, 0, 0), B
+            IF ACP_STATE.mineSave% THEN LINE (x1%, y1%)-(x2%, y2%), _RGB32(255, 255, 255), B ' (a place to save in)
+        NEXT i%
+    END IF
+    IF ACP_history_area_h% = 0 THEN EXIT SUB
     FOR i% = 0 TO ACP_HISTORY_MAX - 1
         ACP_history_patch_rect i%, x1%, y1%, x2%, y2%
         IF i% < ACP_STATE.historyCount% THEN

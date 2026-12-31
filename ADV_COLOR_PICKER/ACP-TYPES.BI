@@ -58,6 +58,7 @@ CONST ACP_HISTORY_MAX     = 16                                 ' history slots (
 CONST ACP_HISTORY_H       = 13                                 ' history strip height (native px)
 CONST ACP_HISTORY_LABEL_H = 17                                 ' "COLOR HISTORY" label + ~8px padding below (native px)
 DIM SHARED ACP_history(0 TO ACP_HISTORY_MAX - 1) AS _UNSIGNED LONG
+DIM SHARED ACP_mine(0 TO ACP_HISTORY_MAX - 1) AS _UNSIGNED LONG ' the host's saved colors (mineShow)
 
 ' Sections, in their order under / beside the wheel (ACP_blk_pos)
 CONST ACP_BLK_QUANT  = 0                                          ' the quantize slider row
@@ -139,6 +140,9 @@ TYPE ACP_STATE_OBJ
 
     ' --- Color history strip ---
     historyShow  AS INTEGER     ' TRUE = show the recent-colors strip
+    mineShow     AS INTEGER     ' TRUE = a strip of the host's own colors (ACP_mine) above it
+    mineSave     AS INTEGER     ' TRUE = the next click on that strip is a place to save in (mineHit), not a color to take
+    mineHit      AS INTEGER     ' that click: the place, 1..ACP_HISTORY_MAX (0 = none)
     historyCount AS INTEGER     ' number of valid history entries (0..ACP_HISTORY_MAX)
 
     ' --- A host row under the quantize row (e.g. a "VARIATIONS" disclosure) and
@@ -157,7 +161,11 @@ TYPE ACP_STATE_OBJ
     sideColW AS INTEGER         ' each section column's width (native px)
     ringPct  AS INTEGER         ' the ring's thickness, % of its own (0 = 100; ACP_set_ring_pct)
     hostMarks AS INTEGER        ' TRUE = ACP_render_all leaves the markers out; the host lays them over the scaled-up widget (ACP_draw_markers)
-    sideLabelW AS INTEGER       ' > 0 (host-set): sideways, each shade row's label sits this wide LEFT of its patches, not above
+    sideLabelW AS INTEGER       ' > 0 (host-set): each row's and strip's label sits this wide LEFT of its patches, not above
+    quantTrack AS _UNSIGNED LONG ' the quantize slider's colors (host-set, 0 = the widget's own)
+    quantEdge  AS _UNSIGNED LONG
+    quantFill  AS _UNSIGNED LONG
+    quantThumb AS _UNSIGNED LONG
 END TYPE
 
 DIM SHARED ACP_STATE AS ACP_STATE_OBJ
