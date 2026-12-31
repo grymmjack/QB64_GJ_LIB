@@ -24,6 +24,8 @@ const char* ux_default_sheet() {
     --ux-border: #4a4c55;
     --ux-button: #33353d;
     --ux-button-hover: #40434d;
+    --ux-shade-light: #ffffff00;
+    --ux-shade-dark: #00000000;
     --ux-accent: #e08a2c;
     --ux-accent-fg: #000000;
     --ux-danger: #c04040;
@@ -70,7 +72,7 @@ th { font-weight: bold; }
 /* buttons */
 button, input.submit, input.button, input.reset { display: inline-block; color: var(--ux-fg); background-color: var(--ux-button);
     border: 1px var(--ux-border); border-radius: var(--ux-radius); padding: 1px 8px; min-height: var(--ux-row-height);
-    text-align: center; vertical-align: middle; }
+    text-align: center; vertical-align: middle; decorator: vertical-gradient(var(--ux-shade-light) var(--ux-shade-dark)); }
 button:hover, input.submit:hover, input.button:hover { background-color: var(--ux-button-hover); }
 button:active, button.checked, input.submit:active, input.button:active { background-color: var(--ux-accent); color: var(--ux-accent-fg); }
 button:disabled, button[disabled], input:disabled { color: var(--ux-dim); background-color: var(--ux-button); }

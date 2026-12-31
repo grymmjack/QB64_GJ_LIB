@@ -211,7 +211,8 @@ body { --ux-bg: #f0f0f0; --ux-fg: #202020; --ux-dim: #707070; --ux-field: #fffff
 
 `--ux-bg`, `-fg`, `-dim`, `-field`, `-border`, `-button`, `-button-hover`, `-accent`, `-accent-fg`,
 `-danger`, `-selection`, `-good` / `-fair` / `-poor` (a `<meter>`), `-radius`, `-font`, `-font-size`,
-`-row-height`, `-scrollbar` (its width), `-scroll-thumb`.
+`-row-height`, `-scrollbar` (its width), `-scroll-thumb`, `-shade-light` and `-shade-dark` (over a
+button's fill, top to bottom: `#ffffff30` and `#00000030` round it; both clear by default).
 
 **Mouse over, pressed, focused**: CSS `:hover`, `:active` and `:focus` change the look; `on-mouseover=`
 and the others above run assignments; `hover` tells the program.
