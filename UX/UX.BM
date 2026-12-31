@@ -748,6 +748,18 @@ END SUB
 
 
 ''
+' A program whose forms do not all have the same colors (a toolbar, a dialog) says which look
+' its UX_host_* functions answer for from now on: the answers of each look are kept apart, so
+' going to and fro asks nothing again. 0 = the usual one.
+'
+' @param LONG n the look's number
+'
+SUB UX_host_look (n AS LONG)
+    uxr_host_look n
+END SUB
+
+
+''
 ' Set a variable of the program's own. The default host answers var(--NAME), color names,
 ' host-value="NAME" and names in an expression no control sets from these.
 '

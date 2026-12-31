@@ -397,7 +397,12 @@ v = VAL(UX_let_get$("VOLUME", found%))          ' always current
 
 UX keeps the answers. After a change call `UX_host_forget ""` (variables and colors: forms loaded
 from then on ask again; `UX_restyle` loads the open ones again) or `UX_host_refresh` (the current
-form's `host-value=` controls). A [theme](#themes) is a set of these `UX_let`s.
+form's `host-value=` controls). A program whose forms do not all look alike calls `UX_host_look n`
+before it loads or updates one: the answers of each look are kept apart. A [theme](#themes) is a set of these `UX_let`s.
+
+`--ux-accent` colors every control at once. One kind of control alone: `--ux-button-fg`,
+`--ux-pressed` / `-fg`, `--ux-slider`, `--ux-check` / `-fg`, `--ux-field-fg`, `--ux-list-sel` / `-fg`
+(each follows the general one until it is set).
 
 ## Shipping a program
 

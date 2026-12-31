@@ -28,6 +28,15 @@ const char* ux_default_sheet() {
     --ux-shade-dark: #00000000;
     --ux-accent: #e08a2c;
     --ux-accent-fg: #000000;
+    --ux-button-fg: var(--ux-fg);
+    --ux-pressed: var(--ux-accent);
+    --ux-pressed-fg: var(--ux-accent-fg);
+    --ux-slider: var(--ux-accent);
+    --ux-check: var(--ux-accent);
+    --ux-check-fg: var(--ux-accent-fg);
+    --ux-field-fg: var(--ux-fg);
+    --ux-list-sel: var(--ux-accent);
+    --ux-list-sel-fg: var(--ux-accent-fg);
     --ux-danger: #c04040;
     --ux-selection: #e08a2c66;
     --ux-good: #3cb371;
@@ -70,11 +79,11 @@ td, th { display: table-cell; padding: 1px 4px; }
 th { font-weight: bold; }
 
 /* buttons */
-button, input.submit, input.button, input.reset { display: inline-block; color: var(--ux-fg); background-color: var(--ux-button);
+button, input.submit, input.button, input.reset { display: inline-block; color: var(--ux-button-fg); background-color: var(--ux-button);
     border: 1px var(--ux-border); border-radius: var(--ux-radius); padding: 1px 8px; min-height: var(--ux-row-height);
     text-align: center; vertical-align: middle; decorator: vertical-gradient(var(--ux-shade-light) var(--ux-shade-dark)); }
 button:hover, input.submit:hover, input.button:hover { background-color: var(--ux-button-hover); }
-button:active, button.checked, input.submit:active, input.button:active { background-color: var(--ux-accent); color: var(--ux-accent-fg); }
+button:active, button.checked, input.submit:active, input.button:active { background-color: var(--ux-pressed); color: var(--ux-pressed-fg); }
 button:disabled, button[disabled], input:disabled { color: var(--ux-dim); background-color: var(--ux-button); }
 [disabled] { opacity: 0.45; } /* enable-if false: a row, a checked box, a slider all dim */
 button[disabled], input.submit[disabled], input.button[disabled] { opacity: 1; } /* (a button has its own dim look) */
@@ -83,11 +92,11 @@ button.danger { border-color: var(--ux-danger); }
 
 /* fields */
 input, select, textarea { display: inline-block; vertical-align: middle; }
-input.text, input.password, textarea, select { color: var(--ux-fg); background-color: var(--ux-field); border: 1px var(--ux-border);
+input.text, input.password, textarea, select { color: var(--ux-field-fg); background-color: var(--ux-field); border: 1px var(--ux-border);
     border-radius: var(--ux-radius); padding: 1px 4px; min-height: var(--ux-row-height); width: 160px; }
 input.text:focus, input.password:focus, textarea:focus, select:focus { border-color: var(--ux-accent); }
 input.text:placeholder-shown, input.password:placeholder-shown, textarea:placeholder-shown { color: var(--ux-dim); }
-input.text selection, input.password selection, textarea selection { background-color: var(--ux-selection); color: var(--ux-fg); }
+input.text selection, input.password selection, textarea selection { background-color: var(--ux-selection); color: var(--ux-field-fg); }
 input.text, input.password, textarea { cursor: text; }
 span.ux-spin { display: inline-flex; vertical-align: middle; flex-direction: row; align-items: stretch; width: 6em; }
 span.ux-spin > input.ux-number-field { flex: 1 1 0; width: 1px; min-width: 1em; }
@@ -100,9 +109,9 @@ span.ux-tri > span { display: block; height: 1px; margin: 0 auto; background-col
 button.ux-spin-up span.ux-tri > span:first-child, button.ux-spin-down span.ux-tri > span:last-child { width: 1px; }
 span.ux-tri > span:nth-child(2) { width: 3px; }
 button.ux-spin-up span.ux-tri > span:last-child, button.ux-spin-down span.ux-tri > span:first-child { width: 5px; }
-button.ux-spin-up:active span.ux-tri > span, button.ux-spin-down:active span.ux-tri > span { background-color: var(--ux-accent-fg); }
+button.ux-spin-up:active span.ux-tri > span, button.ux-spin-down:active span.ux-tri > span { background-color: var(--ux-pressed-fg); }
 button.ux-spin-up:hover, button.ux-spin-down:hover { background-color: var(--ux-button-hover); }
-button.ux-spin-up:active, button.ux-spin-down:active { background-color: var(--ux-accent); }
+button.ux-spin-up:active, button.ux-spin-down:active { background-color: var(--ux-pressed); }
 input.ux-number-field:disabled + span.ux-spin-btns { opacity: 0.4; }
 span.ux-color { display: inline-flex; vertical-align: middle; flex-direction: row; align-items: stretch; width: 10em; }
 span.ux-color > button.ux-swatch { flex: 0 0 auto; width: 20px; padding: 0; margin: 0 2px 0 0; border: 1px var(--ux-border); background-color: #000000; }
@@ -113,7 +122,7 @@ div.ux-tree:focus { border-color: var(--ux-accent); }
 div.ux-node { display: block; }
 div.ux-node-row { display: block; white-space: nowrap; padding-top: 1px; padding-bottom: 1px; padding-right: 4px; }
 div.ux-node-row:hover { background-color: var(--ux-button-hover); }
-div.ux-node.ux-sel > div.ux-node-row { background-color: var(--ux-accent); color: var(--ux-accent-fg); }
+div.ux-node.ux-sel > div.ux-node-row { background-color: var(--ux-list-sel); color: var(--ux-list-sel-fg); }
 span.ux-twist { display: inline-block; width: 14px; }
 span.ux-tw-o { display: none; }
 div.ux-node.ux-open > div.ux-node-row span.ux-tw-o { display: inline; }
@@ -128,12 +137,12 @@ table.ux-table th.ux-sortable:hover { background-color: var(--ux-button-hover); 
 table.ux-table th.ux-asc { decorator: text("▲" var(--ux-dim) right center); }
 table.ux-table th.ux-desc { decorator: text("▼" var(--ux-dim) right center); }
 table.ux-table tr.ux-row:hover { background-color: var(--ux-button-hover); }
-table.ux-table tr.ux-row.ux-sel { background-color: var(--ux-accent); color: var(--ux-accent-fg); }
+table.ux-table tr.ux-row.ux-sel { background-color: var(--ux-list-sel); color: var(--ux-list-sel-fg); }
 div.ux-list { display: block; overflow-y: auto; min-width: 8em; background-color: var(--ux-field); border: 1px var(--ux-border); tab-index: auto; }
 div.ux-list:focus { border-color: var(--ux-accent); }
 div.ux-list > div.ux-opt { display: block; padding: 1px 4px; white-space: nowrap; }
 div.ux-list > div.ux-opt:hover { background-color: var(--ux-button-hover); }
-div.ux-list > div.ux-opt.ux-sel { background-color: var(--ux-accent); color: var(--ux-accent-fg); }
+div.ux-list > div.ux-opt.ux-sel { background-color: var(--ux-list-sel); color: var(--ux-list-sel-fg); }
 div.ux-list > div.ux-opt.ux-disabled { color: var(--ux-dim); }
 div.ux-list > div.ux-optgroup { display: block; padding: 1px 4px; color: var(--ux-dim); }
 /* BROWSER: a path bar, places, the files (a LIST: list / details / thumbs) */
@@ -158,8 +167,8 @@ div.ux-list > div.ux-opt.ux-br-item { display: flex; flex-direction: row; }
 span.ux-br-icon { flex: 0 0 auto; width: 1.3em; display: flex; align-items: center; }
 span.ux-br-mark { display: block; width: 0.5em; height: 0.65em; border: 1px var(--ux-dim); }
 div.ux-br-dir span.ux-br-mark { width: 0.6em; height: 0.5em; border: 0px; background-color: var(--ux-accent); }
-div.ux-sel span.ux-br-mark { border-color: var(--ux-accent-fg); }
-div.ux-sel.ux-br-dir span.ux-br-mark { background-color: var(--ux-accent-fg); }
+div.ux-sel span.ux-br-mark { border-color: var(--ux-list-sel-fg); }
+div.ux-sel.ux-br-dir span.ux-br-mark { background-color: var(--ux-list-sel-fg); }
 span.ux-br-name { display: block; flex: 1 1 0; min-width: 3em; overflow: hidden; }
 div.ux-br-head span.ux-br-name { padding-left: 1.3em; }
 span.ux-br-size { flex: 0 0 4.5em; text-align: right; overflow: hidden; }
@@ -219,15 +228,15 @@ textarea { height: 64px; }
 input.checkbox, input.radio { box-sizing: border-box; width: 14px; height: 14px; border: 1px var(--ux-border); background-color: var(--ux-field); margin-right: 4px; }
 input.radio { border-radius: 7px; }
 input.checkbox:hover, input.radio:hover { border-color: var(--ux-accent); }
-input.checkbox:checked { background-color: var(--ux-accent); border-color: var(--ux-accent); }
-input.radio:checked { background-color: var(--ux-accent); border-color: var(--ux-accent); decorator: text("•" var(--ux-accent-fg) center center); } /* a disc with a dot (a thick border made it a square) */
+input.checkbox:checked { background-color: var(--ux-check); border-color: var(--ux-check); }
+input.radio:checked { background-color: var(--ux-check); border-color: var(--ux-check); decorator: text("•" var(--ux-check-fg) center center); } /* a disc with a dot (a thick border made it a square) */
 input.checkbox.ux-switch { width: 32px; height: 16px; decorator: text("■" var(--ux-dim) left center); padding: 0 1px; }
-input.checkbox.ux-switch:checked { background-color: var(--ux-accent); decorator: text("■" var(--ux-accent-fg) right center); }
+input.checkbox.ux-switch:checked { background-color: var(--ux-check); decorator: text("■" var(--ux-check-fg) right center); }
 
 /* range */
 input.range { width: 160px; height: 14px; }
 input.range slidertrack { background-color: var(--ux-field); border: 1px var(--ux-border); }
-input.range sliderbar { width: 8px; background-color: var(--ux-accent); }
+input.range sliderbar { width: 8px; background-color: var(--ux-slider); }
 input.range sliderbar:hover, input.range sliderbar:active { background-color: var(--ux-fg); }
 input.range[orientation=vertical] { width: 14px; height: 160px; }
 input.range[orientation=vertical] sliderbar { width: 100%; height: 8px; }
@@ -238,13 +247,13 @@ select selectvalue { display: block; overflow: hidden; white-space: nowrap; marg
 select selectarrow { width: 14px; decorator: text("▼" var(--ux-dim) center center); }
 select selectbox { background-color: var(--ux-field); border: 1px var(--ux-border); margin-top: 1px; }
 select selectbox option { padding: 1px 4px; }
-select selectbox option:hover, select selectbox option:checked { background-color: var(--ux-accent); color: var(--ux-accent-fg); }
+select selectbox option:hover, select selectbox option:checked { background-color: var(--ux-list-sel); color: var(--ux-list-sel-fg); }
 select selectbox option.ux-optgroup, select selectbox option.ux-optgroup:hover { color: var(--ux-dim); background-color: transparent; font-weight: bold; padding-left: 2px; opacity: 1; }
 select selectbox option.ux-optgroup ~ option { padding-left: 10px; } /* (a group's options sit in from its header) */
 
 /* progress */
 progress { display: inline-block; width: 160px; height: 12px; background-color: var(--ux-field); border: 1px var(--ux-border); }
-progress fill { background-color: var(--ux-accent); }
+progress fill { background-color: var(--ux-slider); }
 progress.ux-meter.ux-good fill { background-color: var(--ux-good); }
 progress.ux-meter.ux-fair fill { background-color: var(--ux-fair); }
 progress.ux-meter.ux-poor fill { background-color: var(--ux-poor); }

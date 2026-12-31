@@ -15,6 +15,16 @@
   --ux-shade-dark: #00000000;
   --ux-accent: #e08a2c;      /* slider fill, checks, focus, selection */
   --ux-accent-fg: #000000;
+  /* single controls: each follows the one above it until it is set */
+  --ux-button-fg: var(--ux-fg);
+  --ux-pressed: var(--ux-accent);
+  --ux-pressed-fg: var(--ux-accent-fg);
+  --ux-slider: var(--ux-accent);
+  --ux-check: var(--ux-accent);
+  --ux-check-fg: var(--ux-accent-fg);
+  --ux-field-fg: var(--ux-fg);
+  --ux-list-sel: var(--ux-accent);
+  --ux-list-sel-fg: var(--ux-accent-fg);
   --ux-danger: #c04040;
   --ux-selection: #e08a2c66;
   --ux-good: #3cb371;         /* a <meter> in its good / fair / poor range */
@@ -42,24 +52,25 @@ label { cursor: default; }
 :focus-visible { outline: 1px solid var(--ux-accent); outline-offset: 1px; }
 
 /* buttons */
-button { font: inherit; color: var(--ux-fg); background: var(--ux-button); border: 1px solid var(--ux-border);
+button { font: inherit; color: var(--ux-button-fg); background: var(--ux-button); border: 1px solid var(--ux-border);
   border-radius: var(--ux-radius); padding: 1px 8px; min-height: var(--ux-row-height); }
 button { background-image: linear-gradient(var(--ux-shade-light), var(--ux-shade-dark)); }
 button:hover:not(:disabled) { background-color: var(--ux-button-hover); }
-button:active:not(:disabled), button.ux-pressed { background: var(--ux-accent); color: var(--ux-accent-fg); }
+button:active:not(:disabled), button.ux-pressed { background: var(--ux-pressed); color: var(--ux-pressed-fg); }
 button:disabled { color: var(--ux-dim); }
 button.primary, button[type=submit] { border-color: var(--ux-accent); }
 button.danger { border-color: var(--ux-danger); }
 
 /* fields */
 input[type=text], input[type=password], input[type=search], input[type=number], input[type=key], textarea, select {
-  font: inherit; color: var(--ux-fg); background: var(--ux-field); border: 1px solid var(--ux-border);
+  font: inherit; color: var(--ux-field-fg); background: var(--ux-field); border: 1px solid var(--ux-border);
   border-radius: var(--ux-radius); padding: 1px 4px; min-height: var(--ux-row-height); }
 input::placeholder, textarea::placeholder { color: var(--ux-dim); }
 input:disabled, textarea:disabled, select:disabled { color: var(--ux-dim); }
 input[type=number] { width: 6em; }
 input[type=key] { width: 8em; text-align: center; caret-color: transparent; }
-input[type=range], input[type=checkbox], input[type=radio], progress { accent-color: var(--ux-accent); }
+input[type=range], progress { accent-color: var(--ux-slider); }
+input[type=checkbox], input[type=radio] { accent-color: var(--ux-check); }
 input[type=color] { width: 40px; height: var(--ux-row-height); padding: 0; border: 1px solid var(--ux-border); background: var(--ux-field); }
 ::selection { background: var(--ux-selection); }
 
@@ -67,8 +78,8 @@ input[type=color] { width: 40px; height: var(--ux-row-height); padding: 0; borde
 input[type=checkbox][switch] { appearance: none; width: 32px; height: 16px; background: var(--ux-field);
   border: 1px solid var(--ux-border); position: relative; vertical-align: middle; margin: 0; }
 input[type=checkbox][switch]::before { content: ""; position: absolute; left: 1px; top: 1px; width: 12px; height: 12px; background: var(--ux-dim); }
-input[type=checkbox][switch]:checked { background: var(--ux-accent); }
-input[type=checkbox][switch]:checked::before { left: 17px; background: var(--ux-accent-fg); }
+input[type=checkbox][switch]:checked { background: var(--ux-check); }
+input[type=checkbox][switch]:checked::before { left: 17px; background: var(--ux-check-fg); }
 
 /* groups */
 fieldset { border: 1px solid var(--ux-border); margin: 6px 0; padding: 4px 8px; }
@@ -80,7 +91,7 @@ details > :not(summary) { margin-left: 12px; }
 /* segmented + radio groups */
 [role=segmented] { display: inline-flex; }
 [role=segmented] > button { margin-left: -1px; }
-[role=segmented] > button.ux-pressed { background: var(--ux-accent); color: var(--ux-accent-fg); }
+[role=segmented] > button.ux-pressed { background: var(--ux-pressed); color: var(--ux-pressed-fg); }
 [role=radiogroup] { display: inline-flex; gap: var(--ux-gap); }
 
 /* tabs: <tabs><tab label="..."> */
@@ -121,7 +132,7 @@ node > node { display: none; }
 node[open] > node { display: block; }
 node[label]::before { content: "\25BA  " attr(label); }
 node[label][open]::before { content: "\25BC  " attr(label); }
-node.ux-sel:not([label]), node.ux-sel[label]::before { background: var(--ux-accent); color: var(--ux-accent-fg); }
+node.ux-sel:not([label]), node.ux-sel[label]::before { background: var(--ux-list-sel); color: var(--ux-list-sel-fg); }
 
 /* BROWSER: the library lists the folder; here, a box saying so */
 browser { display: block; width: 28em; height: 16em; background: var(--ux-field); border: 1px solid var(--ux-border); }

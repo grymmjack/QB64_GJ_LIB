@@ -104,6 +104,7 @@ DECLARE LIBRARY "native/ux_rml"
     SUB uxr_host_answer (BYVAL kind AS LONG, nm AS STRING, v AS STRING, BYVAL found AS LONG)
     SUB uxr_host_asks_clear ()
     SUB uxr_host_forget (nm AS STRING)
+    SUB uxr_host_look (BYVAL n AS LONG)
     SUB uxr_form_reset (BYVAL id AS LONG)
     FUNCTION uxr_events& (BYVAL id AS LONG)
     FUNCTION uxr_event_next& (BYVAL id AS LONG)

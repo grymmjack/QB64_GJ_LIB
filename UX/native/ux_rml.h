@@ -127,6 +127,7 @@ const char* uxr_host_ask_name(int32_t i);
 void uxr_host_answer(int32_t kind, const char* name, const char* value, int32_t found); // a colour as #RRGGBBAA
 void uxr_host_asks_clear(void);
 void uxr_host_forget(const char* name);
+void uxr_host_look(int32_t n);
 
 // events: 1 CHANGE (committed) 2 INPUT (live) 3 CLICK 4 SUBMIT 5 CANCEL 6 FOCUS 7 OPEN 8 CLOSE
 //         9 CANVAS 10 ACTION (any other action=; value = the action) 11 RESET
