@@ -404,6 +404,11 @@ before it loads or updates one: the answers of each look are kept apart. A [them
 `--ux-pressed` / `-fg`, `--ux-slider`, `--ux-check` / `-fg`, `--ux-field-fg`, `--ux-list-sel` / `-fg`
 (each follows the general one until it is set).
 
+A slider has a color for each of its parts, and each may be partly see-through (`rgba(200, 200, 200, 128)`)
+or `transparent`, which leaves that part out: `--ux-slider` (the knob), `--ux-slider-hover`, `--ux-slider-track`,
+`--ux-slider-outline`, `--ux-slider-fill`, `--ux-slider-tick` (its steps), `--ux-slider-mark` (the large tick at
+its default), `--ux-slider-line` (down the knob's middle when it stands on the default).
+
 ## Shipping a program
 
 The library is linked into the executable (about 8 MB). Only the forms are separate files. Ship

@@ -33,6 +33,13 @@ void ux_model_asks(int id, const char* rml);       // before a load: what the ho
 void ux_model_sync(int id);                         // push values the program set
 void ux_model_free(int id);
 
+// what a slider shows in its track (ux_slider.cpp)
+struct SliderState { double lo, hi, value, dflt, every, ticks_from; int fill; bool every_set, has_mark, on_default; }; // fill: 0 none, 1 from the low end, 2 from the default
+bool ux_slider_state(Rml::Element* slider, SliderState& s); // (ux_events.cpp) FALSE: not a slider, no range
+void ux_slider_register();                          // after Rml::Initialise
+void ux_slider_free();                              // after Rml::Shutdown
+int form_id(Rml::Context* ctx);                     // (ux_rml.cpp) the form a context is, 0 = none
+
 // events (ux_events.cpp)
 void ux_events_attach(int id, Rml::ElementDocument* doc); // after a document loads
 void ux_events_detach(int id);                            // before it closes

@@ -32,6 +32,13 @@ const char* ux_default_sheet() {
     --ux-pressed: var(--ux-accent);
     --ux-pressed-fg: var(--ux-accent-fg);
     --ux-slider: var(--ux-accent);
+    --ux-slider-hover: var(--ux-fg);
+    --ux-slider-track: var(--ux-field);
+    --ux-slider-outline: var(--ux-border);
+    --ux-slider-fill: #5a5c66;
+    --ux-slider-tick: var(--ux-dim);
+    --ux-slider-mark: var(--ux-fg);
+    --ux-slider-line: var(--ux-field);
     --ux-check: var(--ux-accent);
     --ux-check-fg: var(--ux-accent-fg);
     --ux-field-fg: var(--ux-fg);
@@ -235,9 +242,10 @@ input.checkbox.ux-switch:checked { background-color: var(--ux-check); decorator:
 
 /* range */
 input.range { width: 160px; height: 14px; }
-input.range slidertrack { background-color: var(--ux-field); border: 1px var(--ux-border); }
-input.range sliderbar { width: 8px; background-color: var(--ux-slider); }
-input.range sliderbar:hover, input.range sliderbar:active { background-color: var(--ux-fg); }
+/* (the outline, the filled part, the steps' ticks, the default's large tick, the line on a knob that stands on it: ux_slider.cpp) */
+input.range slidertrack { background-color: var(--ux-slider-track); decorator: ux-slider(var(--ux-slider-outline) var(--ux-slider-fill) var(--ux-slider-tick) var(--ux-slider-mark)); }
+input.range sliderbar { width: 8px; background-color: var(--ux-slider); decorator: ux-slider-knob(var(--ux-slider-line)); }
+input.range sliderbar:hover, input.range sliderbar:active { background-color: var(--ux-slider-hover); }
 input.range[orientation=vertical] { width: 14px; height: 160px; }
 input.range[orientation=vertical] sliderbar { width: 100%; height: 8px; }
 input.range sliderarrowdec, input.range sliderarrowinc { width: 0px; height: 0px; }
@@ -253,7 +261,7 @@ select selectbox option.ux-optgroup ~ option { padding-left: 10px; } /* (a group
 
 /* progress */
 progress { display: inline-block; width: 160px; height: 12px; background-color: var(--ux-field); border: 1px var(--ux-border); }
-progress fill { background-color: var(--ux-slider); }
+progress fill { background-color: var(--ux-accent); }
 progress.ux-meter.ux-good fill { background-color: var(--ux-good); }
 progress.ux-meter.ux-fair fill { background-color: var(--ux-fair); }
 progress.ux-meter.ux-poor fill { background-color: var(--ux-poor); }

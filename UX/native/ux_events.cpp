@@ -1005,6 +1005,37 @@ static double fit(Rml::Element* e, double v) {
     return std::min(hi, std::max(lo, v));
 }
 
+// a slider's numbers for its picture (ux_slider.cpp): where its default is, how far its ticks are
+// apart, where the filled part starts. Its default is what a middle-click gives: UX_set_default,
+// else the form's first value, else default=.
+bool ux_slider_state(Rml::Element* e, SliderState& s) {
+    auto* c = dynamic_cast<Rml::ElementFormControl*>(e);
+    if (!c || lower(attr(e, "type")) != "range") return false;
+    s.lo = num_attr(e, "min", 0); s.hi = num_attr(e, "max", 100);
+    if (s.lo > s.hi) std::swap(s.lo, s.hi);
+    if (!(s.hi > s.lo)) return false;
+    s.value = std::clamp(strtod(c->GetValue().c_str(), nullptr), s.lo, s.hi);
+    std::string b = binding(e), d;
+    bool found = false;
+    if (!b.empty()) d = ux_model_default_text(form_id(e->GetContext()), b, &found);
+    if (!found && e->HasAttribute("default")) { d = attr(e, "default"); found = true; }
+    double st = num_attr(e, "step", 1);
+    if (st <= 0) st = 1;
+    s.dflt = found ? fit(e, strtod(d.c_str(), nullptr)) : std::clamp(0.0, s.lo, s.hi);
+    s.has_mark = found && lower(attr(e, "mark")) != "none";
+    s.on_default = found && std::fabs(s.value - s.dflt) < std::min(st / 2, (s.hi - s.lo) / 2);
+    std::string t = lower(attr(e, "ticks"));
+    s.every_set = false; s.every = st; s.ticks_from = s.lo;
+    if (t == "none") s.every = 0;
+    else if (!t.empty() && t != "auto") {
+        double n = strtod(t.c_str(), nullptr);
+        if (n > 0) { s.every = n; s.every_set = true; s.ticks_from = 0; } // (10 = at 10, 20, 30 ...)
+    }
+    std::string f = lower(attr(e, "fill"));
+    s.fill = f == "none" ? 0 : f == "left" ? 1 : f == "default" ? 2 : (s.lo < 0 && s.hi > 0) ? 2 : 1;
+    return true;
+}
+
 // the control's label: a <label> before it in its row, else its name
 static std::string label_of(Rml::Element* e) {
     for (Rml::Element* s = e->GetPreviousSibling(); s; s = s->GetPreviousSibling())

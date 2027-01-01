@@ -574,6 +574,10 @@ int ctx_serial = 0;
 float ui_scale = 1.f;
 
 Form* form(int id) { return id >= 1 && id <= (int)forms.size() ? forms[id - 1].get() : nullptr; }
+int form_id(Rml::Context* ctx) {
+    for (size_t i = 0; i < forms.size(); i++) if (forms[i] && forms[i]->ctx == ctx) return (int)i + 1;
+    return 0;
+}
 Rml::Context* form_context(int id) { Form* f = form(id); return f ? f->ctx : nullptr; }
 
 // QB64 _KEYHIT -> RmlUi key
@@ -614,6 +618,7 @@ int32_t uxr_init(void) {
     Rml::SetRenderInterface(R); Rml::SetSystemInterface(S); Rml::SetFontEngineInterface(F);
     if (!Rml::Initialise()) { last_error = "RmlUi did not start"; return 0; }
     ux_register_functions();
+    ux_slider_register();
     ready = true; return 1;
 }
 void uxr_shutdown(void) {
@@ -622,6 +627,7 @@ void uxr_shutdown(void) {
     for (auto& f : forms) if (f && f->ctx) Rml::RemoveContext(f->ctx->GetName());
     forms.clear();
     Rml::Shutdown();
+    ux_slider_free();
     delete F; delete S; delete R; F = nullptr; S = nullptr; R = nullptr; ready = false;
 }
 const char* uxr_version(void) { return "UX 0.1 / RmlUi 6.3"; }

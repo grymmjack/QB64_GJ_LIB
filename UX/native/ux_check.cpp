@@ -222,7 +222,7 @@ struct Checker {
                 {"readonly", "show the text with value-if=, or disabled"}, {"required", "check the value in the program"},
                 {"pattern", "check the value in the program"}, {"accesskey", "read the key in the program"},
                 {"hotkey", "read the key in the program"}, {"autofocus", "UX_focus% after loading"},
-                {"default", "RESET goes back to value="}, {"tabindex", "CSS tab-index: none keeps Tab off it"}, {"draggable", "a <canvas>'s CANVAS events"}, {"list", "a <select>"}};
+                {"tabindex", "CSS tab-index: none keeps Tab off it"}, {"draggable", "a <canvas>'s CANVAS events"}, {"list", "a <select>"}};
             for (size_t a = 0; a < la.size();) { // (names only: a quoted value is stepped over)
                 if (la[a] == '"' || la[a] == '\'') { size_t q = la.find(la[a], a + 1); if (q == std::string::npos) break; a = q + 1; continue; }
                 if (!std::isalpha((unsigned char)la[a])) { a++; continue; }

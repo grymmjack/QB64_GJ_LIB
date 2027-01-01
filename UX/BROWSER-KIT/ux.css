@@ -19,7 +19,14 @@
   --ux-button-fg: var(--ux-fg);
   --ux-pressed: var(--ux-accent);
   --ux-pressed-fg: var(--ux-accent-fg);
-  --ux-slider: var(--ux-accent);
+  --ux-slider: var(--ux-accent);   /* a slider's knob (the browser draws no ticks: UX does) */
+  --ux-slider-hover: var(--ux-fg);
+  --ux-slider-track: var(--ux-field);
+  --ux-slider-outline: var(--ux-border);
+  --ux-slider-fill: #5a5c66;
+  --ux-slider-tick: var(--ux-dim);
+  --ux-slider-mark: var(--ux-fg);
+  --ux-slider-line: var(--ux-field);
   --ux-check: var(--ux-accent);
   --ux-check-fg: var(--ux-accent-fg);
   --ux-field-fg: var(--ux-fg);
@@ -69,7 +76,8 @@ input::placeholder, textarea::placeholder { color: var(--ux-dim); }
 input:disabled, textarea:disabled, select:disabled { color: var(--ux-dim); }
 input[type=number] { width: 6em; }
 input[type=key] { width: 8em; text-align: center; caret-color: transparent; }
-input[type=range], progress { accent-color: var(--ux-slider); }
+input[type=range] { accent-color: var(--ux-slider); }
+progress { accent-color: var(--ux-accent); }
 input[type=checkbox], input[type=radio] { accent-color: var(--ux-check); }
 input[type=color] { width: 40px; height: var(--ux-row-height); padding: 0; border: 1px solid var(--ux-border); background: var(--ux-field); }
 ::selection { background: var(--ux-selection); }
