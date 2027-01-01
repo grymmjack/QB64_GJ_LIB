@@ -169,6 +169,7 @@ TYPE UX_FORM_OBJ
     src AS STRING     ' what it was loaded from (UX_restyle loads it again): a file, or the HTML
     dir AS STRING     ' (HTML) the folder its files are in
     isText AS INTEGER ' src is the HTML itself
+    put AS STRING     ' what UX_html% put in since then, so UX_restyle keeps it (each: two lengths, sel, html)
 END TYPE
 
 DIM SHARED UX_LAST_ERROR AS STRING

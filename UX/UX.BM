@@ -414,17 +414,18 @@ END FUNCTION
 
 
 ''
-' Every open form loaded again from where it came, its values kept: after a theme, or after
-' the program's variables changed (UX_let + UX_host_forget). An open window or list closes.
+' Every open form loaded again from where it came, its values and what UX_html% put into it
+' kept: after a theme, or after the program's variables changed (UX_let + UX_host_forget). An open window or list closes.
 '
 SUB UX_restyle
-    DIM f AS LONG, keep AS LONG, v AS STRING, ok AS INTEGER
+    DIM f AS LONG, keep AS LONG, v AS STRING, ok AS INTEGER, h AS STRING
     keep = UX_CUR
     FOR f = 1 TO UBOUND(UX_FORMS)
         IF UX_FORMS(f).id <> 0 _ANDALSO LEN(UX_FORMS(f).src) > 0 THEN
             UX_CUR = f
-            v = UX_values$
+            v = UX_values$: h = UX_FORMS(f).put
             ok = UX_load_into%(f, UX_FORMS(f).src, UX_FORMS(f).dir, UX_FORMS(f).isText)
+            IF ok THEN UX_html_again h
             ' drawn once first: a form under a still mouse runs its on-mouseover= then, and the
             ' values put back after it are the ones it had
             IF ok THEN ok = UX_draw%: UX_set_values v
@@ -665,7 +666,7 @@ FUNCTION UX_load_into% (f AS LONG, src$, dir$, isText AS INTEGER)
     END IF
     uxr_host_asks_clear
     IF ok = 0 THEN UX_LAST_ERROR = uxr_last_error$: EXIT FUNCTION
-    UX_FORMS(f).src = src$: UX_FORMS(f).dir = dir$: UX_FORMS(f).isText = isText
+    UX_FORMS(f).src = src$: UX_FORMS(f).dir = dir$: UX_FORMS(f).isText = isText: UX_FORMS(f).put = ""
     UX_host_read_values f
     UX_load_into% = -1
 END FUNCTION
@@ -1190,8 +1191,33 @@ END FUNCTION
 ' @return INTEGER TRUE when there is such an element
 '
 FUNCTION UX_html% (sel$, html$)
-    IF UX_alive% THEN UX_html% = uxr_form_html&(UX_FORMS(UX_CUR).id, sel$ + CHR$(0), html$ + CHR$(0)) <> 0
+    DIM p AS LONG, n AS LONG, e AS LONG
+    IF UX_alive% = 0 THEN EXIT FUNCTION
+    IF uxr_form_html&(UX_FORMS(UX_CUR).id, sel$ + CHR$(0), html$ + CHR$(0)) = 0 THEN EXIT FUNCTION
+    UX_html% = -1
+    ' remembered for UX_restyle, in the order it came; the same element's last content goes
+    p = 1
+    DO WHILE p < LEN(UX_FORMS(UX_CUR).put)
+        n = CVL(MID$(UX_FORMS(UX_CUR).put, p, 4)): e = p + 8 + n + CVL(MID$(UX_FORMS(UX_CUR).put, p + 4, 4))
+        IF MID$(UX_FORMS(UX_CUR).put, p + 8, n) = sel$ THEN UX_FORMS(UX_CUR).put = LEFT$(UX_FORMS(UX_CUR).put, p - 1) + MID$(UX_FORMS(UX_CUR).put, e): EXIT DO
+        p = e
+    LOOP
+    UX_FORMS(UX_CUR).put = UX_FORMS(UX_CUR).put + MKL$(LEN(sel$)) + MKL$(LEN(html$)) + sel$ + html$
 END FUNCTION
+
+
+''
+' What UX_html% had put into the current form, put into it again (UX_restyle).
+'
+SUB UX_html_again (put$)
+    DIM p AS LONG, n AS LONG, m AS LONG, ok AS INTEGER
+    p = 1
+    DO WHILE p < LEN(put$)
+        n = CVL(MID$(put$, p, 4)): m = CVL(MID$(put$, p + 4, 4))
+        ok = UX_html%(MID$(put$, p + 8, n), MID$(put$, p + 8 + n, m))
+        p = p + 8 + n + m
+    LOOP
+END SUB
 
 
 ''
