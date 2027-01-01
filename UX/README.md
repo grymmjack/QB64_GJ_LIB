@@ -359,7 +359,7 @@ out the mouse, `UX_drop_hit%(mx, my)` tells whether it is on that list. The sand
 |---|---|
 | `UX_box&(sel$, what&)` | Where an element is: 0 x, 1 y, 2 width, 3 height, 4 visible. |
 | `UX_attr$(sel$, name$)`, `UX_text$(sel$)`, `UX_form_id$` | An attribute, the markup inside, the form's id. `sel$` is an id or a CSS selector. |
-| `UX_html%(sel$, html$)`, `UX_html_text$(t$)` | What is inside an element, new: a list that changes while the form is open. Clicks, `status=` and classes work as in the form; fields with a `name=` belong in the form itself. `UX_html_text$` makes text safe for it. |
+| `UX_html%(sel$, html$)`, `UX_html_text$(t$)` | What is inside an element, new: a list that changes while the form is open. Clicks, `status=` and classes work as in the form; fields with a `name=` belong in the form itself. It stays when the theme changes. `UX_html_text$` makes text safe for it. |
 | `UX_tree$`, `UX_el_at&`, `UX_el_props$`, `UX_el_set%`, `UX_el_rml$` | Every element with its box and styles, and setting one live. |
 | `UX-INSPECT.BI` / `.BM` | A ready inspector on top of those: `UXI_open form`, `UXI_tick` each frame. The sandbox uses it. |
 

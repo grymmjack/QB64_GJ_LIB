@@ -34,6 +34,14 @@ UX_setn "SPEED", 55
 k = UX_draw%
 check "UX_setn SPEED 55 -> {SPEED * 2} = 110", uxr_form_rml$(UX_FORMS(f).id, "o" + CHR$(0)) = "110", uxr_form_rml$(UX_FORMS(f).id, "o" + CHR$(0))
 
+' another look: the values and what UX_html% put in stay
+k = UX_html%("o", "<b id=in1>ONE</b>"): k = UX_html%("o", "<b id=in2>TWO</b>"): k = UX_html%("in2", "<i id=in3>THREE</i>")
+UX_restyle: k = UX_draw%
+check "UX_restyle keeps UX_html%'s content", uxr_form_rml$(UX_FORMS(f).id, "in3" + CHR$(0)) = "THREE", uxr_form_rml$(UX_FORMS(f).id, "o" + CHR$(0))
+check "... the last one only", uxr_form_rml$(UX_FORMS(f).id, "in1" + CHR$(0)) = "", uxr_form_rml$(UX_FORMS(f).id, "in1" + CHR$(0))
+check "... and the values", UX_num#("SPEED") = 55, UX_get$("SPEED")
+DO WHILE UX_poll%: LOOP
+
 click "wr"
 check "click the checkbox -> UX_poll% CHANGE WRAP -1", polled$ = "CHANGE WRAP -1", ""
 check "UX_changed$ = WRAP", UX_changed$ = "WRAP", ""
