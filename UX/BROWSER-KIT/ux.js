@@ -250,7 +250,7 @@
   const SKIP_ATTR = ["show-if", "enable-if", "checked-if", "value-if", "on-click", "on-change", "style"];
   function findTemplates() {
     const w = document.createTreeWalker(form, NodeFilter.SHOW_TEXT);
-    for (let n = w.nextNode(); n; n = w.nextNode()) if (/\{[^}]+\}/.test(n.nodeValue)) textTpl.push({ node: n, src: n.nodeValue });
+    for (let n = w.nextNode(); n; n = w.nextNode()) if (!/^(STYLE|SCRIPT)$/.test(n.parentNode.nodeName) && /\{[^}]+\}/.test(n.nodeValue)) textTpl.push({ node: n, src: n.nodeValue });
     for (const el of form.querySelectorAll("*"))
       for (const a of Array.from(el.attributes))
         if (!SKIP_ATTR.includes(a.name) && /\{[^}]+\}/.test(a.value)) attrTpl.push({ el, name: a.name, src: a.value });
