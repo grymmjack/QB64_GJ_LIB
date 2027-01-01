@@ -57,11 +57,14 @@ In a browser, `BROWSER-KIT/ux.js` makes these work too.
 | `show-if` `enable-if` `value-if` `checked-if` | Follow an [expression](#6-expressions). |
 | `on-click` `on-dblclick` `on-change` `on-mouseover` `on-mouseout` `on-mousedown` `on-mouseup` `on-focus` `on-blur` | BASIC assignments. |
 | `hover` | HOVER events for the program: `ENTER`, `LEAVE`. |
+| `reorder` | Its items are dragged by their `class="ux-grip"`: ORDER events. |
 | `action` | `submit` `cancel` `reset` `close`, or a word for the program. |
 | `menu` `contextmenu` | Open a `<menu id>`. |
 | `status` `sound` `host-value` | Go to [the host](../README.md#answering-for-the-program-the-host). |
 | `random="off"` | Left alone by `UX_random_values$`; on a row, everything in it. |
 | `random-min` `random-max` | `UX_random_values$` keeps a slider's / number box's value in them (clamped in); `min` / `max` still bound typing. |
+| `default` | What a reset, a double-click or a middle-click (`UX_value_keys`) gives; without it the first value does. |
+| `ticks` `mark` `fill` | A slider's ticks (`none`, or one every N), its large tick at the default (`none`), its filled part (`left` `default` `none`). |
 | `orient="vertical"` | An upright slider, `min` at the top. |
 | `{expression}` in any attribute or in `style=` | Follows the values. |
 | `data-x-...` | Yours: `UX_attr$` reads it. Other `data-` names belong to RmlUi. |

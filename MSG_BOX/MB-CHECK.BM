@@ -1,0 +1,192 @@
+$INCLUDEONCE
+
+' ============================================================================
+' MB-CHECK.BM — what may be typed into an input box
+'
+' Set MB_RULE before MB_input_box$ (or between MB_init and MB_modal_loop): a line under the field
+' then says what is wrong while it is typed, OK waits until it is right, and the box returns the
+' tidied value (a sum worked out: "16+4" -> "20"). The rules, one line:
+'
+'   INT lo hi [unit]    a whole number, or a sum: 16+4, (320-16)/2, -8
+'   NUM lo hi [unit]    the same with decimals
+'   SIZE lo hi [unit]   two whole numbers: 320x200, 320 200, 2*160x200 (hi: 400,2000 = each its own)
+'   NAME what           some text ("IT NEEDS A " + what)
+'   NAME what@DIR*.EXT  the same, for a file of that name: one that is there is replaced, and said so
+'   NAME what!DIR*.EXT|OLD   one that is there is not right, but for OLD, its name now
+'
+' A "?" before it: empty is right too. (No rule: anything is, and nothing is said.)
+'
+' (c) 2026 grymmjack — MIT License
+' ============================================================================
+
+''
+' A sum worked out: + - * / ( ) and numbers with a decimal point.
+'
+' @param STRING t$ what was typed
+' @param DOUBLE v# (returned) its value; as it was when it is none
+' @return INTEGER 1 = right, 0 = not a sum at all, -1 = not finished yet (or a division by zero)
+'
+FUNCTION GJ_sum% (t$, v#)
+    DIM at AS LONG, bad AS LONG, r AS DOUBLE
+    IF LEN(_TRIM$(t$)) = 0 THEN EXIT FUNCTION
+    at = 1
+    r = GJ_sum_part#(t$, at, bad, 0)
+    IF bad = 0 THEN IF LEN(_TRIM$(MID$(t$, at))) THEN bad = 1
+    IF bad = 1 THEN EXIT FUNCTION
+    IF bad = 2 THEN GJ_sum% = -1: EXIT FUNCTION
+    v# = r: GJ_sum% = 1
+END FUNCTION
+
+' From t$'s character at on: level 0 a + b - c, 1 a * b / c, 2 one number, -number or ( ).
+' bad: 1 = something that is no sum, 2 = it ends too soon.
+FUNCTION GJ_sum_part# (t$, at AS LONG, bad AS LONG, level AS LONG)
+    DIM r AS DOUBLE, b AS DOUBLE, c AS STRING, i AS LONG, dots AS LONG
+    IF level < 2 THEN
+        r = GJ_sum_part#(t$, at, bad, level + 1)
+        DO WHILE bad = 0
+            DO WHILE MID$(t$, at, 1) = " ": at = at + 1: LOOP
+            c = MID$(t$, at, 1)
+            IF LEN(c) = 0 THEN EXIT DO
+            IF INSTR(_IIF(level = 0, "+-", "*/"), c) = 0 THEN EXIT DO
+            at = at + 1
+            b = GJ_sum_part#(t$, at, bad, level + 1)
+            IF bad THEN EXIT DO
+            SELECT CASE c
+                CASE "+": r = r + b
+                CASE "-": r = r - b
+                CASE "*": r = r * b
+                CASE "/": IF b = 0 THEN bad = 2 ELSE r = r / b
+            END SELECT
+            IF ABS(r) > 1E+15 THEN bad = 1
+        LOOP
+        GJ_sum_part# = r: EXIT FUNCTION
+    END IF
+    DO WHILE MID$(t$, at, 1) = " ": at = at + 1: LOOP
+    c = MID$(t$, at, 1)
+    SELECT CASE c
+        CASE "": bad = 2
+        CASE "-", "+"
+            at = at + 1: r = GJ_sum_part#(t$, at, bad, 2)
+            IF c = "-" THEN r = -r
+        CASE "("
+            at = at + 1: r = GJ_sum_part#(t$, at, bad, 0)
+            DO WHILE MID$(t$, at, 1) = " ": at = at + 1: LOOP
+            IF bad = 0 THEN IF MID$(t$, at, 1) = ")" THEN at = at + 1 ELSE bad = _IIF(at > LEN(t$), 2, 1)
+        CASE ELSE
+            i = at
+            DO WHILE i <= LEN(t$)
+                c = MID$(t$, i, 1)
+                IF c = "." THEN dots = dots + 1 ELSE IF c < "0" _ORELSE c > "9" THEN EXIT DO
+                i = i + 1
+            LOOP
+            IF i = at _ORELSE dots > 1 _ORELSE i - at > 15 THEN
+                bad = 1
+            ELSEIF i - at = dots THEN ' (only a point)
+                bad = _IIF(i > LEN(t$), 2, 1)
+            ELSE
+                r = VAL(MID$(t$, at, i - at)): at = i
+            END IF
+    END SELECT
+    GJ_sum_part# = r
+END FUNCTION
+
+''
+' The number in t$ for a field typed in: a sum worked out, else what VAL makes of it ("16+" = 16).
+'
+FUNCTION GJ_val# (t$)
+    DIM v AS DOUBLE
+    IF GJ_sum%(t$, v) <> 1 THEN v = VAL(t$)
+    GJ_val# = v
+END FUNCTION
+
+FUNCTION GJ_num$ (v AS DOUBLE) ' "0.5", never ".5" or "1E-02"; four decimals at most
+    DIM t AS STRING, n AS _INTEGER64, f AS STRING
+    n = INT(ABS(v) * 10000 + .5)
+    t = _TOSTR$(n \ 10000): f = RIGHT$("0000" + _TOSTR$(n MOD 10000), 4)
+    DO WHILE RIGHT$(f, 1) = "0": f = LEFT$(f, LEN(f) - 1): LOOP
+    IF LEN(f) THEN t = t + "." + f
+    IF v < 0 _ANDALSO n > 0 THEN t = "-" + t
+    GJ_num$ = t
+END FUNCTION
+
+''
+' Is t$ right for the rule?
+'
+' @param STRING rule$ see the top of this file
+' @param STRING t$ what is typed
+' @param STRING say$ (returned) what to say about it, right or wrong
+' @param STRING out$ (returned) the value to use
+' @return INTEGER TRUE = right
+'
+FUNCTION MB_check% (rule$, t$, say$, out$)
+    DIM r AS STRING, kind AS STRING, p AS LONG, lo AS DOUBLE, hi AS DOUBLE, hi2 AS DOUBLE, v AS DOUBLE, k AS INTEGER, rng AS STRING, unit AS STRING, w AS STRING, a AS STRING, b AS STRING, one AS STRING
+    say$ = "": out$ = t$
+    r = rule$: IF LEFT$(r, 1) = "?" THEN r = MID$(r, 2)
+    IF LEN(r) = 0 THEN MB_check% = _TRUE: EXIT FUNCTION
+    p = INSTR(r + " ", " "): kind = LEFT$(r, p - 1): r = MID$(r, p + 1)
+    IF kind = "NAME" THEN
+        p = INSTR(r, "@"): k = 1: IF p = 0 THEN p = INSTR(r, "!"): k = 2 ' (1 replaces, 2 may not)
+        IF p = 0 THEN p = LEN(r) + 1
+        unit = LEFT$(r, p - 1): r = MID$(r, p + 1)
+        p = INSTR(r + "|", "|"): a = MID$(r, p + 1): r = LEFT$(r, p - 1)
+        out$ = _TRIM$(t$)
+        IF LEN(out$) = 0 THEN
+            IF LEFT$(rule$, 1) = "?" THEN MB_check% = _TRUE ELSE say$ = "IT NEEDS A " + unit
+            EXIT FUNCTION
+        END IF
+        p = INSTR(r, "*")
+        IF p THEN
+            IF _FILEEXISTS(LEFT$(r, p - 1) + out$ + MID$(r, p + 1)) THEN
+                IF k = 1 THEN
+                    say$ = "THERE IS ONE WITH THIS NAME: OK REPLACES IT"
+                ELSEIF UCASE$(out$) <> UCASE$(a) THEN
+                    say$ = "THERE IS ONE WITH THIS NAME": EXIT FUNCTION
+                END IF
+            END IF
+        END IF
+        MB_check% = _TRUE: EXIT FUNCTION
+    END IF
+    p = INSTR(r + " ", " "): lo = VAL(LEFT$(r, p - 1)): r = MID$(r, p + 1)
+    p = INSTR(r + " ", " "): a = LEFT$(r, p - 1): unit = MID$(r, p + 1): hi = VAL(a)
+    IF INSTR(a, ",") THEN hi2 = VAL(MID$(a, INSTR(a, ",") + 1))
+    IF LEN(unit) THEN unit = " " + unit
+    rng = GJ_num$(lo) + " TO " + GJ_num$(hi) + unit
+    w = _TRIM$(t$)
+    IF LEN(w) = 0 THEN
+        IF LEFT$(rule$, 1) = "?" THEN MB_check% = _TRUE: out$ = ""
+        say$ = rng: EXIT FUNCTION
+    END IF
+    IF kind = "SIZE" THEN
+        p = INSTR(UCASE$(w), "X")
+        IF p = 0 THEN p = INSTR(w, ","): IF p = 0 THEN p = INSTR(w, " ")
+        IF p < 2 THEN say$ = "WIDTH X HEIGHT, LIKE 320X200": EXIT FUNCTION
+        a = LEFT$(w, p - 1): b = MID$(w, p + 1): one = "INT " + GJ_num$(lo) + " " + GJ_num$(hi) + unit
+        IF MB_check%(one, a, say$, a) = 0 THEN EXIT FUNCTION
+        IF LEN(_TRIM$(b)) = 0 THEN say$ = "AND THE HEIGHT?": EXIT FUNCTION
+        IF hi2 THEN one = "INT " + GJ_num$(lo) + " " + GJ_num$(hi2) + unit
+        IF MB_check%(one, b, say$, b) = 0 THEN EXIT FUNCTION
+        out$ = a + "x" + b: say$ = a + " X " + b + unit: MB_check% = _TRUE
+        EXIT FUNCTION
+    END IF
+    k = GJ_sum%(w, v)
+    IF k = 0 THEN say$ = "A NUMBER, OR A SUM LIKE 16+4": EXIT FUNCTION
+    IF k < 0 THEN say$ = _IIF(LEN(w) = 1 _ANDALSO lo < 0, rng, "THAT SUM IS NOT FINISHED"): EXIT FUNCTION
+    IF kind = "INT" THEN v = SGN(v) * INT(ABS(v) + .5)
+    IF v < lo _ORELSE v > hi THEN say$ = rng: EXIT FUNCTION
+    out$ = GJ_num$(v): MB_check% = _TRUE
+    say$ = _IIF(out$ = w, rng, "= " + out$ + unit)
+END FUNCTION
+
+' The rule asked about what is in the field now: MB_OKAY, MB_SAY, MB_OUT.
+SUB MB_check_now
+    IF LEN(MB_RULE) = 0 _ORELSE MB_STATE.tiInputId < 1 THEN MB_OKAY = _TRUE: MB_SAY = "": EXIT SUB
+    MB_OKAY = MB_check%(MB_RULE, TI_get_text$(MB_STATE.tiInputId), MB_SAY, MB_OUT)
+END SUB
+
+''
+' What the input box returns after its loop: "" when cancelled.
+FUNCTION MB_input_result$
+    IF MB_STATE.result <> MB_RESULT_1 _ORELSE MB_STATE.tiInputId < 1 THEN EXIT FUNCTION
+    MB_check_now
+    IF LEN(MB_RULE) THEN MB_input_result$ = MB_OUT ELSE MB_input_result$ = TI_get_text$(MB_STATE.tiInputId)
+END FUNCTION

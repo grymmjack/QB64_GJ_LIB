@@ -116,6 +116,7 @@ SUB MB_INPUT_mouse
 
         ' Button click
         IF MB_STATE.hoverButton >= 0 THEN
+            IF MB_STATE.hoverButton = MB_RESULT_1 _ANDALSO MB_OKAY = 0 THEN EXIT SUB
             MB_STATE.focusedButton = MB_STATE.hoverButton
             MB_STATE.result        = MB_STATE.hoverButton
             MB_STATE.done          = -1
@@ -155,10 +156,12 @@ SUB MB_INPUT_keyboard (k AS LONG)
     IF MB_STATE.mode = MB_MODE_INPUT AND MB_STATE.tiInputId > 0 AND TI_focusedId > 0 THEN
         DIM consumed AS INTEGER
         consumed = TI_process_key%(k)
+        MB_check_now
 
         ' Check TI callback flags
         IF TI_inputs(MB_STATE.tiInputId).submitted THEN
-            ' Enter in text field = confirm (first button)
+            ' Enter in text field = confirm (first button), when it is right
+            IF MB_OKAY = 0 THEN TI_inputs(MB_STATE.tiInputId).submitted = 0: MB_STATE.dirty = -1: EXIT SUB
             MB_STATE.result = MB_RESULT_1
             MB_STATE.done   = -1
             EXIT SUB
@@ -201,7 +204,7 @@ SUB MB_INPUT_keyboard (k AS LONG)
 
         CASE 13    ' Enter
             ' Activate focused button
-            IF MB_STATE.focusedButton >= 0 AND MB_STATE.focusedButton < MB_STATE.buttonCount THEN
+            IF MB_STATE.focusedButton >= 0 AND MB_STATE.focusedButton < MB_STATE.buttonCount AND (MB_OKAY OR MB_STATE.focusedButton <> MB_RESULT_1) THEN
                 MB_STATE.result = MB_STATE.focusedButton
                 MB_STATE.done   = -1
             END IF
@@ -231,7 +234,7 @@ SUB MB_INPUT_keyboard (k AS LONG)
         CASE 32    ' Space
             ' Activate focused button (like Enter)
             IF TI_focusedId = 0 THEN
-                IF MB_STATE.focusedButton >= 0 AND MB_STATE.focusedButton < MB_STATE.buttonCount THEN
+                IF MB_STATE.focusedButton >= 0 AND MB_STATE.focusedButton < MB_STATE.buttonCount AND (MB_OKAY OR MB_STATE.focusedButton <> MB_RESULT_1) THEN
                     MB_STATE.result = MB_STATE.focusedButton
                     MB_STATE.done   = -1
                 END IF

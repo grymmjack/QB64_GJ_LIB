@@ -79,6 +79,22 @@ DO: l = uxr_log$: IF LEN(l) = 0 THEN EXIT DO
     PRINT "LOG: "; l
 LOOP
 PRINT: IF fails THEN PRINT fails; "FAILED" ELSE PRINT "ALL PASSED"
+' -- a slider with a fine step: a value the program sets stays that number (the slider counts in single precision)
+uxr_form_free id
+id = uxr_form_new(320, 240)
+rml = "<rml><head><style>body { font-family: QB64 16; font-size: 16px; display: block; } input.range { width: 100px; height: 12px; }</style></head><body data-model='ux'>" + _
+      "<input id='cl' type='range' min='-60' max='120' step='0.05' data-value='clock' value='3'/></body></rml>"
+IF uxr_form_load_rml(id, rml + CHR$(0), "steps.rml" + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+frames 2
+ch = uxr_value_changed$(id): l = ""
+FOR i = -60 TO 98
+    uxr_value_set_num id, "clock" + CHR$(0), i / 10
+    frames 2
+    ch = uxr_value_changed$(id)
+    IF LEN(ch) _ORELSE ABS(uxr_value_num(id, "clock" + CHR$(0)) - i / 10) > .0000001# THEN l = l + " " + uxr_value_str$(id, "clock" + CHR$(0))
+NEXT
+check "min -60 step .05: -6 to 9.8 set in tenths come back as they were, no change told", l = "", l
+
 SYSTEM fails
 
 uxTestErr:

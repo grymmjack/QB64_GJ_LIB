@@ -459,6 +459,20 @@
       if (m) { e.preventDefault(); openMenu(m, e.pageX + 1, e.pageY + 1); }
     });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenus(); });
+    // reorder="NAME": an item dragged by its .ux-grip: ORDER from to (here it is put there too)
+    for (const box of form.querySelectorAll("[reorder]")) for (const g of box.querySelectorAll(".ux-grip")) {
+      g.style.cursor = "move"; g.style.touchAction = "none";
+      g.addEventListener("pointerdown", (e) => {
+        const item = [...box.children].find((c) => c.contains(g)), from = [...box.children].indexOf(item) + 1;
+        e.preventDefault(); g.setPointerCapture(e.pointerId);
+        g.onpointerup = (u) => {
+          g.onpointerup = null;
+          const rest = [...box.children].filter((c) => c !== item);
+          const to = 1 + rest.filter((c) => { const r = c.getBoundingClientRect(); return u.clientY > r.top + r.height / 2; }).length;
+          if (to !== from) { box.insertBefore(item, rest[to - 1] || null); log("ORDER", box.getAttribute("reorder").toUpperCase(), from + " " + to); }
+        };
+      });
+    }
     // TREE: a click on a node chooses it (a branch: opens / closes too)
     for (const t of form.querySelectorAll("tree")) {
       t.addEventListener("click", (e) => {

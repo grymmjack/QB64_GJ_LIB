@@ -121,6 +121,7 @@ FUNCTION one_page$ (nm AS STRING)
         IF INSTR(ln, "cannot load") OR LEFT$(ln, 5) = "ERROR" OR LEFT$(ln, 7) = "WARNING" THEN r = r + ln + " "
     LOOP
     check nm + ": its pictures load, no error in the log", r = "", r
+    IF nm = "radio" THEN check nm + ": the chosen one is round (its corner is the page behind it)", round_corner%("input[name=SIZE][value=M]"), ""
     IF nm <> "browser" _ORELSE update THEN same_image nm + ".png", UX_image& ' (a browser shows this checkout's folder and dates)
     UX_free
     f = UX_load%(dir + nm + ".html"): settle
@@ -183,6 +184,17 @@ SUB click (sel AS STRING)
     UX_mouse cx, cy, 0: UX_mouse cx, cy, 1: UX_mouse cx, cy, 0
     settle
 END SUB
+
+' the corner 3 px of the element's box are not its own colour, its left edge's middle is
+FUNCTION round_corner% (sel AS STRING)
+    DIM x AS LONG, y AS LONG, h AS LONG, oldS AS LONG, back AS _UNSIGNED LONG
+    x = UX_box&(sel, 0): y = UX_box&(sel, 1): h = UX_box&(sel, 3)
+    IF x < 3 OR h < 8 THEN EXIT FUNCTION
+    oldS = _SOURCE: _SOURCE UX_image&
+    back = POINT(x - 2, y)
+    round_corner% = (POINT(x, y) = back AND POINT(x + 1, y) = back AND POINT(x, y + 1) = back AND POINT(x + 1, y + h \ 2) <> back)
+    _SOURCE oldS
+END FUNCTION
 
 SUB same_image (file AS STRING, img AS LONG)
     DIM g AS LONG, a AS _MEM, b AS _MEM, n AS LONG, total AS LONG, o AS _OFFSET, e AS _OFFSET

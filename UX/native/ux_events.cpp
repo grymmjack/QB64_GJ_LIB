@@ -35,7 +35,7 @@ std::string ux_model_default_text(int id, const std::string& name, bool* found);
 void ux_model_reset(int id);
 bool ux_model_form_set(int id, const std::string& name, const std::string& v); // the form set it (a LIST): a change
 
-enum { EV_CHANGE = 1, EV_INPUT, EV_CLICK, EV_SUBMIT, EV_CANCEL, EV_FOCUS, EV_OPEN, EV_CLOSE, EV_CANVAS, EV_ACTION, EV_RESET, EV_STATUS, EV_SOUND, EV_ASK, EV_PICK, EV_BROWSE, EV_KEYNAME, EV_HOVER };
+enum { EV_CHANGE = 1, EV_INPUT, EV_CLICK, EV_SUBMIT, EV_CANCEL, EV_FOCUS, EV_OPEN, EV_CLOSE, EV_CANVAS, EV_ACTION, EV_RESET, EV_STATUS, EV_SOUND, EV_ASK, EV_PICK, EV_BROWSE, EV_KEYNAME, EV_HOVER, EV_ORDER };
 
 struct Event { int kind = 0; std::string target, value, bound, label, detail; int x = 0, y = 0, button = 0; };
 // bound: the value binding; its value is read when the program takes the event, because this
@@ -69,13 +69,15 @@ struct Events {
     float col_x0 = 0, col_w0 = 0, col_t0 = 0; // width, the table's; moved (the click after it does not sort)
     bool col_moved = false;
     std::string menu_shut; double menu_shut_t = 0;     // the menu a press outside just closed
-    struct View { bool fit = true; float z = 1, ox = 0, oy = 0; std::string shown; int lx = -1 << 30, ly = -1 << 30; };
+    struct View { bool fit = true; float z = 1, ox = 0, oy = 0; std::string shown; int lx = -1 << 30, ly = -1 << 30; float split = -1; };
     std::map<std::string, View> views;     // CANVAS: each one's zoom / pan (fit = the picture fits the box), the
     Rml::ObserverPtr<Rml::Element> cv;     // style last set, the pixel last sent; the canvas under the mouse /
     int cv_buttons = 0;                    // pressed (held: DRAG until let go), the buttons last frame,
     bool cv_held = false, cv_pan = false, cv_pan_moved = false; // a middle-button pan
     float pan_x0 = 0, pan_y0 = 0, pan_ox0 = 0, pan_oy0 = 0;
     Rml::ObserverPtr<Rml::Element> win;    // a window (<dialog> / <panel>) dragged: 1 = moved by its bar, else
+    Rml::ObserverPtr<Rml::Element> ord, ord_item; // reorder=: the list whose item a .ux-grip drags, that item,
+    int ord_from = 0, ord_to = 0; bool ord_moved = false; float ord_y0 = 0; // its place, the one under the mouse (1 = the top)
     int win_mode = 0, zc = 0;              // its edges resized (2 left 4 right 8 top 16 bottom); the z counter
     float win_x0 = 0, win_y0 = 0, win_l0 = 0, win_t0 = 0, win_w0 = 0, win_h0 = 0;
 };
@@ -119,7 +121,7 @@ static bool is_live(Rml::Element* e) {
 
 // ---- the value keys (uxr_form_value_keys): a host's conventions for value controls -
 //   wheel over a slider / number box (or the value shown beside it): +/- one step, x10 with
-//   Shift; over a select: the choice before / after. Middle-click: the control's first value
+//   Shift; over a select: the choice before / after, up to its ends (<select wheel-round>: round). Middle-click: the control's first value
 //   (a COLOR, a role=segmented row and a check box too: middle_reset);
 //   a double-click on a slider: the same. A double-click on the value beside a slider: ASK
 //   (the host asks for a number: UX_poll% -> UX_host_ask$ -> uxr_form_answer).
@@ -197,7 +199,7 @@ static void canvas_layout(Events* E, Rml::Element* c) {
             v.ox = std::floor((b.x - iw * v.z) / 2); v.oy = std::floor((b.y - ih * v.z) / 2);
         }
         st = std::to_string((int)std::lround(v.ox)) + " " + std::to_string((int)std::lround(v.oy)) + " " +
-            std::to_string((int)std::lround(iw * v.z)) + " " + std::to_string((int)std::lround(ih * v.z));
+            std::to_string((int)std::lround(iw * v.z)) + " " + std::to_string((int)std::lround(ih * v.z)) + " " + std::to_string(v.split);
     }
     if (st == v.shown) return;
     v.shown = st;
@@ -207,6 +209,25 @@ static void canvas_layout(Events* E, Rml::Element* c) {
     img->SetProperty("display", "block");
     img->SetProperty("left", std::to_string(l) + "px"); img->SetProperty("top", std::to_string(t) + "px");
     img->SetProperty("width", std::to_string(w) + "px"); img->SetProperty("height", std::to_string(h) + "px");
+    // the before | after line (uxr_form_canvas_split): drawn here, not in the picture, so it is whole at every zoom
+    Rml::Element* sp = c->GetNumChildren() > 1 ? c->GetChild(1) : nullptr;
+    if (v.split < 0) { if (sp) sp->SetProperty("display", "none"); return; }
+    if (!sp) {
+        Rml::ElementPtr e = E->doc->CreateElement("div"); e->SetClass("ux-canvas-split", true);
+        std::string grip;
+        for (int y = -3; y <= 3; y++) grip += "<div class=\"ux-canvas-grip\"></div>";
+        e->SetInnerRML(grip);
+        sp = c->AppendChild(std::move(e));
+    }
+    const int u = std::max(1, (int)std::lround(ui_scale)), x = l + (int)std::lround(w * std::min(v.split, 1.f)) - u / 2;
+    auto px = [](int n) { return std::to_string(n) + "px"; };
+    sp->SetProperty("display", "block"); sp->SetProperty("left", px(x)); sp->SetProperty("top", px(t));
+    sp->SetProperty("width", px(u)); sp->SetProperty("height", px(h));
+    for (int i = 0; i < sp->GetNumChildren(); i++) { // its handle, a diamond
+        Rml::Element* g = sp->GetChild(i); const int k = 3 - std::abs(i - 3);
+        g->SetProperty("left", px(-k * u)); g->SetProperty("top", px(h / 2 + (i - 3) * u));
+        g->SetProperty("width", px((2 * k + 1) * u)); g->SetProperty("height", px(u));
+    }
 }
 static void canvas_px(Events* E, Rml::Element* c, float mx, float my, int& x, int& y) { // the mouse in picture px
     auto& v = E->views[attr(c, "data-canvas")];
@@ -943,6 +964,37 @@ static std::string num_txt(double v) {
     return b;
 }
 
+// A sum typed into a number box: + - * / ( ) and decimal numbers. False = it is none (or not finished).
+static double sum_part(const char*& p, int level, bool& ok) {
+    if (level < 2) {
+        double r = sum_part(p, level + 1, ok);
+        while (ok) {
+            while (*p == ' ') p++;
+            char c = *p;
+            if (level == 0 ? c != '+' && c != '-' : c != '*' && c != '/') break;
+            p++;
+            double b = sum_part(p, level + 1, ok);
+            if (c == '/' && b == 0) ok = false;
+            if (ok) r = c == '+' ? r + b : c == '-' ? r - b : c == '*' ? r * b : r / b;
+        }
+        return r;
+    }
+    while (*p == ' ') p++;
+    if (*p == '-' || *p == '+') { bool neg = *p++ == '-'; double r = sum_part(p, 2, ok); return neg ? -r : r; }
+    if (*p == '(') { p++; double r = sum_part(p, 0, ok); while (*p == ' ') p++; if (*p == ')') p++; else ok = false; return r; }
+    if (!isdigit((unsigned char)*p) && *p != '.') { ok = false; return 0; }
+    std::string t; while (isdigit((unsigned char)*p) || *p == '.') t += *p++;
+    char* end = nullptr; double r = strtod(t.c_str(), &end);
+    if (end == t.c_str() || *end) ok = false;
+    return r;
+}
+static bool sum_of(const std::string& t, double& v) {
+    const char* p = t.c_str(); bool ok = true; double r = sum_part(p, 0, ok);
+    while (*p == ' ') p++;
+    if (!ok || *p || !std::isfinite(r)) return false;
+    v = r; return true;
+}
+
 // v clamped to the control's min / max (and on a slider, on its steps)
 static double fit(Rml::Element* e, double v) {
     bool range = lower(attr(e, "type")) == "range";
@@ -951,6 +1003,37 @@ static double fit(Rml::Element* e, double v) {
     if (lo > hi) std::swap(lo, hi);
     if (range && st > 0) v = lo + std::round((v - lo) / st) * st;
     return std::min(hi, std::max(lo, v));
+}
+
+// a slider's numbers for its picture (ux_slider.cpp): where its default is, how far its ticks are
+// apart, where the filled part starts. Its default is what a middle-click gives: UX_set_default,
+// else the form's first value, else default=.
+bool ux_slider_state(Rml::Element* e, SliderState& s) {
+    auto* c = dynamic_cast<Rml::ElementFormControl*>(e);
+    if (!c || lower(attr(e, "type")) != "range") return false;
+    s.lo = num_attr(e, "min", 0); s.hi = num_attr(e, "max", 100);
+    if (s.lo > s.hi) std::swap(s.lo, s.hi);
+    if (!(s.hi > s.lo)) return false;
+    s.value = std::clamp(strtod(c->GetValue().c_str(), nullptr), s.lo, s.hi);
+    std::string b = binding(e), d;
+    bool found = false;
+    if (!b.empty()) d = ux_model_default_text(form_id(e->GetContext()), b, &found);
+    if (!found && e->HasAttribute("default")) { d = attr(e, "default"); found = true; }
+    double st = num_attr(e, "step", 1);
+    if (st <= 0) st = 1;
+    s.dflt = found ? fit(e, strtod(d.c_str(), nullptr)) : std::clamp(0.0, s.lo, s.hi);
+    s.has_mark = found && lower(attr(e, "mark")) != "none";
+    s.on_default = found && std::fabs(s.value - s.dflt) < std::min(st / 2, (s.hi - s.lo) / 2);
+    std::string t = lower(attr(e, "ticks"));
+    s.every_set = false; s.every = st; s.ticks_from = s.lo;
+    if (t == "none") s.every = 0;
+    else if (!t.empty() && t != "auto") {
+        double n = strtod(t.c_str(), nullptr);
+        if (n > 0) { s.every = n; s.every_set = true; s.ticks_from = 0; } // (10 = at 10, 20, 30 ...)
+    }
+    std::string f = lower(attr(e, "fill"));
+    s.fill = f == "none" ? 0 : f == "left" ? 1 : f == "default" ? 2 : (s.lo < 0 && s.hi > 0) ? 2 : 1;
+    return true;
 }
 
 // the control's label: a <label> before it in its row, else its name
@@ -1120,13 +1203,22 @@ static bool commit(int id, Events* E, Rml::Element* e) { // TRUE: a typed number
     if (is_value_input(e) && lower(attr(e, "type")) != "range") {
         if (auto* c = dynamic_cast<Rml::ElementFormControl*>(e)) {
             std::string t = c->GetValue(), b = binding(e); char* end = nullptr;
-            double d = strtod(t.c_str(), &end), f = fit(e, d);
-            if (end == t.c_str()) {
+            double d = strtod(t.c_str(), &end); bool sum = sum_of(t, d); double f = fit(e, d); // ("16+4": 20)
+            if (end == t.c_str() && !sum) {
                 bool found = false; std::string v = b.empty() ? "" : ux_model_value_text(id, b, &found);
                 if (found && v != t) { c->SetValue(v); clamped = true; }
             } else if (num_txt(f) != t) {
                 c->SetValue(num_txt(f));
-                if (!b.empty()) uxr_value_set_num(id, b.c_str(), f); // the store too (a change event here loses to the one under way)
+                if (!b.empty()) ux_model_form_set(id, b, num_txt(f)); // the store too, as a change the user made: UX_changed$ (a change event here loses to the one under way)
+                clamped = true;
+            }
+        }
+    } else if (e->IsClassSet("ux-color-field")) { // a colour typed without its # gets it as the field is left
+        if (auto* c = dynamic_cast<Rml::ElementFormControl*>(e)) {
+            std::string t = c->GetValue(), col = css_color(t), b = binding(e);
+            if (!col.empty() && col != t) {
+                c->SetValue(col);
+                if (!b.empty()) ux_model_form_set(id, b, col); // (as a number's above)
                 clamped = true;
             }
         }
@@ -1158,6 +1250,12 @@ void Listener::ProcessEvent(Rml::Event& ev) {
             return;
         }
     }
+    // a slider counts its steps in single precision (min -60, step .05: -4.9 comes back as -4.899998): the
+    // value gets the step's own number, or a value the program set would come back as one the user changed
+    if (type == "change" && t->GetTagName() == "input" && lower(attr(t, "type")) == "range") {
+        double v = fit(t, ev.GetParameter<float>("value", 0.f));
+        if (std::isfinite(v)) const_cast<Rml::Dictionary&>(ev.GetParameters())["data-binding-override-value"] = Rml::Variant(strtod(num_txt(v).c_str(), nullptr));
+    }
     if (type == "change" && in_update) return;
     if (type == "mousedown") {
         bool inMenu = false;
@@ -1186,6 +1284,23 @@ void Listener::ProcessEvent(Rml::Event& ev) {
             if (Rml::Element* o = up_with(t, E->doc, "contextmenu")) {
                 Rml::Element* m = menu_named(E, attr(o, "contextmenu"));
                 if (m && !is_disabled(o)) { menu_open(E, m, ev.GetParameter<float>("mouse_x", 0.f) + 1, ev.GetParameter<float>("mouse_y", 0.f) + 1); ev.StopPropagation(); return; }
+            }
+        }
+        if (ev.GetParameter<int>("button", 0) == 0 && !inMenu) { // REORDER: a press on an item's .ux-grip
+            bool grip = false;
+            Rml::Element* item = nullptr, * box = nullptr;
+            for (Rml::Element* e = t; e && e != E->doc; e = e->GetParentNode()) {
+                if (e->IsClassSet("ux-grip")) grip = true;
+                if (e->HasAttribute("data-reorder")) { box = e; break; }
+                item = e;
+            }
+            if (grip && box && item && !is_disabled(box)) {
+                E->ord = box->GetObserverPtr(); E->ord_item = item->GetObserverPtr(); E->ord_moved = false;
+                E->ord_y0 = ev.GetParameter<float>("mouse_y", 0.f);
+                E->ord_from = 0;
+                for (int i = 0; i < box->GetNumChildren(); i++) if (box->GetChild(i) == item) E->ord_from = i + 1;
+                E->ord_to = E->ord_from;
+                ev.StopPropagation(); return;
             }
         }
         if (Rml::Element* tr = tree_of(t)) { // a TREE: the twisty opens / closes, the row is chosen
@@ -1260,7 +1375,9 @@ void Listener::ProcessEvent(Rml::Event& ev) {
             return;
         }
         if (!value_keys[id]) return;
-        if (ev.GetParameter<int>("button", 0) == 2 && middle_reset(id, E, t)) return;
+        // the middle button is the default value here: RmlUi would start its scroll-by-mouse mode with the same
+        // press, and the form slid away under the next click
+        if (ev.GetParameter<int>("button", 0) == 2) { ev.StopPropagation(); if (middle_reset(id, E, t)) return; }
         bool beside = false;
         Rml::Element* c = value_control(t, E->doc, &beside);
         if (!c || is_disabled(c)) { E->last = nullptr; return; }
@@ -1275,6 +1392,7 @@ void Listener::ProcessEvent(Rml::Event& ev) {
         E->last = nullptr;
         if (beside) {
             Event x; x.kind = EV_ASK; x.target = target_of(c); x.value = value_of(id, c, nullptr); x.label = label_of(c);
+            { double lo = num_attr(c, "min", -1e300), hi = num_attr(c, "max", 1e300); if (lo > -1e299 && hi < 1e299) x.detail = num_txt(lo) + " " + num_txt(hi); } // (the host may say the range)
             E->asking = c->GetObserverPtr(); E->queue.push_back(x);
         } else if (lower(attr(c, "type")) == "range") reset_control(id, E, c);
         return;
@@ -1284,7 +1402,8 @@ void Listener::ProcessEvent(Rml::Event& ev) {
             if (ev.GetParameter<bool>("linebreak", false)) { // Enter commits
                 if (commit(id, E, t)) { // clamped: this event (not interruptible) still carries the typed text to the
                     // binding after this listener - RmlUi's value controller takes an override first
-                    const_cast<Rml::Dictionary&>(ev.GetParameters())["data-binding-override-value"] = Rml::Variant(num_txt(fit(t, strtod(attr(t, "value").c_str(), nullptr))));
+                    const_cast<Rml::Dictionary&>(ev.GetParameters())["data-binding-override-value"] = is_value_input(t)
+                        ? Rml::Variant(num_txt(fit(t, strtod(attr(t, "value").c_str(), nullptr)))) : Rml::Variant(attr(t, "value")); // (a colour: its text)
                 }
                 return;
             }
@@ -1460,7 +1579,7 @@ void Listener::ProcessEvent(Rml::Event& ev) {
                 (tag == "input" && (ty == "button" || ty == "submit" || ty == "reset"))) break;
         }
         if (!c || c == E->doc) return;
-        if (c->IsPseudoClassSet("disabled") || c->HasAttribute("disabled")) return;
+        if (is_disabled(c)) { ev.StopPropagation(); return; } // (greyed: nor its on-click / a segmented row's value, which RmlUi's data events would set)
         if (c->IsClassSet("ux-item")) { // a menu item: the menu closes; a submenu's row only opens it
             if (c->IsClassSet("ux-sub")) return;
             menus_close(E);
@@ -1509,6 +1628,32 @@ void ux_events_detach(int id) {
     it->second->doc = nullptr; it->second->pending.clear();
 }
 
+// REORDER: the item dragged lands where the mouse is - the line on the item there
+static void order_marks(Events* E, bool show) {
+    Rml::Element* box = E->ord.get(), * item = E->ord_item.get();
+    if (!box) return;
+    for (int i = 0; i < box->GetNumChildren(); i++) {
+        Rml::Element* c = box->GetChild(i);
+        bool here = show && i + 1 == E->ord_to && E->ord_to != E->ord_from;
+        c->SetClass("ux-drop-above", here && E->ord_to < E->ord_from);
+        c->SetClass("ux-drop-below", here && E->ord_to > E->ord_from);
+        c->SetClass("ux-dragged", show && c == item);
+    }
+}
+static void order_move(Events* E, float my) {
+    Rml::Element* box = E->ord.get(), * item = E->ord_item.get();
+    if (!box || !item) { E->ord = nullptr; return; }
+    if (std::fabs(my - E->ord_y0) > 2) E->ord_moved = true;
+    if (!E->ord_moved) return;
+    int to = 1;
+    for (int i = 0; i < box->GetNumChildren(); i++) { // (the others whose middle is above the mouse go over it)
+        Rml::Element* c = box->GetChild(i);
+        if (c != item && my > c->GetAbsoluteOffset(Rml::BoxArea::Border).y + c->GetBox().GetSize(Rml::BoxArea::Border).y / 2) to++;
+    }
+    E->ord_to = to;
+    order_marks(E, true);
+}
+
 // the mouse let go: a dragged range commits
 void ux_events_mouse_up(int id) {
     auto it = all.find(id);
@@ -1517,6 +1662,14 @@ void ux_events_mouse_up(int id) {
     E->spin = nullptr; E->spin_dir = 0; // (a SPINNER button stops repeating)
     E->col = nullptr;                   // (a TABLE column drag ends; col_moved stays for the click)
     E->win = nullptr;                   // (a window move / size ends)
+    if (Rml::Element* box = E->ord.get()) { // (an item dragged: ORDER, from where to where - the program puts it there)
+        order_marks(E, false);
+        if (E->ord_moved && E->ord_to != E->ord_from && E->ord_from > 0) {
+            Event x; x.kind = EV_ORDER; x.target = target_of(box); x.value = std::to_string(E->ord_from) + " " + std::to_string(E->ord_to); x.x = E->ord_from; x.y = E->ord_to;
+            E->queue.push_back(x);
+        }
+        E->ord = nullptr; E->ord_item = nullptr;
+    }
     E->pending.erase(std::remove_if(E->pending.begin(), E->pending.end(),
         [](const Rml::ObserverPtr<Rml::Element>& p) { return !p; }), E->pending.end());
     std::vector<Rml::Element*> done;
@@ -1552,12 +1705,14 @@ void ux_events_hover(int id, Rml::Element* hover, float mx, float my, int button
     Rml::Element* t = nullptr;
     for (Rml::Element* e = hover; e && e != E->doc; e = e->GetParentNode()) {
         if (e->IsClassSet("ux-tip")) { t = E->tip_of.get(); break; } // (over the bubble: as it was)
+        if (e->GetTagName() == "selectbox") break; // (an open list: a bubble would lie on its rows)
         std::string tg = e->GetTagName(); // (a form / dialog / panel's title= is its window title)
         if (tg != "form" && tg != "dialog" && tg != "panel" && e->HasAttribute("title") && !attr(e, "title").empty()) { t = e; break; }
     }
     if (t != E->tip_of.get()) { tip_hide(E); E->tip_of = t ? t->GetObserverPtr() : nullptr; E->tip_since = now_s(); E->tip_pressed = false; }
     if (buttons) { if (E->tip.get()) tip_hide(E); E->tip_pressed = true; }
     E->tip_x = mx; E->tip_y = my;
+    if (E->ord.get()) order_move(E, my);
     if (Rml::Element* th = E->col.get()) { // a TABLE column's width, dragged
         if (!(buttons & 1)) E->col = nullptr;
         else {
@@ -1617,15 +1772,26 @@ bool ux_events_wheel(int id, Rml::Element* hover, float dy, int mods) {
     if (!c) return false;
     if (is_disabled(c)) return true;
     int dir = dy < 0 ? 1 : -1; // up = more
+    // several notches in one slow frame are as many steps (a trackpad's flood is held at 8)
+    int times = std::max(1, std::min(8, (int)std::lround(std::fabs(dy))));
     if (c->GetTagName() == "select") {
         auto* sel = dynamic_cast<Rml::ElementFormControlSelect*>(c);
         if (!sel) return true;
-        int i = sel->GetSelection() - dir, n = sel->GetNumOptions(); // up = the one before
-        while (i >= 0 && i < n && sel->GetOption(i) && sel->GetOption(i)->HasAttribute("disabled")) i -= dir; // (past group headers)
-        if (i >= 0 && i < n) sel->SetSelection(i);
+        int at = sel->GetSelection(), n = sel->GetNumOptions();
+        for (int k = 0; k < times; k++) {
+            int i = at - dir; // up = the one before
+            while (i >= 0 && i < n && sel->GetOption(i) && sel->GetOption(i)->HasAttribute("disabled")) i -= dir; // (past group headers)
+            if ((i < 0 || i >= n) && c->HasAttribute("wheel-round")) { // the host wants it to go on at the other end
+                i = i < 0 ? n - 1 : 0;
+                while (i >= 0 && i < n && sel->GetOption(i) && sel->GetOption(i)->HasAttribute("disabled")) i -= dir;
+            }
+            if (i < 0 || i >= n) break;
+            at = i;
+        }
+        if (at != sel->GetSelection()) sel->SetSelection(at);
         return true;
     }
-    step_number(id, E, c, dir, mods);
+    for (int k = 0; k < times; k++) step_number(id, E, c, dir, mods);
     return true;
 }
 
@@ -1893,6 +2059,12 @@ void uxr_form_canvas_view(int32_t id, const char* name, float zoom) {
     }
     v.shown.clear();
 }
+// a CANVAS's line between two halves of its picture, at a share of its width (below 0 = none)
+void uxr_form_canvas_split(int32_t id, const char* name, float at) {
+    auto it = all.find(id);
+    if (it == all.end() || !name) return;
+    it->second->views[upper(name)].split = at;
+}
 
 // the answer to the last ASK: the control takes it (clamped) as if the user set it
 void uxr_form_answer(int32_t id, const char* v) {
@@ -1904,7 +2076,7 @@ void uxr_form_answer(int32_t id, const char* v) {
     if (!c) return;
     std::string t = v;
     char* end = nullptr; double d = strtod(t.c_str(), &end);
-    if (is_value_input(c)) { if (end == t.c_str()) return; t = num_txt(fit(c, d)); }
+    if (is_value_input(c)) { if (!sum_of(t, d) && end == t.c_str()) return; t = num_txt(fit(c, d)); }
     user_set(id, E, c, t);
 }
 

@@ -55,6 +55,18 @@ click "go"
 check "action=frobnicate -> ACTION, value the action", polled$ = "ACTION GO frobnicate", ""
 
 UX_free
+' a look of its own: other answers, and going back asks nothing again
+UX_host_look 1
+UX_let "panel", "#506070": UX_let "ux-slider", "#00FF00"
+f = UX_load_string%("<style>body { padding: 0px; } div { height: 20px; }</style><div id=p style='background-color: var(--panel)'></div><div id=b style='background-color: var(--ux-slider)'></div><div id=k style='background-color: var(--ux-check)'></div>")
+UX_size 320, 240: k = UX_draw%
+check "look 1: its own var(--panel)", boxpx("p") = _RGB32(&H50, &H60, &H70), HEX$(boxpx("p"))
+check "--ux-slider from the host", boxpx("b") = _RGB32(0, 255, 0), HEX$(boxpx("b"))
+check "--ux-check follows --ux-accent", boxpx("k") = _RGB32(&HE0, &H8A, &H2C), HEX$(boxpx("k"))
+UX_free
+UX_unlet "ux-slider"
+UX_host_look 0
+UX_let "panel", "#203040"
 UX_let "W", "100" ' forgets the kept answer
 f = UX_load_string%("<div id=o>{W / 2}</div>")
 k = UX_draw%

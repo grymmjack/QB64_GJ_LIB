@@ -17,6 +17,8 @@
 
 #include <RmlUi/Core.h>
 #include <RmlUi/Core/CallbackTexture.h>
+#include <RmlUi/Core/Elements/ElementFormControlInput.h>
+#include <RmlUi/Core/Elements/ElementFormControlTextArea.h>
 #include <RmlUi/Core/Elements/ElementFormControlSelect.h>
 #include <RmlUi/Core/FontEngineInterface.h>
 #include <RmlUi/Core/MeshUtilities.h>
@@ -572,6 +574,10 @@ int ctx_serial = 0;
 float ui_scale = 1.f;
 
 Form* form(int id) { return id >= 1 && id <= (int)forms.size() ? forms[id - 1].get() : nullptr; }
+int form_id(Rml::Context* ctx) {
+    for (size_t i = 0; i < forms.size(); i++) if (forms[i] && forms[i]->ctx == ctx) return (int)i + 1;
+    return 0;
+}
 Rml::Context* form_context(int id) { Form* f = form(id); return f ? f->ctx : nullptr; }
 
 // QB64 _KEYHIT -> RmlUi key
@@ -612,6 +618,7 @@ int32_t uxr_init(void) {
     Rml::SetRenderInterface(R); Rml::SetSystemInterface(S); Rml::SetFontEngineInterface(F);
     if (!Rml::Initialise()) { last_error = "RmlUi did not start"; return 0; }
     ux_register_functions();
+    ux_slider_register();
     ready = true; return 1;
 }
 void uxr_shutdown(void) {
@@ -620,6 +627,7 @@ void uxr_shutdown(void) {
     for (auto& f : forms) if (f && f->ctx) Rml::RemoveContext(f->ctx->GetName());
     forms.clear();
     Rml::Shutdown();
+    ux_slider_free();
     delete F; delete S; delete R; F = nullptr; S = nullptr; R = nullptr; ready = false;
 }
 const char* uxr_version(void) { return "UX 0.1 / RmlUi 6.3"; }
@@ -883,6 +891,9 @@ int32_t uxr_form_keyhit(int32_t id, int32_t k, int32_t mods) {
     int m = mods_of(mods);
     Rml::Input::KeyIdentifier ki = key_of(kk, (mods & 1) != 0);
     if (down) {
+        // several keys can come in one frame: the value the last one made is shown first, or "16+" would be put
+        // back to the 16 that is still on its way to the box
+        if (Rml::Element* e = f->ctx->GetFocusElement(); e && e->IsClassSet("ux-number-field")) uxr_form_update(id);
         if (ki != Rml::Input::KI_UNKNOWN) f->ctx->ProcessKeyDown(ki, m);
         bool extended = kk >= 256 && kk <= 65535 && (kk & 255) == 0; // QB64's special-key codes
         bool text = kk >= 32 && kk != 127 && !(kk >= 128 && kk < 160) && !extended && kk < 0x110000;
@@ -913,10 +924,31 @@ int32_t uxr_form_typing(int32_t id) {
     std::string t = e->GetAttribute<Rml::String>("type", "text");
     return (t == "text" || t == "number" || t == "password" || t == "search" || t == "email" || t == "url" || t == "tel") ? 1 : 0;
 }
+static int32_t count_fields(Rml::Element* e) {
+    if (!e->IsVisible() || e->IsPseudoClassSet("disabled")) return 0;
+    const std::string& tag = e->GetTagName();
+    if (tag == "textarea" || tag == "select" || e->IsClassSet("ux-list") || e->IsClassSet("ux-table") || e->IsClassSet("ux-tree")) return 1;
+    if (tag == "input") {
+        std::string t = e->GetAttribute<Rml::String>("type", "text");
+        return (t == "hidden" || t == "button" || t == "submit") ? 0 : 1;
+    }
+    int32_t n = 0;
+    for (int i = 0; i < e->GetNumChildren(); i++) n += count_fields(e->GetChild(i));
+    return n;
+}
+int32_t uxr_form_fields(int32_t id) {
+    Form* f = form(id); return (f && f->doc) ? count_fields(f->doc) : 0;
+}
 void uxr_form_blur(int32_t id) {
     Form* f = form(id); if (!f) return;
     Rml::Element* e = f->ctx->GetFocusElement();
     if (e && e != f->doc && e != f->ctx->GetRootElement()) e->Blur();
+}
+void uxr_form_select_text(int32_t id) {
+    Form* f = form(id); if (!f) return;
+    Rml::Element* e = f->ctx->GetFocusElement();
+    if (auto* i = dynamic_cast<Rml::ElementFormControlInput*>(e)) i->Select();
+    else if (auto* t = dynamic_cast<Rml::ElementFormControlTextArea*>(e)) t->Select();
 }
 int32_t uxr_form_focus(int32_t id, const char* eid) {
     Form* f = form(id); if (!f || !f->doc || !eid || !*eid) return 0;
@@ -925,9 +957,24 @@ int32_t uxr_form_focus(int32_t id, const char* eid) {
     return f->ctx->GetFocusElement() == e ? 1 : 0;
 }
 
+// the inside of an element, new, from HTML: text, elements, clicks, status= and classes work as in the form;
+// fields with a name= belong in the form itself (their values are bound when it loads)
+int32_t uxr_form_html(int32_t id, const char* eid, const char* html) {
+    Form* f = form(id); if (!f || !f->doc || !eid || !*eid) return 0;
+    Rml::Element* e = find_el(f, eid); if (!e || e == f->doc) return 0;
+    std::string dir = f->doc->GetSourceURL();
+    size_t cut = dir.find_last_of('/');
+    std::string r = convert_html(html ? html : "", cut == std::string::npos ? "." : dir.substr(0, cut));
+    size_t a = r.find("<body"), b = r.rfind("</body>");
+    if (a != std::string::npos) a = r.find('>', a);
+    if (a == std::string::npos || b == std::string::npos || b <= a) return 0;
+    e->SetInnerRML(r.substr(a + 1, b - a - 1));
+    f->force = true;
+    return 1;
+}
 // how far an element that scrolls is scrolled; to < 0 only asks. An element's reveal scrolls its scroller just enough
 int32_t uxr_form_scroll(int32_t id, const char* eid, int32_t to) {
-    Form* f = form(id); if (!f || !f->doc || !eid || !*eid) return 0;
+    Form* f = form(id); if (!f || !f->doc || !eid) return 0; // ("" = the form itself)
     Rml::Element* e = find_el(f, eid); if (!e) return 0;
     if (to >= 0) { f->ctx->Update(); e->SetScrollTop((float)to); }
     return (int32_t)std::lround(e->GetScrollTop());

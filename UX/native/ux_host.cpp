@@ -16,12 +16,14 @@
 namespace ux {
 
 struct Answer { bool found = false; std::string value; };
-static std::map<std::string, Answer> cache;          // "<kind>:<lower name>"
+static std::map<std::string, Answer> cache;          // "<kind>/<look>:<lower name>"
 struct Ask { int kind; std::string name; };
 static std::vector<Ask> asks;
 
-static std::string ckey(int kind, const std::string& name) {
-    std::string k = std::to_string(kind) + ":";
+static int look = 0;                                   // whose answers count now (uxr_host_look)
+
+static std::string ckey(int kind, const std::string& name, int lk = look) {
+    std::string k = std::to_string(kind) + "/" + std::to_string(lk) + ":";
     for (char c : name) k += (char)std::tolower((unsigned char)c);
     return k;
 }
@@ -59,7 +61,13 @@ void uxr_host_answer(int32_t kind, const char* name, const char* value, int32_t 
 void uxr_host_forget(const char* name) {
     std::string n = name ? name : "";
     if (n.empty()) { cache.clear(); return; }
-    for (int k = 1; k <= 2; k++) cache.erase(ckey(k, n));
+    std::string tail = ckey(1, n).substr(ckey(1, "").size());
+    for (auto it = cache.begin(); it != cache.end();)
+        if (it->first.compare(it->first.find(':') + 1, std::string::npos, tail) == 0) it = cache.erase(it); else ++it;
 }
+
+// A host whose forms do not all look alike (a toolbar in other colors than a dialog) says
+// which look it answers for now: the answers of each are kept apart. 0 = the usual one.
+void uxr_host_look(int32_t n) { look = n; }
 
 } // extern "C"

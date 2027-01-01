@@ -35,6 +35,11 @@ self-contained.
   `ACP_STATE.quantInsetL` / `quantInsetR`; the widget draws the track between.
 - **Custom background** — draw the wheel + shades on any colour (`ACP_STATE.bgColor`).
 - **Color history** — a recent-colours strip; `ACP_history_push` dedups to the front.
+- **The host's own colors** — `ACP_STATE.mineShow%` puts a strip of 16 (`ACP_mine()`) above it. With
+  `mineSave%` set, a click there answers `mineHit%` (the place, 1-16) for the host to save in.
+- **Labels beside the rows** — `ACP_STATE.sideLabelW%` > 0 leaves that much room left of each row and strip
+  for the host's label, in both layouts; 0 keeps a line above each.
+- **Slider colors** — `quantTrack~&`, `quantEdge~&`, `quantFill~&`, `quantThumb~&` (0 = the widget's own).
 
 ## Usage
 

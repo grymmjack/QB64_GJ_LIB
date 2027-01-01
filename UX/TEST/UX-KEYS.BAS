@@ -8,7 +8,7 @@ OPTION _EXPLICIT
 ON ERROR GOTO uxTestErr ' an error ends the test; it never becomes a dialog
 
 DIM SHARED id AS LONG, img AS LONG, fails AS LONG
-DIM html AS STRING, ev AS STRING, l AS STRING, r AS LONG, k AS STRING
+DIM html AS STRING, ev AS STRING, l AS STRING, r AS LONG, k AS STRING, i AS LONG
 img = _NEWIMAGE(400, 300, 32)
 id = uxr_form_new(400, 300)
 html = uxr_source_text_form$("'$UX:INPUT SPEED RANGE 0 4 1 0.1 " + CHR$(34) + "SPEED" + CHR$(34) + CHR$(10) + _
@@ -56,6 +56,9 @@ ev = events$
 check "wheel down over COLORS: FIRE, CHANGE COLORS FIRE", txt("colors") = "FIRE" AND INSTR(ev, "CHANGE COLORS FIRE |") > 0, txt("colors") + " / " + ev
 uxr_form_wheel id, 1, 0: uxr_form_wheel id, 1, 0: uxr_form_wheel id, 1, 0: frames 1
 ev = events$
+uxr_form_wheel id, -3, 0: frames 1
+check "three notches in one frame: three choices back", txt("colors") = "RAINBOW", txt("colors")
+uxr_form_wheel id, 3, 0: frames 1: ev = events$
 check "past the last: MONO", txt("colors") = "MONO", txt("colors")
 uxr_form_wheel id, -1, 0: frames 1
 ev = events$
@@ -110,12 +113,59 @@ ev = events$
 uxr_form_answer id, "fast" + CHR$(0): frames 1
 check "answer 'fast' (not a number): left alone", ABS(num("speed") - 2.8) < 0.0001 AND events$ = "", STR$(num("speed"))
 
+uxr_form_answer id, "x" + CHR$(0)
+over "input[name=SPEED] + .ux-output", 1: over "input[name=SPEED] + .ux-output", 0
+over "input[name=SPEED] + .ux-output", 1: over "input[name=SPEED] + .ux-output", 0: frames 1
+ev = events$
+uxr_form_answer id, "(2+1)*.5" + CHR$(0): frames 1
+check "answer (2+1)*.5: 1.5", ABS(num("speed") - 1.5) < 0.0001, STR$(num("speed"))
+ev = events$
+
+' -- a sum typed into a number box: worked out when it is left
+over "input[name=BANDS]", 1: over "input[name=BANDS]", 0: frames 1
+FOR i = 1 TO 3
+    l = STR$(uxr_form_keyhit(id, ASC("+1*", i), 0)): l = STR$(uxr_form_keyhit(id, -ASC("+1*", i), 0)): frames 1
+NEXT i
+check "2+1* is not finished: still 2", num("bands") = 2, STR$(num("bands"))
+l = STR$(uxr_form_keyhit(id, 51, 0)): l = STR$(uxr_form_keyhit(id, -51, 0)): frames 1
+DO: l = uxr_value_changed$(id): LOOP WHILE LEN(l) ' (what the typing changed)
+l = STR$(uxr_form_keyhit(id, 13, 0)): l = STR$(uxr_form_keyhit(id, -13, 0)): frames 1
+ev = events$
+l = uxr_value_changed$(id): check "the worked-out sum is a change the user made: BANDS", l = "BANDS", l
+check "2+1*3 + Enter: 5, CHANGE BANDS 5", num("bands") = 5 AND INSTR(ev, "CHANGE BANDS 5 |") > 0, STR$(num("bands")) + " / " + ev
+uxr_value_set_num id, "bands" + CHR$(0), 2: frames 2: ev = events$
+
+over "input[name=WAVES]", 0: frames 1
+over "input[name=BANDS]", 1: over "input[name=BANDS]", 0: frames 1
+l = STR$(uxr_form_keyhit(id, 97, 1)): l = STR$(uxr_form_keyhit(id, 8, 0))
+FOR i = 1 TO 3: l = STR$(uxr_form_keyhit(id, ASC("8/2", i), 0)): NEXT i ' (no frame between the keys: fast typing)
+frames 1
+l = STR$(uxr_form_keyhit(id, 13, 0)): l = STR$(uxr_form_keyhit(id, -13, 0)): frames 1
+ev = events$
+check "8/2 typed within one frame + Enter: 4", num("bands") = 4, STR$(num("bands")) + " / " + ev
+uxr_value_set_num id, "bands" + CHR$(0), 2: frames 2: ev = events$
+
 ' -- a typed number past max is put back in range
 over "input[name=BANDS]", 1: over "input[name=BANDS]", 0: frames 1
 l = STR$(uxr_form_keyhit(id, 57, 0)): l = STR$(uxr_form_keyhit(id, -57, 0)): frames 1
 l = STR$(uxr_form_keyhit(id, 13, 0)): l = STR$(uxr_form_keyhit(id, -13, 0)): frames 1
 ev = events$
 check "type 9 after BANDS' 2 (29) + Enter: 6 (its max), CHANGE BANDS 6", num("bands") = 6 AND INSTR(ev, "CHANGE BANDS 6 |") > 0, STR$(num("bands")) + " / " + ev
+
+' -- <select wheel-round>: the wheel goes on at the other end; without it the ends are stops
+html = "<select name=ROUND wheel-round><option>ONE</option><option>TWO</option><option disabled>NO</option></select><select name=STOPS><option>ONE</option><option>TWO</option></select>"
+IF uxr_form_load_html(id, html + CHR$(0), "." + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+uxr_form_value_keys id, -1: frames 3
+over "select[name=ROUND]", 0
+uxr_form_wheel id, -1, 0: frames 1
+check "wheel-round: up from the first = the last that can be picked", txt("round") = "TWO", txt("round")
+uxr_form_wheel id, 1, 0: frames 1
+check "... and down from it = the first", txt("round") = "ONE", txt("round")
+over "select[name=STOPS]", 0
+uxr_form_wheel id, -1, 0: frames 1
+check "without it: up from the first stays", txt("stops") = "ONE", txt("stops")
+uxr_form_wheel id, 1, 0: uxr_form_wheel id, 1, 0: uxr_form_wheel id, 1, 0: frames 1
+check "... and down stops at the last", txt("stops") = "TWO", txt("stops")
 
 ' -- <optgroup label>: a header row the value never lands on
 html = "<select name=CLIMATE><optgroup label=EARTH><option>TEMPERATE</option><option>DESERT</option></optgroup>" + _
@@ -189,6 +239,11 @@ ev = events$
 check "the answer: INK #FF8000, a CHANGE, the swatch follows", txt("ink") = "#FF8000" AND INSTR(ev, "CHANGE INK #FF8000 |") > 0 AND uxr_form_attr$(id, ".ux-swatch" + CHR$(0), "data-shown" + CHR$(0)) = "#FF8000", txt("ink") + " / " + ev
 uxr_value_set_str id, "INK" + CHR$(0), "#XYZ" + CHR$(0): frames 2
 check "a colour it cannot read: the swatch stays (#FF8000)", uxr_form_attr$(id, ".ux-swatch" + CHR$(0), "data-shown" + CHR$(0)) = "#FF8000", uxr_form_attr$(id, ".ux-swatch" + CHR$(0), "data-shown" + CHR$(0))
+over ".ux-color-field", 1: frames 1: over ".ux-color-field", 0: frames 1
+r = uxr_form_keyhit(id, 97, 1): r = uxr_form_keyhit(id, 8, 0): ev = events$
+FOR i = 1 TO 6: r = uxr_form_keyhit(id, ASC("ffc040", i), 0): r = uxr_form_keyhit(id, -ASC("ffc040", i), 0): NEXT i
+frames 1: r = uxr_form_keyhit(id, 13, 0): r = uxr_form_keyhit(id, -13, 0): frames 2: ev = events$
+check "a colour typed without its #: #ffc040 as the field is done", txt("ink") = "#ffc040" AND INSTR(ev, "CHANGE INK #ffc040 |") > 0, txt("ink") + " / " + ev
 
 ' -- FILE / FOLDER: <input type=file> = the path field + a browse button; a click on it is
 '    BROWSE (UX_poll% hands it to UX_host_browse$ with the kind and the accept= patterns)
@@ -248,6 +303,7 @@ check "Esc: left as it was, no event, the keyboard let go", txt("undo") = "CTRL+
 over "input[name=UNDO]", 1: frames 1: over "input[name=UNDO]", 0: frames 1
 r = uxr_form_keyhit(id, 9, 0): r = uxr_form_keyhit(id, -9, 0): frames 1
 check "Tab: on to the next field (NOTE), no KEYNAME", uxr_form_typing(id) = 1 AND INSTR(events$, "KEYNAME") = 0, ""
+check "the controls with a value are counted", uxr_form_fields(id) > 1, STR$(uxr_form_fields(id))
 over "input[name=UNDO]", 1: frames 1: over "input[name=UNDO]", 0: frames 1
 r = uxr_form_keyhit(id, 8, 0): r = uxr_form_keyhit(id, -8, 0): frames 2
 ev = events$
@@ -530,6 +586,21 @@ check "VIEW thumbs: tiles, a 128x64 picture as a 64x32 thumb", uxr_form_box(id, 
 uxr_form_browser id, "pick" + CHR$(0), "FILTER" + CHR$(0), ".txt" + CHR$(0): frames 3
 k = uxr_form_rml$(id, "div.ux-br-files" + CHR$(0))
 check "FILTER .txt: b.txt, no pngs", INSTR(k, "/b.txt") > 0 AND INSTR(k, ".png") = 0, k
+
+' -- a middle press is the default value: the box under it must not start scrolling with the mouse
+html = "<!DOCTYPE html><html><body><div id='box' style='height:120px;overflow-y:auto'><input type='range' name='MID' min='0' max='10' value='5' style='width:100px'>"
+FOR i = 1 TO 40: html = html + "<p id='m" + _TRIM$(STR$(i)) + "'>ROW</p>": NEXT i
+html = html + "</div></body></html>"
+IF uxr_form_load_html(id, html + CHR$(0), "." + CHR$(0)) = 0 THEN PRINT "LOAD FAILED: "; uxr_last_error$: SYSTEM 99
+frames 3
+uxr_form_value_keys id, -1
+uxr_value_set_num id, "MID" + CHR$(0), 8: frames 2
+over "input[name=MID]", 4: frames 1: over "input[name=MID]", 0: frames 1
+check "a middle-click on MID: 5 again", num("mid") = 5, STR$(num("mid"))
+r = uxr_form_box(id, "#m1" + CHR$(0), 1)
+uxr_form_mouse id, 50, 115, 0, 0
+FOR i = 1 TO 10: frames 1: _DELAY .02: NEXT i
+check "the mouse moved after it: the box stands still", uxr_form_box(id, "#m1" + CHR$(0), 1) = r, STR$(r) + STR$(uxr_form_box(id, "#m1" + CHR$(0), 1))
 
 DO: l = uxr_log$: IF LEN(l) = 0 THEN EXIT DO
     PRINT "LOG: "; l

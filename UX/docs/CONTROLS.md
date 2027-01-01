@@ -229,7 +229,14 @@ A number by sliding.
 - **Events:** INPUT while it moves, CHANGE when it is let go.
 - `orient="vertical"` with a CSS width and height stands it up. The top is `min`.
 - `max="{FRAMES}"`: its end follows another value.
-- The arrow keys move it. With `UX_value_keys` the wheel does too, and a double-click puts its first value back.
+- The arrow keys move it. With `UX_value_keys` the wheel does too, and a double-click or a middle-click puts its default back.
+- **Its default:** `default="0"`, or its first value when there is none. It has a large tick, and the knob has a line down
+  its middle while it stands there. From -100 to 100 with `default="0"`, the middle is the default.
+- **Ticks:** one a step, when the steps are far enough apart to see. `ticks="10"` = one every 10 (steps stay as they are),
+  `ticks="none"` = none. `mark="none"` leaves the large one out, for a place in a film or a list.
+- **Filled part:** from the left to the knob. When it goes from below 0 to above 0: from the default
+  to the knob. `fill="left"`, `fill="default"`, `fill="none"` say which.
+- Its colors: `--ux-slider-...` in the [README](../README.md#themes).
 
 [slider.html](../SAMPLES/CONTROLS/slider.html) · [SLIDER.BAS](../SAMPLES/CONTROLS/SLIDER.BAS)
 

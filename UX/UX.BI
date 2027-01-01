@@ -51,8 +51,11 @@ DECLARE LIBRARY "native/ux_rml"
     FUNCTION uxr_form_hovering& (BYVAL id AS LONG)
     FUNCTION uxr_form_focused& (BYVAL id AS LONG)
     FUNCTION uxr_form_typing& (BYVAL id AS LONG)
+    FUNCTION uxr_form_fields& (BYVAL id AS LONG)
     SUB uxr_form_blur (BYVAL id AS LONG)
+    SUB uxr_form_select_text (BYVAL id AS LONG)
     FUNCTION uxr_form_focus& (BYVAL id AS LONG, element_id AS STRING)
+    FUNCTION uxr_form_html& (BYVAL id AS LONG, element_id AS STRING, html AS STRING)
     FUNCTION uxr_form_scroll& (BYVAL id AS LONG, element_id AS STRING, BYVAL scrollTo AS LONG)
     FUNCTION uxr_form_reveal& (BYVAL id AS LONG, element_id AS STRING)
     FUNCTION uxr_form_focused_name$ (BYVAL id AS LONG)
@@ -101,6 +104,7 @@ DECLARE LIBRARY "native/ux_rml"
     SUB uxr_host_answer (BYVAL kind AS LONG, nm AS STRING, v AS STRING, BYVAL found AS LONG)
     SUB uxr_host_asks_clear ()
     SUB uxr_host_forget (nm AS STRING)
+    SUB uxr_host_look (BYVAL n AS LONG)
     SUB uxr_form_reset (BYVAL id AS LONG)
     FUNCTION uxr_events& (BYVAL id AS LONG)
     FUNCTION uxr_event_next& (BYVAL id AS LONG)
@@ -116,6 +120,7 @@ DECLARE LIBRARY "native/ux_rml"
     FUNCTION uxr_form_window& (BYVAL id AS LONG, winName AS STRING, BYVAL show AS LONG)
     SUB uxr_run_wrap (BYVAL wrapOn AS LONG)
     SUB uxr_form_canvas_view (BYVAL id AS LONG, canvasName AS STRING, BYVAL zoom AS SINGLE)
+    SUB uxr_form_canvas_split (BYVAL id AS LONG, canvasName AS STRING, BYVAL at AS SINGLE)
     SUB uxr_form_browser (BYVAL id AS LONG, browserName AS STRING, what AS STRING, v AS STRING)
     SUB uxr_browser_place (label AS STRING, folder AS STRING)
     SUB uxr_form_answer (BYVAL id AS LONG, v AS STRING)
@@ -136,6 +141,7 @@ CONST UX_EV_PICK = 15 ' UX_poll% gives it to UX_host_pick_color$ (a click on a C
 CONST UX_EV_BROWSE = 16 ' UX_poll% gives it to UX_host_browse$ (a click on a FILE / FOLDER's browse button)
 CONST UX_EV_KEYNAME = 17 ' UX_poll% gives it to UX_host_keyname$ (a KEYBIND took a key)
 CONST UX_EV_HOVER = 18 ' the mouse came onto (value ENTER) / left (LEAVE) an element marked hover
+CONST UX_EV_ORDER = 19 ' an item of a reorder= list dragged by its .ux-grip: value "from to", x from, y to (1 = the top)
 CONST UX_ASK_VAR = 1, UX_ASK_COLOR = 2    ' what a load asks the host (UX_host_var$ / UX_host_color~&)
 
 CONST UX_OK = 1, UX_CANCEL = 2, UX_CLOSED = 3 ' UX_run% (and uxr_form_result)
@@ -166,6 +172,7 @@ TYPE UX_FORM_OBJ
 END TYPE
 
 DIM SHARED UX_LAST_ERROR AS STRING
+DIM SHARED UX_ASK_RANGE AS STRING ' while UX_host_ask$ runs: the value's "min max" ("" = it has none)
 DIM SHARED UX_EVENT AS UX_EVENT_OBJ
 REDIM SHARED UX_FORMS(0) AS UX_FORM_OBJ
 DIM SHARED UX_CUR AS LONG          ' the form UX_ routines work on (UX_use)

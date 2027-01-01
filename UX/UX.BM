@@ -748,6 +748,18 @@ END SUB
 
 
 ''
+' A program whose forms do not all have the same colors (a toolbar, a dialog) says which look
+' its UX_host_* functions answer for from now on: the answers of each look are kept apart, so
+' going to and fro asks nothing again. 0 = the usual one.
+'
+' @param LONG n the look's number
+'
+SUB UX_host_look (n AS LONG)
+    uxr_host_look n
+END SUB
+
+
+''
 ' Set a variable of the program's own. The default host answers var(--NAME), color names,
 ' host-value="NAME" and names in an expression no control sets from these.
 '
@@ -993,6 +1005,23 @@ END FUNCTION
 
 
 ''
+' The clipboard's text. [Linux] QB64-PE's clipboard code can miss the answer of the program that
+' holds the clipboard: it then waits a whole second and hands out the text it had before, as if it
+' were the new one. A read that took that long is made again.
+'
+' @return STRING
+'
+FUNCTION UX_clip_text$ ()
+    DIM t AS DOUBLE, i AS INTEGER, r AS STRING
+    FOR i = 1 TO 3
+        t = TIMER(0.001): r = _CLIPBOARD$
+        IF TIMER(0.001) - t < 0.9 THEN EXIT FOR
+    NEXT
+    UX_clip_text$ = r
+END FUNCTION
+
+
+''
 ' A key, for a program with its own input loop.
 '
 ' @param LONG k a _KEYHIT value (releases too)
@@ -1002,7 +1031,7 @@ FUNCTION UX_key% (k AS LONG)
     DIM c AS STRING, kk AS LONG, mods AS INTEGER
     IF UX_alive% = 0 THEN EXIT FUNCTION
     kk = k: mods = UX_mods%
-    IF (mods AND 1) <> 0 _ANDALSO (kk = 86 OR kk = 118 OR kk = 22) THEN uxr_clipboard_in _CLIPBOARD$ + CHR$(0) ' Ctrl+V
+    IF (mods AND 1) <> 0 _ANDALSO (kk = 86 OR kk = 118 OR kk = 22) THEN uxr_clipboard_in UX_clip_text$ + CHR$(0) ' Ctrl+V
     UX_key% = uxr_form_keyhit(UX_FORMS(UX_CUR).id, kk, mods) <> 0
     c = uxr_clipboard_out$
     IF LEN(c) THEN _CLIPBOARD$ = c
@@ -1090,6 +1119,18 @@ END SUB
 
 
 ''
+' The line between the two halves of a canvas's picture (before | after), with a handle. It is
+' drawn over the picture, so it is one whole line at every zoom; its color is .ux-canvas-split's.
+'
+' @param STRING name the canvas's name=
+' @param SINGLE at where, as a share of the picture's width (0..1); below 0 = no line
+'
+SUB UX_canvas_split (name$, at AS SINGLE)
+    IF UX_alive% THEN uxr_form_canvas_split UX_FORMS(UX_CUR).id, name$ + CHR$(0), at
+END SUB
+
+
+''
 ' Whether a text field of the current form is being edited. A KEY control waiting for its key
 ' and a list with the keyboard count too, a slider or a checkbox with the focus does not: a
 ' program with hotkeys of its own gives keys to the form only while this is TRUE.
@@ -1102,11 +1143,29 @@ END FUNCTION
 
 
 ''
+' How many controls with a value (boxes, sliders, checkboxes, lists) the current form shows: hidden
+' ones and those that are off do not count. A window with one can let Enter in it be OK.
+'
+' @return LONG that number
+'
+FUNCTION UX_fields&
+    IF UX_alive% THEN UX_fields& = uxr_form_fields(UX_FORMS(UX_CUR).id)
+END FUNCTION
+
+
+''
 ' Take the keyboard from the focused element of the current form, for example when the user
 ' clicks elsewhere in the program. A value it was editing is reported as a CHANGE.
 '
 SUB UX_blur
     IF UX_alive% THEN uxr_form_blur UX_FORMS(UX_CUR).id
+END SUB
+
+''
+' Select all the text of the field that has the keyboard, so what is typed next takes its place.
+'
+SUB UX_select_text
+    IF UX_alive% THEN uxr_form_select_text UX_FORMS(UX_CUR).id
 END SUB
 
 
@@ -1122,10 +1181,41 @@ END FUNCTION
 
 
 ''
+' What is inside an element, new (a list that changes while the form is open): text, elements with
+' id= / class= / status=, buttons and links - a click on them is a CLICK as in the form. Fields with
+' a name= belong in the form itself. Text of the program's own goes through UX_html_text$.
+'
+' @param STRING sel an id, else a CSS selector
+' @param STRING html$ the new content, "" = nothing
+' @return INTEGER TRUE when there is such an element
+'
+FUNCTION UX_html% (sel$, html$)
+    IF UX_alive% THEN UX_html% = uxr_form_html&(UX_FORMS(UX_CUR).id, sel$ + CHR$(0), html$ + CHR$(0)) <> 0
+END FUNCTION
+
+
+''
+' Text made safe to put into a form's HTML, in an element or an attribute.
+'
+FUNCTION UX_html_text$ (t$)
+    DIM i AS LONG, c AS INTEGER, r AS STRING
+    FOR i = 1 TO LEN(t$)
+        c = ASC(t$, i)
+        SELECT CASE c
+            CASE 34, 38, 39, 60, 62: r = r + "&#" + _TRIM$(STR$(c)) + ";" ' " & ' < >
+            CASE 123: r = r + "\{" ' (not the start of an expression)
+            CASE ELSE: r = r + CHR$(c)
+        END SELECT
+    NEXT i
+    UX_html_text$ = r
+END FUNCTION
+
+
+''
 ' How far an element that scrolls is scrolled down, form pixels. A form that is loaded again
 ' starts at the top: ask before, put it back after.
 '
-' @param STRING sel an id, else a CSS selector
+' @param STRING sel an id, else a CSS selector; "" = the form itself (scrolled to a huge number: how much of it does not fit)
 ' @param LONG scrollTo >= 0: scroll it there first; < 0: only ask
 ' @return LONG
 '
@@ -1381,6 +1471,7 @@ FUNCTION UX_poll%
         IF k = UX_EV_STATUS THEN UX_host_status uxr_event_value$(id): _CONTINUE
         IF k = UX_EV_SOUND THEN UX_host_sound uxr_event_value$(id): _CONTINUE
         IF k = UX_EV_ASK THEN ' (the value keys) the host asks for the value; "" = left alone
+            UX_ASK_RANGE = uxr_event_detail$(id)
             ask = _TRIM$(UX_host_ask$(uxr_event_label$(id), uxr_event_value$(id)))
             IF LEN(ask) THEN uxr_form_answer id, ask + CHR$(0)
             _CONTINUE

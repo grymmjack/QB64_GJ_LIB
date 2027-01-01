@@ -31,7 +31,7 @@ tr { display: table-row; }
 thead, tbody, tfoot { display: table-row-group; }
 td, th { display: table-cell; padding: 1dp 4dp; }
 th { font-weight: bold; }
-button, input.submit, input.button, input.reset { display: inline-block; color: #d8d8d8; background-color: #33353d; border: 1dp #4a4c55; border-radius: 0dp; padding: 1dp 8dp; min-height: 20dp; text-align: center; vertical-align: middle; }
+button, input.submit, input.button, input.reset { display: inline-block; color: #d8d8d8; background-color: #33353d; border: 1dp #4a4c55; border-radius: 0dp; padding: 1dp 8dp; min-height: 20dp; text-align: center; vertical-align: middle; decorator: vertical-gradient(#ffffff00 #00000000); }
 button:hover, input.submit:hover, input.button:hover { background-color: #40434d; }
 button:active, button.checked, input.submit:active, input.button:active { background-color: #e08a2c; color: #000000; }
 button:disabled, button[disabled], input:disabled { color: #8a8a8a; background-color: #33353d; }
@@ -143,6 +143,10 @@ div.ux-window.ux-open { display: flex; }
 div.ux-window.ux-unplaced { visibility: hidden; }
 div.ux-window.ux-modal { z-index: 800; }
 div.ux-window.ux-front { border-color: #e08a2c; }
+[data-reorder] > * { border-top: 2dp transparent; border-bottom: 2dp transparent; }
+[data-reorder] > *.ux-drop-above { border-top-color: #e08a2c; }
+[data-reorder] > *.ux-drop-below { border-bottom-color: #e08a2c; }
+.ux-grip { cursor: move; }
 div.ux-win-bar { display: flex; flex-direction: row; align-items: center; flex: 0 0 auto; padding: 1dp 2dp 1dp 6dp; background-color: #121317; color: #8a8a8a; white-space: nowrap; overflow: hidden; }
 div.ux-window.ux-front > div.ux-win-bar { background-color: #e08a2c; color: #000000; }
 span.ux-win-title { display: block; flex: 1 1 0; min-width: 0; overflow: hidden; }
@@ -164,12 +168,12 @@ input.checkbox, input.radio { box-sizing: border-box; width: 14dp; height: 14dp;
 input.radio { border-radius: 7dp; }
 input.checkbox:hover, input.radio:hover { border-color: #e08a2c; }
 input.checkbox:checked { background-color: #e08a2c; border-color: #e08a2c; }
-input.radio:checked { background-color: #d8d8d8; border: 4dp #e08a2c; }
+input.radio:checked { background-color: #e08a2c; border-color: #e08a2c; decorator: text("•" #000000 center center); }
 input.checkbox.ux-switch { width: 32dp; height: 16dp; decorator: text("■" #8a8a8a left center); padding: 0 1dp; }
 input.checkbox.ux-switch:checked { background-color: #e08a2c; decorator: text("■" #000000 right center); }
 input.range { width: 160dp; height: 14dp; }
-input.range slidertrack { background-color: #121317; border: 1dp #4a4c55; }
-input.range sliderbar { width: 8dp; background-color: #e08a2c; }
+input.range slidertrack { background-color: #121317; decorator: ux-slider(#4a4c55 #5a5c66 #8a8a8a #d8d8d8); }
+input.range sliderbar { width: 8dp; background-color: #e08a2c; decorator: ux-slider-knob(#121317); }
 input.range sliderbar:hover, input.range sliderbar:active { background-color: #d8d8d8; }
 input.range[orientation=vertical] { width: 14dp; height: 160dp; }
 input.range[orientation=vertical] sliderbar { width: 100%; height: 8dp; }
@@ -179,7 +183,7 @@ select selectarrow { width: 14dp; decorator: text("▼" #8a8a8a center center); 
 select selectbox { background-color: #121317; border: 1dp #4a4c55; margin-top: 1dp; }
 select selectbox option { padding: 1dp 4dp; }
 select selectbox option:hover, select selectbox option:checked { background-color: #e08a2c; color: #000000; }
-select selectbox option.ux-optgroup, select selectbox option.ux-optgroup:hover { color: #8a8a8a; background-color: transparent; font-weight: bold; padding-left: 2dp; }
+select selectbox option.ux-optgroup, select selectbox option.ux-optgroup:hover { color: #8a8a8a; background-color: transparent; font-weight: bold; padding-left: 2dp; opacity: 1; }
 select selectbox option.ux-optgroup ~ option { padding-left: 10dp; }
 progress { display: inline-block; width: 160dp; height: 12dp; background-color: #121317; border: 1dp #4a4c55; }
 progress fill { background-color: #e08a2c; }
@@ -205,11 +209,13 @@ label { display: inline-block; }
 .ux-tabpanel { display: block; flex: 1 1 auto; }
 .ux-canvas { display: block; box-sizing: content-box; position: relative; overflow: hidden; clip: always; background-color: #121317; border: 1dp #4a4c55; }
 .ux-canvas-img { display: none; position: absolute; left: 0; top: 0; }
+.ux-canvas-split { display: none; position: absolute; background-color: #e08a2c; }
+.ux-canvas-grip { display: block; position: absolute; background-color: #e08a2c; }
 scrollbarvertical { width: 10dp; }
 scrollbarhorizontal { height: 10dp; }
 scrollbarvertical slidertrack, scrollbarhorizontal slidertrack { background-color: #121317; }
-scrollbarvertical sliderbar, scrollbarhorizontal sliderbar { background-color: #4a4c55; }
-scrollbarvertical sliderbar:hover, scrollbarhorizontal sliderbar:hover, scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active { background-color: #e08a2c; }
+scrollbarvertical sliderbar, scrollbarhorizontal sliderbar { background-color: #9a9ca5; }
+scrollbarvertical sliderbar:hover, scrollbarhorizontal sliderbar:hover, scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active { background-color: #d8d8d8; }
 scrollbarvertical sliderbar { min-height: 16dp; }
 scrollbarhorizontal sliderbar { min-width: 16dp; }
 scrollbarvertical sliderarrowdec, scrollbarvertical sliderarrowinc, scrollbarhorizontal sliderarrowdec, scrollbarhorizontal sliderarrowinc { width: 0dp; height: 0dp; }

@@ -185,6 +185,7 @@ text-align: right; }`) so the slider stays put as the number goes from one digit
 | `hover` | A HOVER event when the mouse comes onto the element (`ENTER`) and leaves it (`LEAVE`): a hint, a preview. |
 | `value-if=`, `checked-if=` | A control shows an expression and never changes it. |
 | `action="submit / cancel / reset / close"` | What a button does. Any other word is an ACTION event for the program. |
+| `reorder="ORDER"` | The elements in it can be dragged up and down by anything in them with `class="ux-grip"`. A line shows where one lands (`ux-drop-above` / `ux-drop-below` on the item there), then an ORDER event: the program puts it there. |
 | `menu="ID"`, `contextmenu="ID"` | A click, or a right-click, opens that `<menu id="ID">`. |
 | `title="..."`, `status="..."` | A tooltip; a hint for the program's status line. |
 | `random="off"` | `UX_random_values$` leaves it alone. |
@@ -210,7 +211,8 @@ body { --ux-bg: #f0f0f0; --ux-fg: #202020; --ux-dim: #707070; --ux-field: #fffff
 
 `--ux-bg`, `-fg`, `-dim`, `-field`, `-border`, `-button`, `-button-hover`, `-accent`, `-accent-fg`,
 `-danger`, `-selection`, `-good` / `-fair` / `-poor` (a `<meter>`), `-radius`, `-font`, `-font-size`,
-`-row-height`.
+`-row-height`, `-scrollbar` (its width), `-scroll-thumb`, `-shade-light` and `-shade-dark` (over a
+button's fill, top to bottom: `#ffffff30` and `#00000030` round it; both clear by default).
 
 **Mouse over, pressed, focused**: CSS `:hover`, `:active` and `:focus` change the look; `on-mouseover=`
 and the others above run assignments; `hover` tells the program.
@@ -269,6 +271,7 @@ string, `.x` / `.y` / `.button` (1 left, 2 right, 3 middle) the mouse.
 | `UX_EV_CANVAS` | The mouse on a `<canvas>`; `.x` `.y` are the picture's pixels. | `DOWN` `DRAG` `UP` `MOVE` `LEAVE` |
 | `UX_EV_FOCUS` | An element got the keyboard. | |
 | `UX_EV_HOVER` | The mouse came onto an element marked `hover`, or left it. | `ENTER` `LEAVE` |
+| `UX_EV_ORDER` | An item of a `reorder=` list was dragged by its grip and let go: `.x` where it was, `.y` where it goes (1 = the top). | `3 1` |
 
 ### Values
 
@@ -300,6 +303,7 @@ string, `.x` / `.y` / `.button` (1 left, 2 right, 3 middle) the mouse.
 |---|---|
 | `UX_canvas name$, img&` | Shows a copy of a 32-bit image in `<canvas name>`. Call it again after drawing into the image. |
 | `UX_canvas_zoom name$, zoom!` | 1 = 1:1, 0 = fit. |
+| `UX_canvas_split name$, at!` | A before / after line at that share of the picture's width (0..1), whole at every zoom; below 0 takes it away. Color: `.ux-canvas-split`. |
 | `UX_browser name$, what$, v$` | Tells a `<browser>`: `PATH`, `VIEW`, `SORT`, `FILTER`, `THUMB`, `HIDDEN` or `REFRESH`. |
 | `UX_browser_place label$, path$` | Adds a folder to the places every browser lists. |
 
@@ -309,7 +313,9 @@ string, `.x` / `.y` / `.button` (1 left, 2 right, 3 middle) the mouse.
 |---|---|
 | `UX_scroll&(sel$, y)`, `UX_reveal%(sel$)` | How far an element is scrolled down (`y` 0 or more: scroll it there first; -1: only ask); scroll just enough to show an element. A form that is loaded again starts at the top: ask before, put it back after. |
 | `UX_focus%(sel$)`, `UX_focused$`, `UX_blur` | Give an element the keyboard, ask which has it, take it away. |
+| `UX_select_text` | Select all the text of the field that has the keyboard: what is typed next takes its place. |
 | `UX_typing%` | TRUE while a text field is being edited: leave the program's own shortcuts alone. |
+| `UX_fields&` | How many controls with a value (boxes, sliders, checkboxes, lists) the form shows (hidden and disabled ones not counted): with one, Enter in it can be OK. |
 | `UX_value_keys on%` | Extras for tool panels, off by default: the wheel changes the slider or number under it (Shift: ten steps), a middle-click puts its first value back (a colour, a `role=segmented` row and a check box too), a double-click on a slider's number asks for one. |
 
 ### Your own input loop
@@ -353,6 +359,7 @@ out the mouse, `UX_drop_hit%(mx, my)` tells whether it is on that list. The sand
 |---|---|
 | `UX_box&(sel$, what&)` | Where an element is: 0 x, 1 y, 2 width, 3 height, 4 visible. |
 | `UX_attr$(sel$, name$)`, `UX_text$(sel$)`, `UX_form_id$` | An attribute, the markup inside, the form's id. `sel$` is an id or a CSS selector. |
+| `UX_html%(sel$, html$)`, `UX_html_text$(t$)` | What is inside an element, new: a list that changes while the form is open. Clicks, `status=` and classes work as in the form; fields with a `name=` belong in the form itself. `UX_html_text$` makes text safe for it. |
 | `UX_tree$`, `UX_el_at&`, `UX_el_props$`, `UX_el_set%`, `UX_el_rml$` | Every element with its box and styles, and setting one live. |
 | `UX-INSPECT.BI` / `.BM` | A ready inspector on top of those: `UXI_open form`, `UXI_tick` each frame. The sandbox uses it. |
 
@@ -376,7 +383,7 @@ To change one, copy the file, edit it, and include the copy instead.
 | `UX_host_pick_color$` | the swatch of a color field | the OS's color dialog |
 | `UX_host_browse$` | the `...` button of a file field | the OS's file dialogs |
 | `UX_host_keyname$` | the name of a key in a shortcut field | `CTRL+SHIFT+S` |
-| `UX_host_ask$` | a slider's value, typed | the OS's input box |
+| `UX_host_ask$` | a slider's value, typed (`UX_ASK_RANGE` = its "min max"; a sum such as `16+4` counts) | the OS's input box |
 
 With the default host, `UX_let` is all it takes to **theme every form** from the program, or to
 bind controls to its settings:
@@ -390,7 +397,17 @@ v = VAL(UX_let_get$("VOLUME", found%))          ' always current
 
 UX keeps the answers. After a change call `UX_host_forget ""` (variables and colors: forms loaded
 from then on ask again; `UX_restyle` loads the open ones again) or `UX_host_refresh` (the current
-form's `host-value=` controls). A [theme](#themes) is a set of these `UX_let`s.
+form's `host-value=` controls). A program whose forms do not all look alike calls `UX_host_look n`
+before it loads or updates one: the answers of each look are kept apart. A [theme](#themes) is a set of these `UX_let`s.
+
+`--ux-accent` colors every control at once. One kind of control alone: `--ux-button-fg`,
+`--ux-pressed` / `-fg`, `--ux-slider`, `--ux-check` / `-fg`, `--ux-field-fg`, `--ux-list-sel` / `-fg`
+(each follows the general one until it is set).
+
+A slider has a color for each of its parts, and each may be partly see-through (`rgba(200, 200, 200, 128)`)
+or `transparent`, which leaves that part out: `--ux-slider` (the knob), `--ux-slider-hover`, `--ux-slider-track`,
+`--ux-slider-outline`, `--ux-slider-fill`, `--ux-slider-tick` (its steps), `--ux-slider-mark` (the large tick at
+its default), `--ux-slider-line` (down the knob's middle when it stands on the default).
 
 ## Shipping a program
 

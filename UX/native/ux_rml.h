@@ -45,9 +45,12 @@ int32_t uxr_form_keyhit(int32_t id, int32_t k, int32_t mods); // a QB64 _KEYHIT 
 int32_t uxr_form_hovering(int32_t id);          // 1 = the mouse is over an element of the form
 int32_t uxr_form_focused(int32_t id);           // 1 = a form element has keyboard focus
 int32_t uxr_form_typing(int32_t id);            // 1 = a text field has it (text, number, password, search ... / textarea)
+int32_t uxr_form_fields(int32_t id);            // how many controls with a value the form shows (boxes, sliders, checkboxes, lists), off ones not counted
 void    uxr_form_blur(int32_t id);              // the focused element lets go of the keyboard (a change it held is reported)
+void    uxr_form_select_text(int32_t id);       // all the text of the focused field is selected
 int32_t uxr_form_focus(int32_t id, const char* eid); // the element (an id, else a CSS selector) takes the keyboard: 1 = it has it
-int32_t uxr_form_scroll(int32_t id, const char* eid, int32_t to); // how far it is scrolled down (to >= 0: put it there first)
+int32_t uxr_form_html(int32_t id, const char* eid, const char* html); // what is inside an element, new: 1 = done, 0 = no such element
+int32_t uxr_form_scroll(int32_t id, const char* eid, int32_t to); // how far it is scrolled down (to >= 0: put it there first); "" = the form itself
 int32_t uxr_form_reveal(int32_t id, const char* eid); // its scroller moved just enough to show it: 1 = found
 const char* uxr_form_focused_name(int32_t id); // the focused element's name (else data-list / id); "" = none
 // the inspector: elements numbered depth-first from 1
@@ -124,10 +127,12 @@ const char* uxr_host_ask_name(int32_t i);
 void uxr_host_answer(int32_t kind, const char* name, const char* value, int32_t found); // a colour as #RRGGBBAA
 void uxr_host_asks_clear(void);
 void uxr_host_forget(const char* name);
+void uxr_host_look(int32_t n);
 
 // events: 1 CHANGE (committed) 2 INPUT (live) 3 CLICK 4 SUBMIT 5 CANCEL 6 FOCUS 7 OPEN 8 CLOSE
 //         9 CANVAS 10 ACTION (any other action=; value = the action) 11 RESET
 //         12 STATUS (the hovered status= text) 13 SOUND (a sound= clicked) - for the host
+//         18 HOVER 19 ORDER (a reorder= item dragged: "from to")
 int32_t uxr_events(int32_t id);                         // how many are waiting
 int32_t uxr_event_next(int32_t id);                     // take the next: its kind, 0 = none
 const char* uxr_event_target(int32_t id);               // the taken event's target (upper-case)
@@ -136,12 +141,13 @@ int32_t uxr_event_x(int32_t id);
 int32_t uxr_event_y(int32_t id);
 int32_t uxr_event_button(int32_t id);                   // 1 left 2 right 3 middle
 const char* uxr_event_label(int32_t id);                // ASK: the control's label
-const char* uxr_event_detail(int32_t id);               // BROWSE: "OPEN" / "SAVE" / "FOLDER", LF, the patterns ("*.png|*.jpg"); KEYNAME: "code mods"
+const char* uxr_event_detail(int32_t id);               // BROWSE: "OPEN" / "SAVE" / "FOLDER", LF, the patterns ("*.png|*.jpg"); KEYNAME: "code mods"; ASK: "min max"
 void uxr_form_value_keys(int32_t id, int32_t on);       // wheel steps, middle-click resets, double-click asks
 void uxr_form_menu(int32_t id, const char* name, int32_t x, int32_t y); // open the popup menu <menu id=name> at x, y ("": close it)
 int32_t uxr_form_window(int32_t id, const char* name, int32_t show); // a window <dialog> / <panel>: 1 show, 0 hide, -1 ask -> 1 shown / 0 hidden / -1 none
 void uxr_run_wrap(int32_t on); // the next loads: the first <form> wrapped as a modal window (UX_run%)
 void uxr_form_canvas_view(int32_t id, const char* name, float zoom); // a CANVAS's zoom (0 = fit the box)
+void uxr_form_canvas_split(int32_t id, const char* name, float at); // its before | after line (share of the width, < 0 = none)
 void uxr_form_browser(int32_t id, const char* name, const char* what, const char* value); // a BROWSER: PATH / VIEW / SORT / FILTER / THUMB / HIDDEN / REFRESH
 void uxr_browser_place(const char* label, const char* path); // a place for BROWSERs (label "": none)
 void uxr_form_answer(int32_t id, const char* v);        // the answer to the last ASK

@@ -268,7 +268,7 @@ static void scan(const std::string& rml, std::set<std::string>& names, std::map<
                 "data-sort", "data-filled", "data-cur", "data-at", "data-hidden", "data-go", "data-browser", "data-anchor",
                 "data-zoomable", "data-view", "data-thumb", "data-serial", "data-pixelated", "data-col", "data-accept",
                 "data-want", "data-vseen", "data-places", "data-browse", "data-radio", "data-movable", "data-closable", "data-resizable",
-                "data-x", "data-y", "data-dock", "data-backdrop", "data-placed", "data-h", "data-edge", "data-raised", "data-hover"};
+                "data-x", "data-y", "data-dock", "data-backdrop", "data-placed", "data-h", "data-edge", "data-raised", "data-hover", "data-reorder"};
             if (plain.count(a.first)) continue;
             std::set<std::string> found;
             expr_names(a.second, skip, found);
@@ -406,6 +406,19 @@ static void transforms(Rml::DataModelConstructor& c) {
 // ------------------------------------------------------------------ hooks
 void ux_register_functions() {}
 
+// default= on a control: what a reset gives it, when its first value (value=) is not that
+// (UX_set_default still goes before it)
+static void form_defaults(Model* m, const std::string& rml) {
+    for (size_t at = rml.find("<input"); at != std::string::npos; at = rml.find("<input", at + 1)) {
+        Tag t; if (!read_tag(rml, at, t)) continue;
+        const std::string *dv = attr(t, "data-value"), *df = attr(t, "default");
+        if (!dv || !df || df->empty()) continue;
+        Value d;
+        if (is_number_text(*df)) { d.kind = V_NUM; d.num = val_of(*df); } else { d.kind = V_STR; d.str = *df; }
+        m->defaults[lower(*dv)] = d;
+    }
+}
+
 void ux_model_build(int id, Rml::Context* ctx, const char* rml) {
     Model* m = model_of(id, true);
     if (m->bound) { ctx->RemoveDataModel("ux"); m->bound = false; m->spellings.clear(); }
@@ -444,6 +457,7 @@ void ux_model_build(int id, Rml::Context* ctx, const char* rml) {
                     for (auto& sp : m->spellings[k]) m->handle.DirtyVariable(sp); // other spellings show it too
             });
     }
+    form_defaults(m, rml ? rml : "");
     m->handle = c.GetModelHandle();
     m->bound = true;
 }

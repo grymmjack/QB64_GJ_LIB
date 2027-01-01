@@ -124,6 +124,10 @@ SUB MB_RENDER_content
         IF MB_STATE.tiInputId > 0 THEN
             TI_render MB_STATE.tiInputId, 0, 0
         END IF
+        IF LEN(MB_SAY) THEN
+            COLOR _IIF(MB_OKAY, MB_CLR_SAY_OK~&, MB_CLR_SAY_BAD~&), _RGBA32(0, 0, 0, 0)
+            _PRINTSTRING (MB_STATE.inputX, MB_STATE.inputY + MB_STATE.inputH + 5), LEFT$(MB_SAY, MB_STATE.inputW \ MB_STATE.fontW)
+        END IF
     END IF
 END SUB
 
@@ -231,6 +235,7 @@ SUB MB_RENDER_button_bar
             END IF
             txtClr = MB_CLR_BUTTON_SEC_TEXT~&
         END IF
+        IF i = MB_RESULT_1 _ANDALSO MB_OKAY = 0 THEN bgClr = MB_CLR_BUTTON_SECONDARY~&: txtClr = MB_CLR_TEXT_DIM~& ' (it waits)
 
         ' Button background
         LINE (bx, by)-(bx + MB_btn_width% - 1, by + MB_BUTTON_H - 1), bgClr, BF

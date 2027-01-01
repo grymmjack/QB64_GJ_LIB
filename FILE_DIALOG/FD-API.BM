@@ -444,6 +444,7 @@ SUB FD_modal_loop
 
         ' Tick text input cursor blink
         TI_tick
+        IF TI_BLINKED THEN FD_STATE.dirty = -1
 
         ' An animated preview's next frame (sets dirty when it moves on)
         IF FD_PV_tick% THEN FD_STATE.dirty = -1
@@ -726,7 +727,7 @@ SUB FD__update_text_input_geometry
         IF btnW < btnTextW + FD_PADDING * 2 THEN btnW = btnTextW + FD_PADDING * 2
         ' Dynamic label width so TI starts just after "FILENAME:" text + gap
         fnX = FD_PADDING + FD_text_width%("FILENAME:", ifs2) + FD_PADDING
-        fnW = FD_STATE.dialogW - fnX - btnW * 2 - FD_PADDING * 4
+        fnW = FD_STATE.dialogW - fnX - btnW * 2 - FD_PADDING * 6 - FD_filter_room%
         IF fnW < 50 THEN fnW = 50
         TI_set_geometry FD_STATE.tiFileNameId, fnX, btnBarY + 5, fnW, FD_STATE.buttonBarH - 10
     END IF
