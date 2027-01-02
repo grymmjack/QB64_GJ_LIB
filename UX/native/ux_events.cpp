@@ -1049,7 +1049,8 @@ static std::string label_of(Rml::Element* e) {
     return target_of(e);
 }
 
-static bool commit(int id, Events* E, Rml::Element* e);
+static bool putting = false; // commit() gives a control the value it put in range
+static bool commit(int id, Events* E, Rml::Element* e, bool in_change = false);
 static void user_set(int id, Events* E, Rml::Element* e, const std::string& v);
 
 // a number control one step up (dir 1) or down (-1); Shift (mods & 2): ten steps. On the
@@ -1194,10 +1195,10 @@ static bool typed_number(Rml::Element* e) {
     return end != t.c_str() && *end == 0 && num_txt(d) == t;
 }
 
-static bool commit(int id, Events* E, Rml::Element* e) { // TRUE: a typed number was put back in range
+static bool commit(int id, Events* E, Rml::Element* e, bool in_change) { // TRUE: a typed number was put back in range; in_change: a change event of e is under way
     auto it = std::find_if(E->pending.begin(), E->pending.end(), [e](const Rml::ObserverPtr<Rml::Element>& p) { return p.get() == e; });
     if (it == E->pending.end()) return false;
-    bool clamped = false;
+    bool clamped = false; std::string put; // (put: the text it got, for its on-change= below)
     // a typed number is checked as the box is left: put back in range (and written as a number:
     // "007" 7, "1." 1); no number at all ("", "-") - the value it had (typing never changed it: typed_number)
     if (is_value_input(e) && lower(attr(e, "type")) != "range") {
@@ -1210,7 +1211,7 @@ static bool commit(int id, Events* E, Rml::Element* e) { // TRUE: a typed number
             } else if (num_txt(f) != t) {
                 c->SetValue(num_txt(f));
                 if (!b.empty()) ux_model_form_set(id, b, num_txt(f)); // the store too, as a change the user made: UX_changed$ (a change event here loses to the one under way)
-                clamped = true;
+                clamped = true; put = num_txt(f);
             }
         }
     } else if (e->IsClassSet("ux-color-field")) { // a colour typed without its # gets it as the field is left
@@ -1219,11 +1220,15 @@ static bool commit(int id, Events* E, Rml::Element* e) { // TRUE: a typed number
             if (!col.empty() && col != t) {
                 c->SetValue(col);
                 if (!b.empty()) ux_model_form_set(id, b, col); // (as a number's above)
-                clamped = true;
+                clamped = true; put = col;
             }
         }
     }
     E->pending.erase(it);
+    if (!put.empty() && !in_change && e->HasAttribute("data-event-change")) { // on-change= saw only what was typed: once more, with what it became (no second INPUT: putting)
+        Rml::Dictionary p; p["value"] = Rml::Variant(put); p["data-binding-override-value"] = Rml::Variant(put);
+        putting = true; e->DispatchEvent(Rml::EventId::Change, p); putting = false;
+    }
     push(E, EV_CHANGE, e, value_of(id, e, nullptr));
     return clamped;
 }
@@ -1256,7 +1261,7 @@ void Listener::ProcessEvent(Rml::Event& ev) {
         double v = fit(t, ev.GetParameter<float>("value", 0.f));
         if (std::isfinite(v)) const_cast<Rml::Dictionary&>(ev.GetParameters())["data-binding-override-value"] = Rml::Variant(strtod(num_txt(v).c_str(), nullptr));
     }
-    if (type == "change" && in_update) return;
+    if (type == "change" && (in_update || putting)) return;
     if (type == "mousedown") {
         bool inMenu = false;
         for (Rml::Element* e = t; e && e != E->doc; e = e->GetParentNode()) if (e->IsClassSet("ux-menu")) { inMenu = true; break; }
@@ -1400,7 +1405,7 @@ void Listener::ProcessEvent(Rml::Event& ev) {
     if (type == "change") {
         if (is_live(t)) {
             if (ev.GetParameter<bool>("linebreak", false)) { // Enter commits
-                if (commit(id, E, t)) { // clamped: this event (not interruptible) still carries the typed text to the
+                if (commit(id, E, t, true)) { // clamped: this event (not interruptible) still carries the typed text to the
                     // binding after this listener - RmlUi's value controller takes an override first
                     const_cast<Rml::Dictionary&>(ev.GetParameters())["data-binding-override-value"] = is_value_input(t)
                         ? Rml::Variant(num_txt(fit(t, strtod(attr(t, "value").c_str(), nullptr)))) : Rml::Variant(attr(t, "value")); // (a colour: its text)

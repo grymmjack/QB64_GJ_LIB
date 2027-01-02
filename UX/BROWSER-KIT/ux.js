@@ -286,6 +286,11 @@
     catch (e) { errors.push(attr + ": " + e.message); }
   }
 
+  function onChange(el) {
+    const o = el.closest && el.closest("[on-change]");
+    if (o) { runStatements(o, "on-change"); collect(); refresh(); }
+  }
+
   // ------------------------------------------------------------------ windows
   let zc = 0;
   const winOff = (w, a) => ["off", "false", "0", "no"].includes((w.getAttribute(a) || "").toLowerCase());
@@ -430,9 +435,10 @@
       k.readOnly = true;
       k.addEventListener("keydown", (e) => { const n = keyName(e); if (!n) return; e.preventDefault(); k.value = n; changed(k, "CHANGE"); });
     }
-    form.addEventListener("input", (e) => changed(e.target, "INPUT"));
+    // on-change= runs at every step (a slider dragged, each letter typed), after the value is stored, as in UX;
+    // the browser's own change event comes only at the end (and after input: the statements would run twice)
+    form.addEventListener("input", (e) => { changed(e.target, "INPUT"); onChange(e.target); });
     form.addEventListener("change", (e) => changed(e.target, "CHANGE"));
-    for (const el of form.querySelectorAll("[on-change]")) el.addEventListener("change", () => { runStatements(el, "on-change"); collect(); refresh(); });
     for (const c of form.querySelectorAll("canvas")) { c.width = c.getAttribute("width") || 64; c.height = c.getAttribute("height") || 64; }
 
     // popup menus: menu="ID" opens <menu id> under the element, contextmenu="ID" at the mouse;

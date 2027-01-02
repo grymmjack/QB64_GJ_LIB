@@ -1,14 +1,14 @@
 ' UX-STATES.BAS - the mouse's events and the themes. hover= gives HOVER ENTER / LEAVE;
 ' on-mouseover= / on-mouseout= / on-mousedown= / on-mouseup= / on-dblclick= / on-focus= /
-' on-blur= run their statements; UX_theme% takes a name, a file or CSS text, keeps the
-' form's values, and "" goes back to the default. Prints PASS / FAIL lines; exit code =
-' failures.
+' on-blur= run their statements; on-change= reads the new value, for every kind of control;
+' UX_theme% takes a name, a file or CSS text, keeps the form's values, and "" goes back to the
+' default. Prints PASS / FAIL lines; exit code = failures.
 $CONSOLE:ONLY
 OPTION _EXPLICIT
 '$INCLUDE:'../UX.BI'
 ON ERROR GOTO uxTestErr ' an error ends the test; it never becomes a dialog
 
-DIM SHARED fails AS LONG
+DIM SHARED fails AS LONG, OC_SEEN AS STRING
 DIM html AS STRING, f AS LONG, ev AS STRING, x AS LONG, y AS LONG, t AS STRING, bg AS _UNSIGNED LONG, n AS LONG
 DIM ff AS LONG
 
@@ -105,6 +105,42 @@ check "a theme that is not there: 0, the last one kept", UX_theme%("no-such-them
 ff = UX_theme%("")
 settle
 check "UX_theme% " + CHR$(34) + CHR$(34) + ": the default again", ff <> 0 _ANDALSO UX_theme_name$ = "" _ANDALSO px_bg~& = bg _ANDALSO letv$("ux-bg") = "", HEX$(px_bg~&) + " / " + HEX$(bg)
+' -- on-change=: its statements read the value the change stored, never the one before it. C + the
+' control's letter takes its value; every kind of control has one.
+UX_free
+html = "<style>body { padding: 4px; } input[type=range] { width: 200px; } div { display: block; margin-bottom: 4px; }</style>"
+html = html + oc$("<input type=range name=A min=0 max=100 value=0 ", "A", ">") + oc$("<input type=number name=B min=0 max=50 value=5 ", "B", ">")
+html = html + oc$("<input type=text name=D value='' ", "D", ">") + oc$("<textarea name=E rows=2 ", "E", "></textarea>")
+html = html + oc$("<select name=F ", "F", "><option value=1>ONE</option><option value=2>TWO</option><option value=3>THREE</option></select>")
+html = html + oc$("<input type=checkbox name=G ", "G", ">") + oc$("<input type=checkbox switch name=H ", "H", ">")
+html = html + "<div>" + oc$("<input type=radio name=I value=1 checked ", "I", ">") + oc$("<input type=radio id=I2 name=I value=2 ", "I", ">") + "</div><div id=away>AWAY</div>"
+f = UX_load_string%(html): UX_size 320, 400: settle
+check "on-change: the form loads", f > 0, UX_LAST_ERROR
+n = UX_box&("[name=A]", 0): centre "A", x, y
+UX_mouse n + 50, y, 0: settle: UX_mouse n + 50, y, 1: settle
+check "on-change, a slider pressed: the new value", UX_num#("A") > 0 _ANDALSO same%("A"), both$("A")
+t = UX_get$("A"): UX_mouse n + 120, y, 1: settle
+check "... while it is dragged: each step's own", UX_get$("A") <> t _ANDALSO same%("A"), both$("A")
+t = UX_get$("A"): UX_mouse n + 180, y, 1: settle
+check "... and the next", UX_get$("A") <> t _ANDALSO same%("A"), both$("A")
+UX_mouse n + 180, y, 0: settle
+check "... and let go", same%("A"), both$("A")
+press "B": wipe: typed "42"
+check "on-change, a number box typed in: 42", UX_num#("B") = 42 _ANDALSO same%("B"), both$("B")
+wipe: typed "90": press "away"
+check "... 90 typed, 50 as it is left: 50", UX_num#("B") = 50 _ANDALSO same%("B"), both$("B")
+press "B": wipe: typed "77": typed CHR$(13)
+check "... 77 and Enter: 50", UX_num#("B") = 50 _ANDALSO same%("B"), both$("B")
+press "D": typed "HEY"
+check "on-change, a text field: HEY", UX_get$("D") = "HEY" _ANDALSO same%("D"), both$("D")
+press "E": typed "TWO"
+check "on-change, a text area: TWO", UX_get$("E") = "TWO" _ANDALSO same%("E"), both$("E")
+ff = UX_focus%("[name=F]"): settle: f = UX_key%(20480): settle
+check "on-change, a dropdown: 2", UX_num#("F") = 2 _ANDALSO same%("F"), both$("F")
+press "G": check "on-change, a checkbox: on", UX_num#("G") = -1 _ANDALSO same%("G"), both$("G")
+press "G": check "... and off", UX_num#("G") = 0 _ANDALSO same%("G"), both$("G")
+press "H": check "on-change, a switch: on", UX_num#("H") = -1 _ANDALSO same%("H"), both$("H")
+press "I2": check "on-change, a radio button: 2", UX_num#("I") = 2 _ANDALSO same%("I"), both$("I")
 UX_free
 _SAVEIMAGE _STARTDIR$ + "/build/ux-states.png", _DEST
 _DEST _CONSOLE
@@ -121,6 +157,38 @@ SUB check (what AS STRING, ok AS LONG, got AS STRING)
     d = _DEST: _DEST _CONSOLE
     IF ok THEN PRINT "PASS  "; what ELSE PRINT "FAIL  "; what; "   (got "; got; ")": fails = fails + 1
     _DEST d
+END SUB
+
+FUNCTION oc$ (head AS STRING, nm AS STRING, tail AS STRING) ' a control whose on-change= copies its value to C + nm
+    DIM h AS STRING
+    IF INSTR(OC_SEEN, nm) = 0 THEN OC_SEEN = OC_SEEN + nm: h = "<input type=hidden name=C" + nm + " value='-'>"
+    oc$ = h + "<div>" + head + "on-change=" + CHR$(34) + "C" + nm + " = " + nm + CHR$(34) + tail + "</div>"
+END FUNCTION
+
+FUNCTION same% (nm AS STRING) ' the copy is the value
+    same% = (UX_get$("C" + nm) = UX_get$(nm))
+END FUNCTION
+
+FUNCTION both$ (nm AS STRING)
+    both$ = nm + " = " + UX_get$(nm) + ", ITS COPY = " + UX_get$("C" + nm)
+END FUNCTION
+
+SUB press (sel AS STRING) ' a click on it
+    DIM cx AS LONG, cy AS LONG
+    centre sel, cx, cy
+    UX_mouse cx, cy, 0: settle: UX_mouse cx, cy, 1: settle: UX_mouse cx, cy, 0: settle
+END SUB
+
+SUB wipe ' the field's text away
+    DIM i AS LONG, r AS INTEGER
+    FOR i = 1 TO 6: r = UX_key%(20224): r = UX_key%(8): settle
+    NEXT
+END SUB
+
+SUB typed (s AS STRING) ' keys, one at a time
+    DIM i AS LONG, r AS INTEGER
+    FOR i = 1 TO LEN(s): r = UX_key%(ASC(s, i)): settle
+    NEXT
 END SUB
 
 SUB settle ' draw until nothing changes

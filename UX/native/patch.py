@@ -23,6 +23,28 @@ PATCHES = [
 	{
 		if (event.GetTargetElement() == parent && (event == EventId::Drag || event.GetParameter<int>("button", 0) == 0)) // (UX patch.py: the left button only)
 		{"""),
+    # RmlUi attaches an element's controllers in the alphabetical order of its attributes,
+    # so data-event-change (UX: on-change=) ran BEFORE data-value stored the new value and
+    # its statements read the old one (slider, number box, dropdown, text field; not
+    # data-checked, which sorts first). The event controllers go last now. Upstream RmlUi
+    # 6.3 has the same code (not filed yet). Checks: TEST/UX-EVENTS.BAS, TEST/UX-STATES.BAS.
+    ("Source/Core/ElementUtilities.cpp",
+     """#include "../../Include/RmlUi/Core/ElementUtilities.h"
+""",
+     """#include "../../Include/RmlUi/Core/ElementUtilities.h"
+#include <algorithm> // (UX patch.py: std::stable_partition)
+"""),
+    ("Source/Core/ElementUtilities.cpp",
+     """	bool result = false;
+
+	// Now, we can safely initialize the data views""",
+     """	bool result = false;
+
+	// (UX patch.py: event controllers last, so an event's statements read the value it stored)
+	std::stable_partition(initializer_list.begin(), initializer_list.end(),
+		[](const ViewControllerInitializer& initializer) { return initializer.type != "event"; });
+
+	// Now, we can safely initialize the data views"""),
 ]
 
 

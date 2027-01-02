@@ -618,6 +618,9 @@ How a form answers the mouse, three ways: its look (CSS), its own values (statem
   statements send none: what they set comes by `UX_changed$`.
 - `on-mouseover=` `on-mouseout=` `on-mousedown=` `on-mouseup=` `on-click=` `on-dblclick=`
   `on-focus=` `on-blur=` `on-change=` all take BASIC assignments, `:` between them.
+- `on-change=` reads the new value: `<input type="range" name="A" on-change="B = A">`. It runs at
+  every step (a slider dragged, each letter typed), and once more when a number typed out of range
+  is put back. Not for toggle buttons, segmented buttons and tabs: `UX_changed$` tells of those.
 - CSS `transition` fades a `:hover` color; `enable-if=` greys a button out until it is true.
 
 [states.html](../SAMPLES/CONTROLS/states.html) · [STATES.BAS](../SAMPLES/CONTROLS/STATES.BAS)

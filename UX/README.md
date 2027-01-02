@@ -554,7 +554,9 @@ TEST/samples.sh          # builds every example and, on Linux with Xvfb, starts 
 | `UX-TEST` | The sample forms against stored conversions and pictures (`TEST/golden`), and scripted input. |
 | `UX-API`, `UX-VALUES`, `UX-EVENTS`, `UX-KEYS`, `UX-WIDGETS`, `UX-WINDOWS`, `UX-HOST`, `UX-GLYPHS` | The routines, values, events, keyboard, controls, windows, host functions and host-drawn fonts. |
 | `UX-CONVERT`, `UX-SOURCE`, `UX-CHECK`, `UX-CODEGEN`, `UX-INSPECT`, `UX-SMOKE` | The converter, forms in a source, the tools, the inspector. |
-| `UX-SCALE`, `UX-STATES` | The scale; the mouse's events (`on-mouseover=` ..., `hover`) and themes. |
+| `UX-SCALE`, `UX-STATES` | The scale; the mouse's events (`on-mouseover=` ..., `hover`), `on-change=` for every kind of control, and themes. |
+| `UX-SLIDER` | Sliders: ticks, the large tick, the filled part, their default. |
+| `UX-PICTURE` | A host picture that arrives after the layout, and boxes that scroll (`UX_scroll&`, `UX_reveal%`). |
 | `UX-DIRTY` | Drawing only what changed: every frame of a long session equals drawing the whole form. |
 
 After a change that is meant to alter the look, run the test program with `UX_TEST_UPDATE=1` to

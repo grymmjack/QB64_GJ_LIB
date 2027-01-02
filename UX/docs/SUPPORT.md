@@ -68,7 +68,7 @@ In a browser, `BROWSER-KIT/ux.js` makes these work too.
 | `orient="vertical"` | An upright slider, `min` at the top. |
 | `{expression}` in any attribute or in `style=` | Follows the values. |
 | `data-x-...` | Yours: `UX_attr$` reads it. Other `data-` names belong to RmlUi. |
-| `readonly` `required` `pattern` `accesskey` `autofocus` `tabindex` `default` `draggable` `list` | Nothing yet. `ux-check` says what to do instead. |
+| `readonly` `required` `pattern` `accesskey` `autofocus` `tabindex` `draggable` `list` | Nothing yet. `ux-check` says what to do instead. |
 | `onclick` and other handlers | Never run. |
 
 ## 4. CSS

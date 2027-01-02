@@ -1,4 +1,5 @@
 #include "../../Include/RmlUi/Core/ElementUtilities.h"
+#include <algorithm> // (UX patch.py: std::stable_partition)
 #include "../../Include/RmlUi/Core/ComputedValues.h"
 #include "../../Include/RmlUi/Core/Context.h"
 #include "../../Include/RmlUi/Core/Core.h"
@@ -455,6 +456,10 @@ bool ElementUtilities::ApplyDataViewsControllers(Element* element)
 	}
 
 	bool result = false;
+
+	// (UX patch.py: event controllers last, so an event's statements read the value it stored)
+	std::stable_partition(initializer_list.begin(), initializer_list.end(),
+		[](const ViewControllerInitializer& initializer) { return initializer.type != "event"; });
 
 	// Now, we can safely initialize the data views and controllers, even modifying the element's attributes when desired.
 	for (ViewControllerInitializer& initializer : initializer_list)
